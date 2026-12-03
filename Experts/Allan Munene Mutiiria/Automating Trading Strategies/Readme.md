@@ -105,4 +105,6 @@ Automating Trading Strategies
                            https://www.mql5.com/en/articles/23549 
 53. Double Top and Double Bottom Reversal Model                   
                            https://www.mql5.com/en/articles/23576 
+54.Consolidation Breakout and Retest Entry Model
+                           https://www.mql5.com/en/articles/24913
 //+------------------------------------------------------------------+

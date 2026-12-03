@@ -1,8 +1,6 @@
 # Implementation RiskManagement Note
 
-> [!NOTE] Draft — chưa ổn định, sẽ dần được move sang `Notes/` khi đã chốt, fix bug.
-
-Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Working Area và Sync Everywhere](../AGENTS.md#working-area-và-sync-everywhere). Trạng thái đã làm ở [Concepts.md](../Notes/Concepts.md#mt5-library).
+Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Working Area](../AGENTS.md#project-and-working-area). Trạng thái đã làm ở `AGENTS.md` của thư mục code, vd [Library\Trading](../../Library/Trading/AGENTS.md).
 
 ## Đi tắt
 
@@ -25,19 +23,6 @@ Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Wor
 - [] **Sửa `Setting_Risk` trên Web:** GUI của EA đã sửa được   (`CRiskSetting::SetValue`), Web chưa có chỗ sửa.
 
  ### MT5 Library: 
-  - [] **GUI chậm khi profit đổi (nhiều Position):** đo 2026-11-26, 11 Position: `ACCOUNT_EVENT_PROPERTY_CHANGED` → `m_GUIPannel` 25–43 ms một event (2–3 event/s, 0.6–1.4 s mỗi 10 s); 2–3 Position chỉ ~2 ms.
-   + Chỗ gọi: `CGUIPannel::OnChartEvent` (`GUIPannel_Lifecycle.mqh`), mỗi `ACCOUNT_PROP_PROFIT`: `UpdateCaption_Position`, `SyncButtons_Action`; Trade Manage mở thì thêm `FillTable_TradeManagerPosition`, `FillTable_TradeManagerOpenPositionByBasket` (vẽ lại cả bảng).
-   + (a) Giữ Event, View chỉ ghi ô đổi giá trị (Price, Profit), không vẽ lại cả bảng: cùng bài học [Avoid Bug](../rules/2.%20CodingRule.md#avoid-bug). Khuyến nghị.
-   + (b) Ngoại lệ "giống Indicator" cho View: profit trên GUI cập nhật theo `OnTimer`, Trading / Risk vẫn nghe Event.
-   + Đo từng hàm (`MY DEBUG CGUIPannel::OnChartEvent ACCOUNT_PROP_PROFIT`), Trade Manage đóng, 5–12 Position: `UpdateCaption_Position` 1–7 ms một event, `SyncButtons_Action` ~0.1 ms; cả `ACCOUNT_EVENT_PROPERTY_CHANGED` 40–150 ms mỗi 10 s (chấp nhận được). [] Chưa đo lúc Trade Manage mở (nghi 2 `FillTable_*` là phần 25–43 ms lần trước).
-   + [v] Làm (a): `CGUIPannel::UpdateTable_TradeCells` (`GUIPannel_Window_TradeManager.mqh`): cùng các row đang hiện (position id / symbol + side) thì chỉ `SetValue` và `CTable::Update` (vẽ ô đổi), row đổi mới fill + `Rebuild` cả bảng. Đo 2026-11-26 (Trade Manage mở, 5–6 Position): 2 `FillTable_*` ~1–3 ms một event (trước 25–43 ms).
-   + [] Phần còn lại của `m_GUIPannel` ở `ACCOUNT_EVENT_PROPERTY_CHANGED` (~10–15 ms một event, tới 12 event/s: 0.4–1.7 s mỗi 10 s) nằm ngoài nhánh `ACCOUNT_PROP_PROFIT`: nghi `UpdateStatusBar_Equity`, `UpdateStatusBar_MarginLevel`. Đo 2026-11-27: không phải (`EQUITY` ~1 ms, children 0.1–0.2 ms); gần như toàn bộ là `SyncButtons_Action` trong nhánh `ACCOUNT_PROP_PROFIT` (mục dưới).
-   + [] Mở / đóng cửa sổ Trade Manage (`WINDOW_EVENT_OPEN_DIALOG_BOX` / `CLOSE_DIALOG_BOX`): `m_GUIPannel` 4.0–4.8 s mỗi lần. Nguyên nhân: `OnEvent_Window_AddIndicator` → `m_window_main.IsLocked` vẽ lại mọi control của cửa sổ chính, cả tab ẩn.
-    * [v] Sửa: `CGElement::IsLocked` chỉ `Draw` control đang hiện, control ẩn vẽ khi `Show` (`DrawIfPending`; `CTabs::Show` gọi riêng). Đo 2026-11-26: `IsLocked(true)` 77 ms (trước 4.0–4.8 s).
-   + [] Cùng code mà thời gian GUI mỗi event dao động mạnh giữa các lượt chạy: `SyncButtons_Action` 0.1 → ~50 ms, 2 `FillTable_*` 1–3 → ~50 ms, mọi `ACCOUNT_EVENT_PROPERTY_CHANGED` ~100 ms (7 Position): nghi chart / máy đang bận việc khác, chưa xác định.
-    * Đo 2026-11-27 (18 Position, section Action mở, Trade Manage đóng): `SyncButtons_Action` 35–70 ms một event (0.2–0.7 s mỗi 10 s), `UpdateCaption_Position` 1–2 ms, `EQUITY` ~1 ms. Lúc Action đóng (02:48, 1 Position) chỉ 0.03 ms: phần nặng là `Draw` của 5 button Action (`FloatingProfit` chỉ 5 vòng trên RAM). Đo tách 2026-11-27 (16 Position): `FloatingProfit` x5 ~0.05 ms một lần gọi; `Draw` ~5 ms một button (x52 = 259 ms trong 10 s). Đang đo các bước của `CGElement::Draw` (`DrawFrame` / `DrawImage` / `DrawContent` / `m_canvas.Update`, `CGElement::s_debug_draw_us`).
-   + [v] Account event ngoài Profit: `EQUITY` ~1.5 ms một event, children 0.1–0.2 ms: không cần sửa.
-   + Tiêu chí chốt (Anhnt 2026-11-26): GUI phải cập nhật **realtime**; cập nhật theo Event hay refresh theo `OnTick` / `OnTimer` thì chọn theo số đo.
   - [] **Sang nến giật ~1.7 s:** một nến 14 event (`SERIES_EVENTS_SIGNAL` mỗi template, `SERIES_EVENTS_PATTERN`…), mỗi event một `CBarMarkerCollection::SyncMarkers(bar)` 110–520 ms.
    + [v] Sửa: `OnChartEvent` chỉ ghi lại nến cần vẽ (`AddPending`, `m_pending_all`), EA gọi `CBarMarkerCollection::SyncPending` một lần cuối mỗi lần drain (`DispatchBusEvents`). Đo 2026-11-26: sang nến `SERIES_EVENTS_SIGNAL` x12 77–242 ms (trước x7 1230 ms), drain dài nhất lúc sang nến 29–179 ms (trước 1.7 s).
 
@@ -63,7 +48,7 @@ Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Wor
 - [v] **Portfolio có Exit:** trước đây code chỉ chặn Entry như tác giả (`PortfolioCanOpenPosition`), trong khi bảng Quyết định × Phạm vi có ô Exit × Portfolio ([Concepts.md](../Notes/Concepts.md#quyết-định--phạm-vi)).
   - Sửa: `PortfolioManage` theo `TICK_EVENT_NEW` (sau `BasketManage`): lỗ floating của portfolio (`PortfolioScan`, theo `PortfolioScope`) chạm `MaxPortfolioLossPercent` của balance thì đóng mọi position của portfolio (source `Portfolio`), chờ `RISK_CUT_WAIT_MS`. Cùng ngưỡng với chặn Entry. Compile 0/0, chưa test terminal.
   - 2026-11-23 cháy tài khoản demo: 4 lệnh XAUUSD không Magic (0.60 Sell ×2, 1.10 Buy ×2, `TradingOrderDetail.source` = `Terminal`; journal không có dòng request của terminal này) lỗ ≈ −4,039 USD; 2 lệnh 1.10 bị broker `StopOut`. Basket chỉ quản lệnh của EA (MagicID) nên không thấy chúng (lỗ basket −64 trong khi Portfolio −1,281); Portfolio chỉ chặn Entry nên không cắt.
-- [] **`canOpenTrade` không port:** System mỗi Entry là một Event nên không cần chặn OnTick mở lại; `AllowHedging` chuyển thành luật của Basket. Nhiều Strategy cùng Entry trên một nến vẫn mở chồng lệnh, giới hạn chỉ còn margin / loss của Basket (đã bỏ `MaxBasketPositions`).
+- [] **`canOpenTrade` không port:** System mỗi Entry là một Event nên không cần chặn OnTick mở lại; `AllowHedging` là luật riêng của Risk Strategy, độc lập Basket ([Trading](../../Library/Trading/AGENTS.md#implementation)). Nhiều Strategy cùng Entry trên một nến vẫn mở chồng lệnh, giới hạn chỉ còn margin / loss của Basket (đã bỏ `MaxBasketPositions`).
 - [] **Chưa test trên terminal:** Trailing (`TrailPositions`), Exit (`OnStrategyExit`), cắt basket (loss / hold bars).
 
 ## Python Library
@@ -86,7 +71,8 @@ Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Wor
 - [] **Automation × Event:** ghi rõ loại object nào nghe Event nào để làm việc của mình.
 - [] **Params của event Entry:** giá vào, SL, TP; vd Harmonic lấy từ pivot.
 - [] **Quản lý lệnh:** trung bình giá, breakeven; vd Pin Bar Averaging.
-- [] **Role của base theo judge:** GUI và `StopLossPrice` đang viết cứng `IND_SAR` / `IND_ATR` ([IndicatorConcept.md](../Notes/IndicatorConcept.md#việc-chưa-làm)).
+- [] **`TradingOrderDetail` ghi lệnh chờ:** hiện ghi mọi deal (`TRADE_ACTION_DEAL`, `source` theo `CTradingControl::DealSource`: `Entry S<id>`, `Manual`, `SL`, `TP`…) và sửa SL / TP (`TRADE_ACTION_SLTP`, vd `Trailing`) theo `position_id`; chưa ghi `TRADE_ACTION_PENDING`, `MODIFY`, `REMOVE`, `CLOSE_BY` (System chưa đặt lệnh chờ: `TradeEntry` chỉ gửi market). Có Strategy dùng lệnh chờ thì thêm ([WorkingOnRamSaveToDB](../Notes/WorkingOnRamSaveToDB.md#save-to-db-rule): mọi Trading Action ghi kèm Strategy thực hiện).
+- [] **Role của base theo judge:** GUI và `StopLossPrice` đang viết cứng `IND_SAR` / `IND_ATR` ([Trading](../../Library/Trading/AGENTS.md#việc-chưa-làm)).
 - [] **Tham số riêng của strategy:** `Tolerance`, `PivotLeft`…, chỗ lưu trong Setting.
 - [] **Phương án áp dụng khi live:** lưu/chọn Strategy nào cung cấp Entry, SL, Trailing, TP và Exit cho từng phương án.
 - [] **Slot Bar information:** `COLLECTION_SERIES_ID` (Pin Bar, Swing…) chưa có strategy nào đọc.

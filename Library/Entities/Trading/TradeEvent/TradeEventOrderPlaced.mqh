@@ -32,6 +32,8 @@
      //--- (1) Display a brief message about the event in the journal, (2) Send the event to the chart
       virtual void      PrintShort(void);
       virtual void      SendEvent(void);
+     //--- New in V5: the short message (as the other events): PrintShort prints it, SendEvent sends it
+      string            EventsMessage(void);
    };
  #endif // CTRADEEVENTORDERPLACED_MQH_DECLARATION
  #ifndef CTRADEEVENTORDERPLACED_MQH_IMPLEMENTATION
@@ -68,6 +70,13 @@
   //+------------------------------------------------------------------+
   void CTradeEventOrderPlaced::PrintShort(void)
     {
+     ::Print(this.EventsMessage());
+    }
+  //+------------------------------------------------------------------+
+  //| New in V5: the short message (was built in PrintShort)           |
+  //+------------------------------------------------------------------+
+  string CTradeEventOrderPlaced::EventsMessage(void)
+    {
      string head="- "+this.TypeEventDescription()+": "+TimeMSCtoString(this.TimePosition())+" -\n";
      string sl=(this.PriceStopLoss()>0 ? ", sl "+::DoubleToString(this.PriceStopLoss(),this.m_digits) : "");
      string tp=(this.PriceTakeProfit()>0 ? ", tp "+::DoubleToString(this.PriceTakeProfit(),this.m_digits) : "");
@@ -95,15 +104,18 @@
          );
         txt=head+this.Symbol()+event+"("+TimeMSCtoString(this.TimePosition())+") "+vol+" "+type+sl+tp+magic;
        }
-     ::Print(txt);
+     return txt;
     }
   //+------------------------------------------------------------------+
   //| Send the event to the chart                                      |
   //+------------------------------------------------------------------+
 void CTradeEventOrderPlaced::SendEvent(void)
   {
-   this.PrintShort();
-   this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.PriceOpen(),this.Symbol());
+   //--- Change in V5: not printed; the message goes with the event (sparam = symbol;message), the View shows it (CGUIPannel: a tooltip)
+   string text=this.Symbol();
+   text+=";";
+   text+=this.EventsMessage();
+   this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.PriceOpen(),text);
   }
  #endif // CTRADEEVENTORDERPLACED_MQH_IMPLEMENTATION
 #endif // CTRADEEVENTORDERPLACED_MQH

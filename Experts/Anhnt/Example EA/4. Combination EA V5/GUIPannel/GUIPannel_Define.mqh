@@ -20,6 +20,7 @@
   #include <Combination Lib V5\Entities\Controls\Table\Table.mqh>
   #include <Combination Lib V5\Entities\Controls\Menu\ContextMenu.mqh>
   #include <Combination Lib V5\Entities\Controls\Tooltip.mqh>
+ #include <Combination Lib V5\Services\Keys.mqh>   // 2026-11-29: Tab held opens the Trading information window (CKeys::KeyTabState)
  // The models the panel shows
   #include <Combination Lib V5\Collections\AccountsCollection.mqh>   // the equity of the status bar
   #include <Combination Lib V5\Collections\SymbolsCollection.mqh>
@@ -182,7 +183,7 @@
     enum ENUM_STRATEGY_TOGGLE   // the toggles of the header of a section of m_sections_strategy
      {
       STRATEGY_TOGGLE_SHOW,      // show_on_chart of the strategy: its entries on the chart (CBarMarker)
-      STRATEGY_TOGGLE_TRADE,     // trading_enabled: ON makes the templates of its slots (available); taking part in trading is the Trading tab, Auto
+      STRATEGY_TOGGLE_ENABLED,     // strategy_enabled: ON makes the templates of its slots (available); taking part in trading is the Trading tab, Auto
       STRATEGY_TOGGLE_AVAILABLE  // every slot has its source: written by CStrategyManager, a click does not change it
      };
     enum ENUM_STRATEGY_SLOT     // what a control of a row stands for
@@ -200,8 +201,15 @@
      };
     #define M_STRATEGY_SLOTS_MAX           100   // the value of a row: the section * M_STRATEGY_SLOTS_MAX + the slot
     #define M_STRATEGY_ROW_TF              (M_STRATEGY_SLOTS_MAX-1)   // the "slot" of the first row: the tf of the strategy
+    //--- New in V5: the tooltip of a Trading Action / a blocked Entry, at the top right of the chart (GUIPannel_SoundAndMessageAlerts.mqh)
+    #define M_TOOLTIP_TRADE_WIDTH          560    // its width
+    #define M_TOOLTIP_TRADE_GAP            5      // from the top and the right of the chart
+    #define M_TOOLTIP_TRADE_LINES          10     // the newest lines kept while it shows
+    #define M_TOOLTIP_TRADE_LINE_CHARS     85     // a longer line is cut at a ", " before this
+    #define M_TOOLTIP_TRADE_SHOW_MS        6000   // shown after the last event, then it fades (CTooltip::OnTimerEvent, ~0.3 s)
+    #define M_TOOLTIP_TRADE_HIDE_MS        600    // after the fade it is hidden (a transparent canvas would still be over the chart)
     #define M_STRATEGY_TOGGLE_SHOW_X       (M_INDICATOR_TOGGLE_SHOW_X)     // the toggles stand where those of the Indicator tab are
-    #define M_STRATEGY_TOGGLE_TRADE_X      (M_INDICATOR_TOGGLE_SIGNAL_X)
+    #define M_STRATEGY_TOGGLE_ENABLED_X      (M_INDICATOR_TOGGLE_SIGNAL_X)
     #define M_STRATEGY_TOGGLE_AVAILABLE_X  (M_INDICATOR_TOGGLE_ALERT_X)
    //m_window_addIndicator (Add Indicator): the tree of the types (left) and the form of the parameters (right)
     //#define PARAM_ROW_H               26    // a control and a gap M_CONTROL_HEIGHT
@@ -234,6 +242,19 @@
     const ENUM_ALIGN_MODE CANDLEINFO_CONTENT_ALIGN[COLUMNS_CANDLEINFO_TOTAL] = {ALIGN_LEFT, ALIGN_LEFT, ALIGN_LEFT, ALIGN_LEFT};
     const int CANDLEINFO_TEXT_X_OFFSET[COLUMNS_CANDLEINFO_TOTAL] = {5, 5, 5, 5};
     const int CANDLEINFO_IMAGE_X_OFFSET[COLUMNS_CANDLEINFO_TOTAL] = {0, 2, 3, 3};
+   //m_window_trading_infomation (GUIPannel_Window_TradingInfo.mqh, 2026-11-29): the entries and exits of the strategies in a candle: Time (to the second) | Strategy | Role | Price
+    #define COLUMNS_TRADINGINFO_TOTAL   4
+    #define COL_TI_TIME     0
+    #define COL_TI_STRATEGY 1
+    #define COL_TI_ROLE     2
+    #define COL_TI_PRICE    3   // the price of the next tick (Ask: a BUY opened / a SELL closed, else Bid)
+    const int TRADINGINFO_WIDTH[COLUMNS_TRADINGINFO_TOTAL] = {M_TIME_WIDTH+30, M_INDICATOR_PARATEXT_WIDTH, 80, 90};
+    const ENUM_ALIGN_MODE TRADINGINFO_HEADER_ALIGN[COLUMNS_TRADINGINFO_TOTAL] = {ALIGN_CENTER, ALIGN_LEFT, ALIGN_LEFT, ALIGN_RIGHT};
+    const ENUM_ALIGN_MODE TRADINGINFO_CONTENT_ALIGN[COLUMNS_TRADINGINFO_TOTAL] = {ALIGN_LEFT, ALIGN_LEFT, ALIGN_LEFT, ALIGN_RIGHT};
+    const int TRADINGINFO_TEXT_X_OFFSET[COLUMNS_TRADINGINFO_TOTAL] = {5, 5, 5, 5};
+    const int TRADINGINFO_IMAGE_X_OFFSET[COLUMNS_TRADINGINFO_TOTAL] = {0, 0, 3, 0};
+    #define TRADING_INFO_WINDOW_W       (M_TIME_WIDTH+30+M_INDICATOR_PARATEXT_WIDTH+80+90+20)
+    #define TRADING_INFO_WINDOW_H       CANDLE_INFO_WINDOW_H
    //m_table_SymbolTFSeting: Symbol, TF, Buy, Sell, Sound, Message
     #define COLUMNS_SYMBOLTF_TOTAL 6
     #define M_TREEVIEW_WIDTH            110   // m_treeview_SymbolTF
@@ -265,7 +286,7 @@
     enum ENUM_TRADE_AUTO_SECTION
      {
       TRADE_AUTO_SECTION_AUTO,               // the toggle of its header: every strategy below ON / OFF; the strategies available: their switch = take part in trading
-                                             // (Setting_Risk.EntryStrategies), not trading_enabled (the Strategy tab: that one makes the templates of the slots)
+                                             // (Setting_Risk.EntryStrategies), not strategy_enabled (the Strategy tab: that one makes the templates of the slots)
       TRADE_AUTO_SECTION_TOTAL
      };
     enum ENUM_TRADE_AUTO_COLUMN
@@ -291,6 +312,7 @@
     #define TRADE_MANUAL_ROW_MAGIC       6
     #define M_TRADE_ACTION_WIDTH         115    // a button of Action: the group and its floating profit ("Profit  +12.34")
     #define M_TRADE_ACTION_VALUE_GAP     6      // the floating profit (a child CLabel of the button, m_label_action_value) ends this far from its right edge
+    #define M_TRADE_BASKET_BUTTON_WIDTH  76     // a button of a row of the By Basket tab (Manage, Close): the icon and the word
     //--- m_sections_trade_risk: Setting_Risk on RAM, for every position (the Automation Entry and the Manual Entry alike). Nested in Risk, one open at a
     //--- time; a switch has the slot of its section. Lot Size: the value of the row = the mode; Stop Loss, Trailing: the id of the template. Every other key:
     //--- a row [name][control] (value = the property) in the section of its meaning (SectionOfKey_TradeRisk): Lot Size, Stop Loss, or a section for its
@@ -340,7 +362,9 @@
      {
       COL_T_SYMBOL,COL_T_DIRECTION,COL_T_REASON,COL_T_VOLUME,COL_T_TIME_HOLD,COL_T_COMMISSION,COL_T_SWAP,COL_T_POSITION_ID,
       COL_T_BASKET_ID,   // CTradingControl::BasketId (RAM), blank: not known
-      COL_T_TIME_OPEN,COL_T_TIME_CLOSE,COL_T_PRICE_OPEN,COL_T_PRICE_CLOSE,COL_T_FEE,COL_T_PROFIT,COL_T_DETAIL,
+      COL_T_TIME_OPEN,COL_T_TIME_CLOSE,COL_T_PRICE_OPEN,COL_T_PRICE_CLOSE,COL_T_FEE,
+      COL_T_COMMENT,     // New 2026-11-28: the comment of its first deal in (MT5: "Manual", the comment of a strategy...)
+      COL_T_PROFIT,COL_T_DETAIL,
       COLUMNS_TRADE_TOTAL
      };
     #define TRADE_REASON_TOTAL           7      // the reasons of a trade: the source of the deal that closed it, an icon with a tooltip (ENUM_DEAL_REASON 0..6)
@@ -348,21 +372,25 @@
     const string TRADE_REASON_TOOLTIP[TRADE_REASON_TOTAL]={"The order was placed from a desktop terminal","The order was placed from a mobile application","The order was placed from a web platform",
                                                            "The order was placed from an MQL5-program, i.e. by an Expert Advisor or a script","The order was placed as a result of Stop Loss activation",
                                                            "The order was placed as a result of Take Profit activation","The order was placed as a result of the Stop Out event"};
-    const string TRADE_CAPTION[COLUMNS_TRADE_TOTAL]={"Symbol","Direction","Reason","Vol","Time hold","Commission","Swap","Position ID","Basket ID","Time open","Time close","Price open","Price close","Fee","Profit","Detail"};
+    #define M_COMMENT_WIDTH              120    // New 2026-11-28: the Comment of a trade / a deal, the Source of an action (Order detail)
+    const string TRADE_CAPTION[COLUMNS_TRADE_TOTAL]={"Symbol","Direction","Reason","Vol","Time hold","Commission","Swap","Position ID","Basket ID","Time open","Time close","Price open","Price close","Fee","Comment",
+                                                     "Profit","Detail"};
     const int    TRADE_WIDTH[COLUMNS_TRADE_TOTAL]={M_SYMBOL_WITHICON_WIDTH,M_ICON16_WIDTH,M_ICON16_WIDTH,M_LOT_WIDTH,M_DURATION_WIDTH,M_MONEY_WIDTH,M_MONEY_WIDTH,M_TICKET_WIDTH,
-                                                  M_TICKET_WIDTH,M_DATETIME_WIDTH,M_DATETIME_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_MONEY_WIDTH,M_MONEY_WIDTH,M_ICON16_WIDTH};
+                                                  M_TICKET_WIDTH,M_DATETIME_WIDTH,M_DATETIME_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_MONEY_WIDTH,M_COMMENT_WIDTH,M_MONEY_WIDTH,M_ICON16_WIDTH};
     const int    TRADE_NUMBER_COLUMNS[]={COL_T_VOLUME,COL_T_TIME_HOLD,COL_T_COMMISSION,COL_T_SWAP,COL_T_FEE,COL_T_PRICE_OPEN,COL_T_PRICE_CLOSE,COL_T_PROFIT};
    //The Open tab (GUIPannel_Window_TradeManagerPosition.mqh): the positions open now, one row each (CMarketCollection), with their SL and TP;
    //it starts as the trades do (Symbol, Direction), the widths are the ones of the trades; the Detail opens the Order detail window
     enum ENUM_COLUMN_OPEN_POSITION
      {
       COL_P_SYMBOL,COL_P_DIRECTION,COL_P_VOLUME,COL_P_TIME_HOLD,COL_P_SWAP,COL_P_POSITION_ID,COL_P_TIME_OPEN,
-      COL_P_PRICE_OPEN,COL_P_SL,COL_P_TP,COL_P_PRICE_CURRENT,COL_P_PROFIT,COL_P_DETAIL,
+      COL_P_PRICE_OPEN,COL_P_SL,COL_P_TP,COL_P_PRICE_CURRENT,
+      COL_P_COMMENT,     // New 2026-11-28: the comment of the position (MT5)
+      COL_P_PROFIT,COL_P_DETAIL,
       COLUMNS_OPEN_POSITION_TOTAL
      };
-    const string OPEN_POSITION_CAPTION[COLUMNS_OPEN_POSITION_TOTAL]={"Symbol","Direction","Vol","Time hold","Swap","Position ID","Time open","Price open","SL","TP","Price","Profit","Detail"};
+    const string OPEN_POSITION_CAPTION[COLUMNS_OPEN_POSITION_TOTAL]={"Symbol","Direction","Vol","Time hold","Swap","Position ID","Time open","Price open","SL","TP","Price","Comment","Profit","Detail"};
     const int    OPEN_POSITION_WIDTH[COLUMNS_OPEN_POSITION_TOTAL]={M_SYMBOL_WITHICON_WIDTH,M_ICON16_WIDTH,M_LOT_WIDTH,M_DURATION_WIDTH,M_MONEY_WIDTH,M_TICKET_WIDTH,M_DATETIME_WIDTH,
-                                                                   M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_MONEY_WIDTH,M_ICON16_WIDTH};
+                                                                   M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_COMMENT_WIDTH,M_MONEY_WIDTH,M_ICON16_WIDTH};
     const int    OPEN_POSITION_NUMBER_COLUMNS[]={COL_P_VOLUME,COL_P_TIME_HOLD,COL_P_SWAP,COL_P_PRICE_OPEN,COL_P_SL,COL_P_TP,COL_P_PRICE_CURRENT,COL_P_PROFIT};
    //The By Basket tab (GUIPannel_Window_TradeManagerOpenPositionByBasket.mqh): one row for each basket open now (Concepts.md, Phạm vi: a symbol and a side),
    //what CMarketCollection::BasketState gives (every magic), its BasketID on RAM (CTradingControl::BasketId); the widths are the ones of the trades
@@ -374,7 +402,7 @@
      };
     const string BASKET_CAPTION[COLUMNS_BASKET_TOTAL]={"Symbol","Direction","Basket ID","Positions","Vol","Time open","Price open","Price","Margin","Profit","Manage","Close"};
     const int    BASKET_WIDTH[COLUMNS_BASKET_TOTAL]={M_SYMBOL_WITHICON_WIDTH,M_ICON16_WIDTH,M_TICKET_WIDTH,M_LOT_WIDTH,M_LOT_WIDTH,M_DATETIME_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_MONEY_WIDTH,M_MONEY_WIDTH,
-                                                    M_ICON16_WIDTH,M_ICON16_WIDTH};   // the buttons: an icon, as the Detail of the other tabs
+                                                    M_TRADE_BASKET_BUTTON_WIDTH,M_TRADE_BASKET_BUTTON_WIDTH};   // the buttons: the icon and the word
     const int    BASKET_NUMBER_COLUMNS[]={COL_B_POSITIONS,COL_B_VOLUME,COL_B_PRICE_OPEN,COL_B_PRICE_CURRENT,COL_B_MARGIN,COL_B_PROFIT};
    //The colours of the Profit and the Net: a gain is green, a loss is red
     #define M_COLOR_PROFIT               C'0,160,0'
@@ -386,10 +414,13 @@
     enum ENUM_COLUMN_ORDER_DETAIL   // starts as the trades do: Symbol, Direction; the widths are the ones of the trades
      {
       COL_O_SYMBOL,COL_O_DIRECTION,COL_O_TIME,COL_O_EVENT,COL_O_PRICE_OPEN,COL_O_SL,COL_O_TP,COL_O_VOLUME,COL_O_BID,COL_O_ASK,COL_O_SPREAD,
+      COL_O_SOURCE,      // New 2026-11-28: who did it (TradingOrderDetail.source: "Entry S<id>", "Manual", "Trailing", "SL", "TP", "Basket"...)
+      COL_O_COMMENT,     // New 2026-11-28: the comment of the order / the deal (MT5)
       COLUMNS_ORDER_DETAIL_TOTAL
      };
-    const string ORDER_DETAIL_CAPTION[COLUMNS_ORDER_DETAIL_TOTAL]={"Symbol","Direction","Time","Event","Price open","SL","TP","Vol","Bid","Ask","Spread"};
-    const int    ORDER_DETAIL_WIDTH[COLUMNS_ORDER_DETAIL_TOTAL]={M_SYMBOL_WITHICON_WIDTH,M_ICON16_WIDTH,M_DATETIME_SEC_WIDTH,M_EVENT_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_LOT_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_SPREAD_WIDTH};
+    const string ORDER_DETAIL_CAPTION[COLUMNS_ORDER_DETAIL_TOTAL]={"Symbol","Direction","Time","Event","Price open","SL","TP","Vol","Bid","Ask","Spread","Source","Comment"};
+    const int    ORDER_DETAIL_WIDTH[COLUMNS_ORDER_DETAIL_TOTAL]={M_SYMBOL_WITHICON_WIDTH,M_ICON16_WIDTH,M_DATETIME_SEC_WIDTH,M_EVENT_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_LOT_WIDTH,M_PRICE_WIDTH,M_PRICE_WIDTH,M_SPREAD_WIDTH,
+                                                                 M_COMMENT_WIDTH,M_COMMENT_WIDTH};
     const int    ORDER_DETAIL_NUMBER_COLUMNS[]={COL_O_PRICE_OPEN,COL_O_SL,COL_O_TP,COL_O_VOLUME,COL_O_BID,COL_O_ASK,COL_O_SPREAD};
     const int    ORDER_DETAIL_SPREAD_COLUMNS[]={COL_O_SPREAD};
   //For menu

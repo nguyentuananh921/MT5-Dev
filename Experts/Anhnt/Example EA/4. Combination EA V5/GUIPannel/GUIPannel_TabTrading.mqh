@@ -53,16 +53,17 @@
   }
  //--- The floating profit of what each button of Action closes (green / red by its sign), from RAM (CTradingControl::FloatingProfit: the same positions as
  //--- the close), in the child label of the button (m_label_action_value): only a label whose text changed and is visible is drawn, the button stays.
- //--- The group and its colour are set once at the creation. The View only shows it; called with the caption (ACCOUNT_PROP_PROFIT, a trade)
- //--- MY DEBUG (2026-11-27): SyncButtons_Action 40-70 ms an event with 18 positions and Action open (the whole button drawn); the time of the profits and of
- //--- the Draw, told every 10 s
- ulong g_debug_action_calls=0,g_debug_action_profit_us=0,g_debug_action_draw_us=0,g_debug_action_draws=0,g_debug_action_ms=0;
- ulong g_debug_action_steps[4]={0,0,0,0};   // CGElement::Draw: DrawFrame, DrawImage, DrawContent, m_canvas.Update
+ //--- The group and its colour are set once at the creation. The View only shows it; called with the caption (ACCOUNT_PROP_PROFIT, a trade).
+ //--- Measured 2026-11-27: ~1-3.5 ms an event (was 35-70 ms when the whole button was drawn)
  void CGUIPannel::SyncButtons_Action(void)
   {
    if(m_TradingControl==NULL)
       return;
-   const ulong debug_t0=::GetMicrosecondCount();
+   bool any_visible=false;
+   for(int i=0;i<5 && !any_visible;i++)
+      any_visible=m_label_action_value[i].IsVisible();
+   if(!any_visible)
+      return;
    const string symbol=::Symbol();
    double profits[5];
    profits[0]=m_TradingControl.FloatingProfit(symbol,ORDER_TYPE_BUY);
@@ -70,8 +71,6 @@
    profits[2]=m_TradingControl.FloatingProfit(symbol,(ENUM_ORDER_TYPE)WRONG_VALUE,-1);
    profits[3]=m_TradingControl.FloatingProfit(symbol,(ENUM_ORDER_TYPE)WRONG_VALUE,1);
    profits[4]=m_TradingControl.FloatingProfit("",(ENUM_ORDER_TYPE)WRONG_VALUE);
-   const ulong debug_t1=::GetMicrosecondCount();
-   ulong debug_draw_us=0;
    for(int i=0;i<5;i++)
      {
       //--- the profit in the colour of its sign; a hidden label is drawn at the first call once it is visible (its text cached only when drawn)
@@ -86,37 +85,8 @@
       label.SetText(value);
       label.GetForeColorControl().InitColors(value_color,value_color,value_color,value_color);
       label.ColorChange(COLOR_STATE_DEFAULT);
-      ulong debug_steps[4];
-      for(int k=0;k<4;k++)
-         debug_steps[k]=CGElement::s_debug_draw_us[k];
-      const ulong debug_d=::GetMicrosecondCount();
       label.Draw(false);
-      debug_draw_us+=::GetMicrosecondCount()-debug_d;
-      for(int k=0;k<4;k++)
-         g_debug_action_steps[k]+=CGElement::s_debug_draw_us[k]-debug_steps[k];
-      g_debug_action_draws++;
       m_action_value_drawn[i]=value;
-     }
-   //--- MY DEBUG
-   g_debug_action_calls++;
-   g_debug_action_profit_us+=debug_t1-debug_t0;
-   g_debug_action_draw_us+=debug_draw_us;
-   const ulong now=::GetTickCount64();
-   if(g_debug_action_ms==0)
-      g_debug_action_ms=now;
-   if(now-g_debug_action_ms>=10000)
-     {
-      ::Print("MY DEBUG CGUIPannel::SyncButtons_Action: ",g_debug_action_calls," calls, positions ",::PositionsTotal(),": FloatingProfit x5 ",
-              ::DoubleToString(g_debug_action_profit_us/1000.0,1)," ms, Draw x",g_debug_action_draws," ",::DoubleToString(g_debug_action_draw_us/1000.0,1),
-              " ms (DrawFrame ",::DoubleToString(g_debug_action_steps[0]/1000.0,1)," ms, DrawImage ",::DoubleToString(g_debug_action_steps[1]/1000.0,1),
-              " ms, DrawContent ",::DoubleToString(g_debug_action_steps[2]/1000.0,1)," ms, Update ",::DoubleToString(g_debug_action_steps[3]/1000.0,1),
-              " ms), label All ",m_label_action_value[4].XSize(),"x",m_label_action_value[4].YSize());
-      ::ArrayInitialize(g_debug_action_steps,0);
-      g_debug_action_ms=now;
-      g_debug_action_calls=0;
-      g_debug_action_profit_us=0;
-      g_debug_action_draw_us=0;
-      g_debug_action_draws=0;
      }
   }
  //--- The button at the end of the top row: it opens the Trade Manage window
@@ -180,9 +150,13 @@
    CRiskSetting *risk=(m_TradingControl!=NULL ? m_TradingControl.RiskSetting() : NULL);
    for(int k=0;risk!=NULL && k<risk.PropertiesTotal();k++)
      {
-      const string group=risk.PropertyGroup(risk.PropertyOfRow(k));
+      //--- Change 2026-11-27: AllowHedging (a rule of the Risk Strategy: Buy and Sell at once or not) is a header switch of its own, no body; was a row of
+      //--- Broker & Margin Safety
+      const int p=risk.PropertyOfRow(k);
+      const bool hedging=(p==RISK_PROP_ALLOW_HEDGING);
+      const string group=(hedging ? risk.PropertyName(p) : risk.PropertyGroup(p));
       const int total=::ArraySize(m_trade_risk_groups);
-      if(group=="V5" || group=="Risk Model" || group=="Stops and Targets" || (total>0 && m_trade_risk_groups[total-1]==group))
+      if(!hedging && (group=="V5" || group=="Risk Model" || group=="Stops and Targets" || (total>0 && m_trade_risk_groups[total-1]==group)))
          continue;
       ::ArrayResize(m_trade_risk_groups,total+1);
       m_trade_risk_groups[total]=group;
@@ -201,7 +175,10 @@
       if(m_sections_trade_risk.AddSection((cut>0 ? ::StringSubstr(group,0,cut) : group),icons,states,false)==WRONG_VALUE)
          return false;
      }
-   this.PopulateSections_TradingRisk();
+   //--- Change 2026-11-28 (CodingRule Avoid Bug: View chỉ làm phần đang hiện; mẫu OnEvent_Tab_Candle): only the headers here, their states from the model; the
+   //--- bodies are made at the first click on a header of Auto or Risk (OnEvent_Tab_Trading). Was: every body made in OnInit
+   // this.PopulateSections_TradingRisk();
+   this.SyncSections_TradingRisk();
    return true;
   }
  //--- A row of a section of a tab: [name][switch]; the label has its own slot, the switch the slot given (BodyOf / SetBodyState find it). flag_icon 0: the name only.
@@ -229,9 +206,9 @@
      {
       //--- Made here, a child of the row as any control (ParentChild.md): the switch only
       toggle.IconFile(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
-      toggle.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
+      toggle.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_GRAY_PNG);   // Change 2026-11-27: locked is gray
       toggle.IconFilePressed(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
-      toggle.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
+      toggle.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GRAY_PNG);
      }
    else
       sections.FlagSwitch(toggle,flag_icon);
@@ -283,12 +260,14 @@
    combo.GetListViewPointer().Draw(false);
    return sections.AddControl(section,combo,column,row,value,TRADE_SLOT_KEY_ENUM,param);
   }
- //--- The Enable key whose switch is on the header of a section after Trailing (Adaptive Risk, Basket Risk, Portfolio Risk); WRONG_VALUE: the header has none
+ //--- The key whose switch is on the header of a section after Trailing (AllowHedging, Adaptive Risk, Basket Risk, Portfolio Risk); WRONG_VALUE: the header has none
  int CGUIPannel::SwitchOfSection_TradeRisk(CRiskSetting *risk,const int section)
   {
    const int g=section-TRADE_RISK_SECTION_TOTAL;
    if(risk==NULL || g<0 || g>=::ArraySize(m_trade_risk_groups))
       return WRONG_VALUE;
+   if(m_trade_risk_groups[g]==risk.PropertyName(RISK_PROP_ALLOW_HEDGING))
+      return RISK_PROP_ALLOW_HEDGING;
    if(m_trade_risk_groups[g]==risk.PropertyGroup(RISK_PROP_ENABLE_ADAPTIVE_RISK))
       return RISK_PROP_ENABLE_ADAPTIVE_RISK;
    if(m_trade_risk_groups[g]==risk.PropertyGroup(RISK_PROP_ENABLE_BASKET_RISK))
@@ -299,12 +278,13 @@
   }
  //--- The section of m_sections_trade_risk of a key of Setting_Risk, by its meaning: the lists of V5 are the switches of Auto / Stop Loss / Trailing,
  //--- RiskMode and the amount of each mode the rows of Lot Size, the Enable of Adaptive / Basket / Portfolio the switch of its header (WRONG_VALUE: not
- //--- again); the rest of Risk Model in Lot Size, the numbers of Stops and Targets (ATRMultiplier, TakeProfitRatio) in Stop Loss, AllowHedging in Broker
- //--- & Margin Safety, any other key in the section of its group
+ //--- again); the rest of Risk Model in Lot Size, the numbers of Stops and Targets (ATRMultiplier, TakeProfitRatio) in Stop Loss, AllowHedging the switch
+ //--- of its own header, any other key in the section of its group
  int CGUIPannel::SectionOfKey_TradeRisk(CRiskSetting *risk,const int property)
   {
-   string group=risk.PropertyGroup(property);
-   if(group=="V5" || property==RISK_PROP_RISK_MODE || property==RISK_PROP_ENABLE_ADAPTIVE_RISK || property==RISK_PROP_ENABLE_BASKET_RISK || property==RISK_PROP_ENABLE_PORTFOLIO_RISK)
+   const string group=risk.PropertyGroup(property);
+   if(group=="V5" || property==RISK_PROP_RISK_MODE || property==RISK_PROP_ALLOW_HEDGING || property==RISK_PROP_ENABLE_ADAPTIVE_RISK || property==RISK_PROP_ENABLE_BASKET_RISK ||
+      property==RISK_PROP_ENABLE_PORTFOLIO_RISK)
       return WRONG_VALUE;
    for(int m=0;m<RISK_MODES_TOTAL;m++)
       if(property==::RiskModeValueProperty((ENUM_RISK_MODE)m))
@@ -313,8 +293,6 @@
       return TRADE_RISK_SECTION_LOTSIZE;
    if(property==RISK_PROP_ATR_MULTIPLIER || property==RISK_PROP_TAKE_PROFIT_RATIO)
       return TRADE_RISK_SECTION_STOPLOSS;
-   if(property==RISK_PROP_ALLOW_HEDGING)
-      group=risk.PropertyGroup(RISK_PROP_MAX_MARGIN_USAGE_PERCENT);   // Broker & Margin Safety
    for(int g=0;g<::ArraySize(m_trade_risk_groups);g++)
       if(m_trade_risk_groups[g]==group)
          return TRADE_RISK_SECTION_TOTAL+g;
@@ -325,6 +303,7 @@
  void CGUIPannel::PopulateSections_TradingRisk(void)
   {
    CRiskSetting *risk=(m_TradingControl!=NULL ? m_TradingControl.RiskSetting() : NULL);
+   m_trade_bodies_made=true;
    m_sections_trade_automation_setting.ClearBody(TRADE_AUTO_SECTION_AUTO);
    m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_LOTSIZE);
    m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_STOPLOSS);
@@ -338,7 +317,7 @@
       for(int i=0;i<strategies;i++)
         {
          CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[i]);
-         if(strategy!=NULL && strategy.SlotsAvailable())
+         if(strategy!=NULL && strategy.IsLive())   // 2026-11-28: enabled and available (was SlotsAvailable)
             this.AddRow_TradingRisk(m_tabs_main,TAB_TAB_MAIN_TRADING,m_sections_trade_automation_setting,TRADE_AUTO_SECTION_AUTO,row_auto++,ids[i],strategy.Name(),M_TRADE_AUTO_LABEL_WIDTH,
                                     0,TRADE_AUTO_COLUMN_SWITCH,"AutoEntry"+(string)ids[i],TRADE_AUTO_SECTION_AUTO,"",true);   // the switch only
         }
@@ -404,7 +383,7 @@
       for(int i=0;i<strategies;i++)
         {
          CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[i]);
-         if(strategy==NULL || !strategy.SlotsAvailable())
+         if(strategy==NULL || !strategy.IsLive())   // 2026-11-28: enabled and available (was SlotsAvailable)
             continue;
          const bool on=risk.IsIdOn(RISK_PROP_ENTRY_STRATEGIES,ids[i]);
          m_sections_trade_automation_setting.SetBodyState(ids[i],TRADE_AUTO_SECTION_AUTO,on);
@@ -474,6 +453,34 @@
       if(combo!=NULL)
          combo.SelectItem((int)value);
      }
+   //--- New 2026-11-27: the controls of a key whose Enable switch is OFF are locked (CGElement::IsLocked, inherited: the text box and the spin buttons
+   //--- too; an unchanged state draws nothing)
+   for(int k=0;k<risk.PropertiesTotal();k++)
+     {
+      const int p=risk.PropertyOfRow(k);
+      const int enable=this.EnableOfKey_TradingRisk(risk,p);
+      const bool locked=(enable!=WRONG_VALUE && risk.Value(enable)==0);
+      const string name=risk.PropertyName(p);
+      const int slots[]={TRADE_SLOT_KEY_SWITCH,TRADE_SLOT_KEY_VALUE,TRADE_SLOT_KEY_ENUM,TRADE_SLOT_KEY_TEXT};
+      for(int s=0;s<::ArraySize(slots);s++)
+        {
+         CGElement *control=sections.BodyControl(slots[s],name);
+         if(control!=NULL)
+            control.IsLocked(locked);
+        }
+     }
+  }
+ //--- The Enable switch a key counts under (WRONG_VALUE: none): the keys of Adaptive / Basket / Portfolio Risk under the switch of their header,
+ //--- MarginLevelSafe / MarginLevelDanger under EnableAdaptiveMarginCap
+ int CGUIPannel::EnableOfKey_TradingRisk(CRiskSetting *risk,const int property)
+  {
+   if(property==RISK_PROP_MARGIN_LEVEL_SAFE || property==RISK_PROP_MARGIN_LEVEL_DANGER)
+      return RISK_PROP_ENABLE_ADAPTIVE_MARGIN_CAP;
+   const int enables[]={RISK_PROP_ENABLE_ADAPTIVE_RISK,RISK_PROP_ENABLE_BASKET_RISK,RISK_PROP_ENABLE_PORTFOLIO_RISK};
+   for(int i=0;i<::ArraySize(enables);i++)
+      if(property!=enables[i] && risk.PropertyGroup(property)==risk.PropertyGroup(enables[i]))
+         return enables[i];
+   return WRONG_VALUE;
   }
  //--- The ids (comma-separated) of the bases of a role: Stop Loss PSAR and ATR, Trailing PSAR (as the rows of PopulateSections_TradingRisk)
  string CGUIPannel::BaseIds_TradingRisk(const int section)
@@ -573,6 +580,8 @@
    if(!m_edit_manual_magic.CreateTextEdit(this.m_chart_id,M_SUBWINDOW_MAIN,"EditManualMagic",0,0,M_TRADE_MANUAL_ENTRY_WIDTH,M_CONTROL_HEIGHT,M_TRADE_MANUAL_ENTRY_WIDTH))
       return false;
    m_edit_manual_magic.SetText("");
+   if(m_TradingControl!=NULL)
+      m_edit_manual_magic.SetValue((string)m_TradingControl.MagicIdEA(::Symbol()));
    if(!m_sections_trade_manual_settup.AddControl(TRADE_MANUAL_SECTION_ENTRY,::GetPointer(m_edit_manual_magic),TRADE_MANUAL_COLUMN_SWITCH,TRADE_MANUAL_ROW_MAGIC,TRADE_MANUAL_ROW_MAGIC,TRADE_SLOT_MAGIC))
       return false;
    //--- Action: Buy / Sell / Lose / Profit the positions of the EA on the chart symbol, All every position of the account; the text: SyncButtons_Action
@@ -582,7 +591,7 @@
       !this.AddButton_TradeManualSetup(TRADE_MANUAL_SECTION_ACTION,m_btn_close_profit,"Profit",IMAGE_RESOURCE_BMP16_CLOSE_RED_PNG,"BtnManualCloseProfit",TRADE_MANUAL_COLUMN_SWITCH,1,M_TRADE_ACTION_WIDTH) ||
       !this.AddButton_TradeManualSetup(TRADE_MANUAL_SECTION_ACTION,m_btn_manual_close_all_Position,"All",IMAGE_RESOURCE_BMP16_CLOSE_RED_PNG,"BtnCloseAllPosition",TRADE_MANUAL_COLUMN_LABEL,2,M_TRADE_ACTION_WIDTH))
       return false;
-   //--- Change 2026-11-27 (skills\DRY\DRY_CButton.md): the group in its colour (Buy / Profit green, Sell / Lose red, All black), once; the floating profit in a
+   //--- Change 2026-11-27 (Library\Entities\Controls\AGENTS.md): the group in its colour (Buy / Profit green, Sell / Lose red, All black), once; the floating profit in a
    //--- child label at the right half of each button (it moves, shows, hides with the button; no mouse: a click on it is the button's)
    const color colors[5]={M_COLOR_PROFIT,M_COLOR_LOSS,M_COLOR_LOSS,M_COLOR_PROFIT,clrBlack};
    for(int i=0;i<5;i++)
@@ -609,6 +618,12 @@
   {
    if(m_TradingControl==NULL || m_SymbolsCollection==NULL)
       return;
+   if(m_tabs_main.SelectedTab()!=TAB_TAB_MAIN_TRADING || !m_sections_trade_manual_settup.IsOpened(TRADE_MANUAL_SECTION_ENTRY))
+     {
+      m_pending_manual_sync=true;
+      return;
+     }
+   m_pending_manual_sync=false;
    const bool buy=m_btn_triggered_manual_trade_dirrection.State();
    const string symbol=::Symbol();
    CSymbol *symbol_obj=m_SymbolsCollection.GetSymbolObjByName(symbol);
@@ -618,15 +633,27 @@
    const double step=(symbol_obj!=NULL ? symbol_obj.LotsStep() : 0.01);
    const double min_lot=(symbol_obj!=NULL ? symbol_obj.LotsMin() : 0.01);
    const int lot_digits=(step>=1.0 ? 0 : (step>=0.1 ? 1 : 2));
-   m_label_manual_sl.SetText(ok && plan.stopLoss>0 ? ::DoubleToString(plan.stopLoss,digits) : "none");
-   m_label_manual_tp.SetText(ok && plan.takeProfit>0 ? ::DoubleToString(plan.takeProfit,digits) : "none");
-   m_label_manual_maxlot.SetText(ok ? ::DoubleToString(plan.lotSize,lot_digits) : "-");
-   if(m_label_manual_sl.IsVisible())
-      m_label_manual_sl.Draw(false);
-   if(m_label_manual_tp.IsVisible())
-      m_label_manual_tp.Draw(false);
-   if(m_label_manual_maxlot.IsVisible())
-      m_label_manual_maxlot.Draw(false);
+   const string sl_text=(ok && plan.stopLoss>0 ? ::DoubleToString(plan.stopLoss,digits) : "none");
+   const string tp_text=(ok && plan.takeProfit>0 ? ::DoubleToString(plan.takeProfit,digits) : "none");
+   const string maxlot_text=(ok ? ::DoubleToString(plan.lotSize,lot_digits) : "-");
+   if(m_label_manual_sl.Text()!=sl_text)
+     {
+      m_label_manual_sl.SetText(sl_text);
+      if(m_label_manual_sl.IsVisible())
+         m_label_manual_sl.Draw(false);
+     }
+   if(m_label_manual_tp.Text()!=tp_text)
+     {
+      m_label_manual_tp.SetText(tp_text);
+      if(m_label_manual_tp.IsVisible())
+         m_label_manual_tp.Draw(false);
+     }
+   if(m_label_manual_maxlot.Text()!=maxlot_text)
+     {
+      m_label_manual_maxlot.SetText(maxlot_text);
+      if(m_label_manual_maxlot.IsVisible())
+         m_label_manual_maxlot.Draw(false);
+     }
    //--- the lots: the risk made a plan: MaxLot first, down to MinLot; it did not: MinLot first, up (the lot goes alone, no Strategy role, no Risk:
    //--- CTradingControl::TradeEntry). Fixed lot mode: MinLot first, up to MaxLot (what the margin carries), the lot of the symbol on RAM chosen
    const bool fixed_lot=(m_TradingControl.RiskSetting().RiskMode()==RISK_FIXED_LOT);
@@ -703,23 +730,52 @@
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Tab_Trading(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- 2026-11-28 (mẫu OnEvent_Tab_Candle): the first click on a header of Auto or Risk makes their bodies, before the sections are arranged
+   //--- (a header toggle too: Adaptive / Basket / Portfolio ON opens its section, which needs its body)
+   int toggle_which=0;
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON && !m_trade_bodies_made &&
+      (m_sections_trade_automation_setting.SectionOfHeader(lparam)!=WRONG_VALUE || m_sections_trade_risk.SectionOfHeader(lparam)!=WRONG_VALUE ||
+       m_sections_trade_risk.SectionOfToggle(lparam,toggle_which)!=WRONG_VALUE))
+      this.PopulateSections_TradingRisk();
    //--- The sections: arranged again when the tab opens, scrolls, the window changes its size
    m_sections_trade_automation_setting.OnChartEvent(id,lparam,dparam,sparam);
    m_sections_trade_manual_settup.OnChartEvent(id,lparam,dparam,sparam);
    m_sections_trade_risk.OnChartEvent(id,lparam,dparam,sparam);
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_TAB && lparam==m_tabs_main.ObjectID() && m_tabs_main.SelectedTab()==TAB_TAB_MAIN_TRADING)
+     {
+      if(m_pending_manual_sync)
+         this.SyncSections_TradeManualSetup();
+      this.SyncButtons_Action();
+     }
    if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON)
+     {
       this.OpenOne_Trading(lparam);
+      const int manual_section=m_sections_trade_manual_settup.SectionOfHeader(lparam);
+      if(manual_section==TRADE_MANUAL_SECTION_ENTRY && m_pending_manual_sync)
+         this.SyncSections_TradeManualSetup();
+      if(manual_section==TRADE_MANUAL_SECTION_ACTION && m_sections_trade_manual_settup.IsOpened(TRADE_MANUAL_SECTION_ACTION))
+         this.SyncButtons_Action();
+     }
    //--- A template came or went: the rows of the bases again
    if(id==CHARTEVENT_CUSTOM+INDICATOR_TEMPLATE_MANAGER_EVENT_ADDED || id==CHARTEVENT_CUSTOM+INDICATOR_TEMPLATE_MANAGER_EVENT_DELETE)
      {
-      this.PopulateSections_TradingRisk();
+      if(m_trade_bodies_made)   // 2026-11-28: bodies not made yet: they are made from the model when opened
+         this.PopulateSections_TradingRisk();
       this.SyncSections_TradeManualSetup();
       return;
      }
-   //--- Auto: a strategy became available or not, its row comes or goes
-   if(id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED)
+   //--- Auto: a strategy is live or not any more (enabled and available, CStrategySetting::IsLive), its row comes or goes. Change 2026-11-28: was available only.
+   //--- Not live: its id goes from Setting_Risk.EntryStrategies (a strategy not enabled never trades)
+   if(id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED || id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_ENABLED_CHANGED)
      {
-      this.PopulateSections_TradingRisk();
+      CStrategySetting *strategy=(m_StrategyManager!=NULL ? m_StrategyManager.Read_RAM(lparam) : NULL);
+      CRiskSetting *risk=(m_TradingControl!=NULL ? m_TradingControl.RiskSetting() : NULL);
+      if(strategy!=NULL && !strategy.IsLive() && risk!=NULL && risk.IsIdOn(RISK_PROP_ENTRY_STRATEGIES,lparam))
+         risk.SetIdOn(RISK_PROP_ENTRY_STRATEGIES,lparam,false);
+      if(m_trade_bodies_made)   // 2026-11-28: bodies not made yet: only the header toggle follows
+         this.PopulateSections_TradingRisk();
+      else
+         this.SyncSections_TradingRisk();
       ::ChartRedraw(this.m_chart_id);
       return;
      }
@@ -770,7 +826,7 @@
    if(enable_property!=WRONG_VALUE)
      {
       m_TradingControl.RiskSetting().SetValue(enable_property,(dparam!=0 ? 1.0 : 0.0));
-      if(dparam!=0)
+      if(dparam!=0 && m_sections_trade_risk.RowsTotal(risk_toggle)>0)   // AllowHedging has no body: nothing to open
          for(int s=1;s<m_sections_trade_risk.SectionsTotal();s++)
             m_sections_trade_risk.SetOpened(s,s==risk_toggle);   // one open at a time
       else
@@ -806,7 +862,7 @@
          for(int i=0;i<strategies;i++)
            {
             CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[i]);
-            if(strategy!=NULL && strategy.SlotsAvailable())
+            if(strategy!=NULL && strategy.IsLive())   // 2026-11-28: enabled and available (was SlotsAvailable)
                list+=(list=="" ? "" : ",")+(string)ids[i];
            }
         }

@@ -89,7 +89,7 @@
     int               Digits(void)                const { return this.m_digits;                                        } 
     //Add in V4: Sync with 2 new properties and Table in Database
     //V5: (1) the property and the bit of a type in BAR_PROP_INFORMATION_*, (2) the side of a type on the bar, SIGNAL_DIRECTION_NO_PATTERN when it is not on it
-     bool                  InformationGroup(const ENUM_BAR_INFOR_TYPE type,ENUM_BAR_PROP_INTEGER &property,int &bit) const;
+     static bool           InformationGroup(const ENUM_BAR_INFOR_TYPE type,ENUM_BAR_PROP_INTEGER &property,int &bit);   // 2026-11-28 static: CBarInformationManager writes the layout to Setting_BarInformation (the DB keeps the bits too)
      ENUM_SIGNAL_DIRECTION InformationSide(const ENUM_BAR_INFOR_TYPE type) const;
   };
 #endif // CBAR_MQH_DECLARATION
@@ -124,7 +124,7 @@
   {
    ENUM_BAR_PROP_INTEGER property=BAR_PROP_INFORMATION_CANDLE;
    int bit=0;
-   if(!this.InformationGroup(type,property,bit))
+   if(!CBar::InformationGroup(type,property,bit))
       return;
    const long side_bit=((long)1<<(bit+BAR_INFORMATION_SIDE_SHIFT));
    const long type_bit=((long)1<<bit);
@@ -138,7 +138,7 @@
  //+------------------------------------------------------------------+
  //| V5: the property and the bit of a type (BarDefines.mqh)           |
  //+------------------------------------------------------------------+
- bool CBar::InformationGroup(const ENUM_BAR_INFOR_TYPE type,ENUM_BAR_PROP_INTEGER &property,int &bit) const
+ bool CBar::InformationGroup(const ENUM_BAR_INFOR_TYPE type,ENUM_BAR_PROP_INTEGER &property,int &bit)
   {
    if(type>=BAR_INFOR_TYPE_HAMMER && type<=BAR_INFOR_TYPE_THREE_STARS)
      {
@@ -181,7 +181,7 @@
   {
    ENUM_BAR_PROP_INTEGER property=BAR_PROP_INFORMATION_CANDLE;
    int bit=0;
-   if(!this.InformationGroup(type,property,bit))
+   if(!CBar::InformationGroup(type,property,bit))
       return SIGNAL_DIRECTION_NO_PATTERN;
    const long value=this.GetProperty(property);
    if((value & ((long)1<<bit))==0)

@@ -92,6 +92,8 @@
        //--- New in V5: the money of the positions on RAM follows the price (RefreshMarket makes them only at a trade): profit, swap, the price now, of the
        //--- positions of a symbol ("" every symbol). TICK_EVENT_NEW of the symbol asks it (CTradingControl): the Basket reads RAM. Returns how many
         int               RefreshMoney(const string symbol="");
+      //--- The clock events of the program (SYSTEM_EVENT_*): the market owns its list, a trade makes it read the terminal again
+        void              OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam);
       //--- Sum of live floating profit over a position set - four overloads, same name (Anhnt,
       //--- 2026-09-16): (1) pos.Profit()+pos.Swap() over the live positions matching symbol/dir ("" / WRONG_VALUE = all).
       //--- (2) OrderCalcProfit() per real Position at a hypothetical target_price for (symbol,dir).
@@ -552,6 +554,15 @@
      }
     return ::ArraySize(symbols);
    }
+
+ //+------------------------------------------------------------------+
+ //| The clock of the program: a trade makes the market read again   |
+ //+------------------------------------------------------------------+
+ void CMarketCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
+  {
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TRADE)
+      this.RefreshMarket();   // a trade or a deposit: the positions and the orders are read from the terminal again
+  }
 
 #endif // CMARKETCOLLECTION_MQH_IMPLEMENTATION
 #endif // __MARKETCOLLECTION_MQH__

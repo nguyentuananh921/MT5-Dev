@@ -1,11 +1,12 @@
 //+------------------------------------------------------------------+
 //|                                          Setting_Profitunity.mqh |
 //|                                     Copyright 2026, Anhnt        |
-//| The strategy Profitunity (Trading Chaos, Bill Williams): its tf, |
-//| its slots with the params of their indicators and its            |
-//| conditions, as its source EA                                     |
-//| Allan Munene Mutiiria\Automating Trading Strategies\01. 16365    |
-//| New in V5: CStrategyManager writes it to the tables              |
+//| The strategy Profitunity, as its source EA                       |
+//| - 01. 16365 PROFITUNITY (TRADING CHAOS BY BILL WILLIAMS)         |
+//|  + Author: Allan Munene Mutiiria                                 |
+//|  + Series: Automating Trading Strategies                         |
+//|  + https://www.mql5.com/en/articles/16365                        |
+//| 25. Dual EMA Fractal Breaker        https://www.mql5.com/en/articles/18297
 //+------------------------------------------------------------------+
 #ifndef __SETTING_PROFITUNITY_MQH__
 #define __SETTING_PROFITUNITY_MQH__
@@ -21,7 +22,7 @@
 #endif // CSETTING_PROFITUNITY_MQH_DECLARATION
 #ifndef CSETTING_PROFITUNITY_MQH_IMPLEMENTATION
 #define CSETTING_PROFITUNITY_MQH_IMPLEMENTATION
- CSetting_Profitunity::CSetting_Profitunity(void) : CStrategySetting(1, "Profitunity", "01. 16365 PROFITUNITY (TRADING CHAOS BY BILL WILLIAMS)")   // the slots PERIOD_CURRENT: _Period of the source EA
+ CSetting_Profitunity::CSetting_Profitunity(void) : CStrategySetting(1, "Profitunity", "01. 16365 PROFITUNITY (TRADING CHAOS BY BILL WILLIAMS) (Allan Munene Mutiiria, Automating Trading Strategies)")   // the slots PERIOD_CURRENT: _Period of the source EA
   {
    //--- The slots: the indicators of OnInit of the source EA, on the tf of the strategy
    this.AddIndicator("Fractals",  COLLECTION_SIGNALS_ID, (long)IND_FRACTALS,  PERIOD_CURRENT, "");
@@ -36,15 +37,15 @@
    // (MT5 Fractals.mq5:70 sets shift >= 3: two closed bars on the right), 
    // so it never trades
     this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "Fractals",  "last_fractal");  
-   this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "Alligator", "close_cross_jaw");   // isBreakdown_jaws_buy
-   this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "AC",        "rising");            // ac_color: AC >= the bar before (the colour is only how MT5 draws it)
-   this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "AO",        "signal");            // ao[1] > 0 && ao[2] < 0: CSignalZeroCross of AO (before <= 0: only an AO of exactly 0 differs)
-   this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "Fractals",  "last_fractal");
-   this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "Alligator", "close_cross_jaw");
-   this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "AC",        "rising");
-   this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "AO",        "signal");
-   this.AddCondition("exit",  SIGNAL_DIRECTION_SELL, "AO",        "signal");   // an AO SELL closes a BUY
-   this.AddCondition("exit",  SIGNAL_DIRECTION_BUY,  "AO",        "signal");   // an AO BUY closes a SELL
+    this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "Alligator", "close_cross_jaw");   // isBreakdown_jaws_buy
+    this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "AC",        "rising");            // ac_color: AC >= the bar before (the colour is only how MT5 draws it)
+    this.AddCondition("entry", SIGNAL_DIRECTION_BUY,  "AO",        "signal");            // ao[1] > 0 && ao[2] < 0: CSignalZeroCross of AO (before <= 0: only an AO of exactly 0 differs)
+    this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "Fractals",  "last_fractal");
+    this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "Alligator", "close_cross_jaw");
+    this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "AC",        "rising");
+    this.AddCondition("entry", SIGNAL_DIRECTION_SELL, "AO",        "signal");
+    this.AddCondition("exit",  SIGNAL_DIRECTION_SELL, "AO",        "signal");   // an AO SELL closes a BUY
+    this.AddCondition("exit",  SIGNAL_DIRECTION_BUY,  "AO",        "signal");   // an AO BUY closes a SELL
   }
 #endif // CSETTING_PROFITUNITY_MQH_IMPLEMENTATION
 #endif // __SETTING_PROFITUNITY_MQH__

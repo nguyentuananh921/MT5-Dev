@@ -45,6 +45,12 @@
    long                  event;
    double                sl;
    double                tp;
+   string                source;   // New 2026-11-28: who changed it (TradingOrderDetail.source: "Trailing", "Manual"...); the View shows it (Order detail)
+  };
+ //--- New 2026-11-28: the source of one deal read from TradingOrderDetail (CTradingControl::ActionSource)
+ struct STradingOrderDetailSource
+  {
+   string                source;
   };
 //+------------------------------------------------------------------+
 //| Class for managing pending trading requests                      |
@@ -52,6 +58,7 @@
 class CTradingControl : public CTrading
   {
     private:
+     bool                 m_async_enabled;
      //--- Set actual order/position data to a pending request object
       void                 SetOrderActualProperties(CPendRequest *req_obj,const COrder *order);
      //--- Handler of pending requests created (1) by error code, (2) by request
@@ -122,7 +129,7 @@ class CTradingControl : public CTrading
       void                 BasketResetTracking(const string symbol,const ENUM_ORDER_TYPE type);
       void                 BasketManage(const string symbol,const long magic_id,const ENUM_TIMEFRAMES timeframe);
       void                 BasketManageSide(const string symbol,const ENUM_ORDER_TYPE type,const long magic_id,const ENUM_TIMEFRAMES timeframe);
-      bool                 BasketAcceptsNewTrade(const STradePlan &plan,const long magic_id);
+      bool                 BasketAcceptsNewTrade(const STradePlan &plan,const long magic_id,string &reason);
       bool                 CheckBasketRisk(const STradePlan &plan,const long magic_id,const datetime bar_time);
      //--- The portfolio tier (CPortfolioRisk): the account, or the EA and the ExtraPortfolioMagics
       bool                 PortfolioIsTracked(const COrder *order);
@@ -190,7 +197,10 @@ class CTradingControl : public CTrading
       void                 OnDeinitEvent(const int reason);
       void                 SetStrategyManager(CStrategyManager *manager) { this.m_strategy_manager=manager; }
       void                 SetIndicatorTemplateManager(CIndicatorTemplateManager *manager) { this.m_indicator_template_manager=manager; }
-      void                 SetIndicatorsCollection(CIndicatorsCollection *collection)      { this.m_indicators_collection=collection; }     //--- Return itself
+      void                 SetIndicatorsCollection(CIndicatorsCollection *collection)      { this.m_indicators_collection=collection; }
+      void                 SetAsyncEnabled(const bool mode)                                { this.m_async_enabled=mode; this.SetAsyncMode(mode); }
+      void                 OnTradeTransaction(const MqlTradeTransaction &trans,const MqlTradeRequest &request,const MqlTradeResult &result);
+     //--- Return itself
       CTradingControl     *GetObject(void)            { return &this;   }
      //--- Timer
       virtual void         OnTimer(void);
@@ -263,8 +273,10 @@ class CTradingControl : public CTrading
        bool                 OnInitEvent(void);
      //--- The changes of the SL / TP of a position on RAM, oldest first (WorkingOnRamSaveToDB.md: TradingOrderDetail before it is written): the events
      //--- of this run and the rows of the runs before (read at OnInitEvent for the open positions). A position of the past (none on RAM): the table, on
-     //--- demand (the History tab). Returns how many
-       int                  Read_RAM(const long position_id,long &times[],long &events[],double &sls[],double &tps[]);
+     //--- demand (the History tab). Returns how many. Change 2026-11-28: sources[] who changed it (TradingOrderDetail.source)
+       int                  Read_RAM(const long position_id,long &times[],long &events[],double &sls[],double &tps[],string &sources[]);
+     //--- New 2026-11-28: who made a deal (Order detail): DealSource, a close of the past from TradingOrderDetail
+       string               ActionSource(const COrder *deal);
     private:
      //--- The changes of the SL / TP of the open positions written by the runs before (OnInitEvent), on RAM
        STradingOrderDetailChange m_change_before[];
@@ -278,7 +290,7 @@ class CTradingControl : public CTrading
  //+------------------------------------------------------------------+
  //| Constructor                                                      |
  //+------------------------------------------------------------------+
- CTradingControl::CTradingControl() : m_CDatabaseService(NULL),m_risk_silent(false),m_portfolio_cut_ms(0),m_strategy_manager(NULL),m_indicator_template_manager(NULL),m_indicators_collection(NULL)
+ CTradingControl::CTradingControl() : m_CDatabaseService(NULL),m_risk_silent(false),m_portfolio_cut_ms(0),m_strategy_manager(NULL),m_indicator_template_manager(NULL),m_indicators_collection(NULL),m_async_enabled(false)
   {
    this.m_list_request.Clear();
    this.m_list_request.Sort();
@@ -1504,6 +1516,12 @@ class CTradingControl : public CTrading
 
  void CTradingControl::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A beat of the timer: the pending requests (DoEasy CEngine::OnTimer)
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
+     {
+      this.OnTimer();
+      return;
+     }
    if(id>CHARTEVENT_CUSTOM+TRADE_EVENT_NO_EVENT && id<CHARTEVENT_CUSTOM+TRADE_EVENTS_NEXT_CODE)
      {
       const ENUM_TRADE_EVENT event=(ENUM_TRADE_EVENT)(id-CHARTEVENT_CUSTOM);
@@ -1922,7 +1940,7 @@ class CTradingControl : public CTrading
    if(!is_new || this.m_strategy_manager==NULL)
       return;   // a row of the past (the markers only), or no strategies
    //--- Change in V5: traded when the strategy takes part in trading (the Trading tab, Auto: Setting_Risk.EntryStrategies);
-   //--- trading_enabled of Setting_Strategy only makes the templates of its slots (the Strategy tab)
+   //--- strategy_enabled of Setting_Strategy only makes the templates of its slots (the Strategy tab)
    CStrategySetting *setting=this.m_strategy_manager.Read_RAM(strategy_id);
    if(setting==NULL || !this.m_risk_setting.IsIdOn(RISK_PROP_ENTRY_STRATEGIES,strategy_id))
       return;
@@ -1939,6 +1957,12 @@ class CTradingControl : public CTrading
    CTradeObj *trade_obj=(symbol_obj!=NULL ? symbol_obj.GetTradeObj() : NULL);
    if(trade_obj==NULL)
       return;
+   if(this.m_async_enabled)
+      trade_obj.SetAsyncMode(true);
+   //--- The Entry is the Event: the money is asked of the terminal now, not read from the last tick (no position: OnTick never refreshes it).
+   //--- The check below and the GUI both read this value; the listeners update on ACCOUNT_EVENT_PROPERTY_CHANGED
+   if(this.m_account!=NULL)
+      this.m_account.RefreshMoney();
    ulong magic=trade_obj.GetMagic();
    this.SetStrategyID((uint)strategy_id,magic);
    if(strategy_id==0 && magic_chosen!=ULONG_MAX)
@@ -2051,12 +2075,30 @@ class CTradingControl : public CTrading
       if(stop[side]<=0 || (sl>0 && (type==ORDER_TYPE_BUY ? stop[side]<=sl : stop[side]>=sl)))
          continue;   // no value on the right side, or not better than the SL now
       this.SetSource(ticket,"Trailing");
-      if(!this.ModifyPosition(ticket,stop[side],tp))
+      CTradeObj *trade_obj=symbol_obj.GetTradeObj();
+      const bool was_async=(trade_obj!=NULL && trade_obj.IsAsyncMode());
+      if(was_async)
+         trade_obj.SetAsyncMode(false);   // Trailing runs on tick: synchronous modify prevents duplicate async modifies before SL updates
+      const bool modified=this.ModifyPosition(ticket,stop[side],tp);
+      if(was_async)
+         trade_obj.SetAsyncMode(true);
+      if(!modified)
          this.SetSource(ticket,"");
       else
          ::PrintFormat("%s > %s #%I64u %s: SL %.*f -> %.*f",__FUNCTION__,symbol,ticket,::EnumToString(type),
                        symbol_obj.Digits(),sl,symbol_obj.Digits(),stop[side]);
      }
+  }
+ //+------------------------------------------------------------------+
+ //| Log async trade request failures reported by the terminal         |
+ //+------------------------------------------------------------------+
+ void CTradingControl::OnTradeTransaction(const MqlTradeTransaction &trans,const MqlTradeRequest &request,const MqlTradeResult &result)
+  {
+   if(trans.type!=TRADE_TRANSACTION_REQUEST)
+      return;
+   if(result.retcode!=0 && result.retcode!=TRADE_RETCODE_DONE && result.retcode!=TRADE_RETCODE_PLACED && result.retcode!=TRADE_RETCODE_DONE_PARTIAL)
+      ::PrintFormat("%s > async request #%u %s (%s) failed: retcode %u (%s)",__FUNCTION__,result.request_id,request.symbol,
+                    ::EnumToString(request.action),result.retcode,CMessage::Text((int)result.retcode));
   }
 
  //+------------------------------------------------------------------+
@@ -2375,7 +2417,7 @@ class CTradingControl : public CTrading
    //--- The changes of the SL / TP of the open positions written by the runs before (at OnDeinit): on RAM with the ones of this run (Read_RAM)
    ::ArrayResize(this.m_change_before,0);
    if(open_ids!="")
-      this.m_CDatabaseService.Read("Account","SELECT position_id, time_msc, event, COALESCE(sl, 0), COALESCE(tp, 0) FROM TradingOrderDetail WHERE ticket = 0 AND position_id IN ("+
+      this.m_CDatabaseService.Read("Account","SELECT position_id, time_msc, event, COALESCE(sl, 0), COALESCE(tp, 0), COALESCE(source, '') FROM TradingOrderDetail WHERE ticket = 0 AND position_id IN ("+
                                    open_ids+") ORDER BY time_msc",this.m_change_before);
    CArrayObj *list=this.m_history_collection.GetList();
    string values="";
@@ -2413,12 +2455,13 @@ class CTradingControl : public CTrading
  //+------------------------------------------------------------------+
  //| The changes of the SL / TP of a position on RAM, oldest first    |
  //+------------------------------------------------------------------+
- int CTradingControl::Read_RAM(const long position_id,long &times[],long &events[],double &sls[],double &tps[])
+ int CTradingControl::Read_RAM(const long position_id,long &times[],long &events[],double &sls[],double &tps[],string &sources[])
   {
    ::ArrayResize(times,0);
    ::ArrayResize(events,0);
    ::ArrayResize(sls,0);
    ::ArrayResize(tps,0);
+   ::ArrayResize(sources,0);
    STradingOrderDetailChange rows[];
    int n=0;
    //--- The runs before (read at OnInitEvent)
@@ -2446,25 +2489,45 @@ class CTradingControl : public CTrading
       rows[n].event=event.TypeEvent();
       rows[n].sl=event.PriceStopLoss();
       rows[n].tp=event.PriceTakeProfit();
+      rows[n].source=this.Source((ulong)position_id,event.TimeEvent());   // kept with the time of the change (OnChartEvent), "" not known
       n++;
      }
    //--- None on RAM: a position of the past, its rows from the table (on demand: the History tab)
    if(n==0 && this.m_CDatabaseService!=NULL)
-      this.m_CDatabaseService.Read("Account","SELECT position_id, time_msc, event, COALESCE(sl, 0), COALESCE(tp, 0) FROM TradingOrderDetail WHERE position_id = "+(string)position_id+
+      this.m_CDatabaseService.Read("Account","SELECT position_id, time_msc, event, COALESCE(sl, 0), COALESCE(tp, 0), COALESCE(source, '') FROM TradingOrderDetail WHERE position_id = "+(string)position_id+
                                    " AND ticket = 0 ORDER BY time_msc",rows);
    n=::ArraySize(rows);
    ::ArrayResize(times,n);
    ::ArrayResize(events,n);
    ::ArrayResize(sls,n);
    ::ArrayResize(tps,n);
+   ::ArrayResize(sources,n);
    for(int i=0;i<n;i++)
      {
       times[i]=rows[i].time_msc;
       events[i]=rows[i].event;
       sls[i]=rows[i].sl;
       tps[i]=rows[i].tp;
+      sources[i]=rows[i].source;
      }
    return n;   // the View sorts them with the deals by the time
+  }
+ //+------------------------------------------------------------------+
+ //| New 2026-11-28: who made a deal, for the View (Order detail): the |
+ //| source on RAM (DealSource); a close of the past whose source left |
+ //| RAM ("EA") is read from TradingOrderDetail (one row, on demand)  |
+ //+------------------------------------------------------------------+
+ string CTradingControl::ActionSource(const COrder *deal)
+  {
+   if(deal==NULL)
+      return "";
+   const string source=this.DealSource(deal);
+   if(source!="EA" || this.m_CDatabaseService==NULL)
+      return source;
+   STradingOrderDetailSource row;
+   if(this.m_CDatabaseService.Read("Account","SELECT COALESCE(source, '') FROM TradingOrderDetail WHERE ticket = "+(string)deal.Ticket(),row) && row.source!="")
+      return row.source;
+   return source;
   }
  #include "TradingControl_Risk.mqh"   // New in V5: the three tiers of the risk (a module of this class)
  #endif // CTRADINGCONTROL_MQH_IMPLEMENTATION

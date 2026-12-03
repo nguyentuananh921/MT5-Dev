@@ -1,0 +1,8 @@
+{
+  // OpenCode V2 project config: plugins only, everything else stays in ~/.config/opencode.
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "@mumme-it/opencode-caveman@1",
+    "@dietrichgebert/ponytail@5"
+  ]
+}

@@ -18,6 +18,7 @@
  #include "..\..\Entities\Defines\EventDefines.mqh"
  #include "..\..\Entities\Bases\BaseObj.mqh"
  #include "..\..\Entities\Settings\BarInformationSetting.mqh"
+ #include "..\..\Entities\Bar\Bar.mqh"   // 2026-11-28: CBar::InformationGroup, the bit of each type (the DB keeps the bitmask of CBar)
  #include "..\ListObj.mqh"
 #ifndef CBARINFORMATIONMANAGER_MQH_DECLARATION
 #define CBARINFORMATIONMANAGER_MQH_DECLARATION
@@ -60,11 +61,11 @@
   };
 
  //--- Rows of the tables of the account, as CDatabaseService::Read binds them (the order of the SELECT)
- struct SBarResultRow
+ struct SBarResultRow   // 2026-11-28: one row a bar, the two bitmasks of CBar (was type_infor, bar_time, signal_direction: one row a type)
   {
-   long   type_infor;
    long   bar_time;
-   long   signal_direction;
+   long   candle;
+   long   smart_money;
   };
  class CBarInformationManager : public CBaseObj
   {
@@ -84,6 +85,8 @@
      void               Catalog(SBarInforCatalogItem &out[]) const;
      void               SetupCatalog(SBarSetupCatalogItem &out[]) const;
      string             ParamDisplay(const string param) const;
+     //--- 2026-11-28: the column of BarTimeSeriesCollection and the bit of a type, as CBar keeps it (CBar::InformationGroup). False: the type has no bit
+     bool               BitOf(const ENUM_BAR_INFOR_TYPE type, string &column, int &bit) const;
     public:
                         CBarInformationManager(void) : m_CDatabaseService(NULL) { this.m_list.Type(OBJECT_DE_TYPE_BAR_INFORMATION_SETTING); }
      void               SetDatabaseService(CDatabaseService *databaseService) { this.m_CDatabaseService=databaseService; }
@@ -240,8 +243,9 @@
    if(param == BAR_PARAM_BC_MAX)             return "BC max (of AB)";
    if(param == BAR_PARAM_CD_MIN)             return "CD min (of BC)";
    if(param == BAR_PARAM_CD_MAX)             return "CD max (of BC)";
-   if(param == BAR_PARAM_SHOULDER_TOLERANCE) return "Shoulder tolerance (points)";
-   if(param == BAR_PARAM_TROUGH_TOLERANCE)   return "Trough tolerance (points)";
+   if(param == BAR_PARAM_SHOULDER_TOLERANCE) return "Shoulder tolerance % (of height)";
+   if(param == BAR_PARAM_TROUGH_TOLERANCE)   return "Trough tolerance % (of height)";
+   if(param == BAR_PARAM_TREND_PIVOTS)       return "Prior trend pivots (0 = off)";
    if(param == BAR_PARAM_MIN_BARS)           return "Min bars";
    if(param == BAR_PARAM_MAX_BARS)           return "Max bars";
    if(param == BAR_PARAM_BARS_MULTIPLIER)    return "Bars multiplier";
@@ -339,14 +343,15 @@
         {BAR_INFOR_TYPE_THREE_DRIVES,         BAR_PARAM_TOLERANCE,          HARMONIC_DEF_TOLERANCE},
         {BAR_INFOR_TYPE_FIVE_DRIVES,          BAR_PARAM_TOLERANCE,          HARMONIC_DEF_TOLERANCE},
       // --- Chart Pattern (New in V5)
-        {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_SHOULDER_TOLERANCE, HS_DEF_SHOULDER_TOLERANCE_POINTS},
-        {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_TROUGH_TOLERANCE,   HS_DEF_TROUGH_TOLERANCE_POINTS},
+        {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_SHOULDER_TOLERANCE, HS_DEF_SHOULDER_TOLERANCE},   // 2026-11-28: percent of the height (was points)
+        {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_TROUGH_TOLERANCE,   HS_DEF_TROUGH_TOLERANCE},
         {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_MIN_BARS,           HS_DEF_MIN_BARS},
         {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_MAX_BARS,           HS_DEF_MAX_BARS},
         {BAR_INFOR_TYPE_HEAD_SHOULDERS,       BAR_PARAM_BARS_MULTIPLIER,    HS_DEF_BARS_MULTIPLIER},
         {BAR_INFOR_TYPE_DOUBLE_TOP_BOTTOM,    BAR_PARAM_TOLERANCE,          DOUBLE_DEF_PEAK_TOLERANCE},
         {BAR_INFOR_TYPE_DOUBLE_TOP_BOTTOM,    BAR_PARAM_MIN_BARS,           DOUBLE_DEF_MIN_BARS},
         {BAR_INFOR_TYPE_DOUBLE_TOP_BOTTOM,    BAR_PARAM_LEG_BALANCE,        DOUBLE_DEF_LEG_BALANCE},
+        {BAR_INFOR_TYPE_QUASIMODO,            BAR_PARAM_TREND_PIVOTS,       QM_DEF_TREND_PIVOTS},        // 2026-11-28: the prior trend of 49. (InpRequirePriorTrend)
      };
    int total = ArraySize(catalog);
    ArrayResize(out, total);
@@ -562,6 +567,21 @@
            "ON CONFLICT (type_infor, param) DO UPDATE SET value = excluded.value, display = excluded.display");
   }
  //+------------------------------------------------------------------+
+ //| 2026-11-28: the column and the bit of a type in the bitmask of    |
+ //| CBar, the same in BarTimeSeriesCollection (Setting_BarInformation |
+ //| bit_column, bit: Python writes with them)                         |
+ //+------------------------------------------------------------------+
+ bool CBarInformationManager::BitOf(const ENUM_BAR_INFOR_TYPE type, string &column, int &bit) const
+  {
+   ENUM_BAR_PROP_INTEGER property = BAR_PROP_INFORMATION_CANDLE;
+   column = "";
+   bit = -1;
+   if(!CBar::InformationGroup(type, property, bit))
+      return false;
+   column = (property == BAR_PROP_INFORMATION_CANDLE ? "candle" : "smart_money");
+   return true;
+  }
+ //+------------------------------------------------------------------+
  //| The rows of a pair between two bars                               |
  //+------------------------------------------------------------------+
  int CBarInformationManager::ReadDataFromDB(const string symbol, const ENUM_TIMEFRAMES timeframe, const datetime from_time, const datetime to_time, long &types[], long &times[], long &sides[])
@@ -570,20 +590,32 @@
    ::ArrayResize(times, 0);
    ::ArrayResize(sides, 0);
    SBarResultRow rows[];
+   //--- Change 2026-11-28 (WorkingOnRamSaveToDB.md, Format DB như RAM): one row a bar, its two bitmasks; the primary key (name, tf_enum, bar_time) finds the bars.
+   //--- Each type of m_list on the bar is given back as a row (type, time, side): CBarControl sets it on its CBar as before
    if(this.m_CDatabaseService == NULL ||
-      !this.m_CDatabaseService.Read("Account", "SELECT type_infor, bar_time, signal_direction FROM BarTimeSeriesCollection WHERE name = '" + this.m_CDatabaseService.QuoteSQLText(symbol) + "' AND tf_enum = " + (string)(int)timeframe +
+      !this.m_CDatabaseService.Read("Account", "SELECT bar_time, candle, smart_money FROM BarTimeSeriesCollection WHERE name = '" + this.m_CDatabaseService.QuoteSQLText(symbol) + "' AND tf_enum = " + (string)(int)timeframe +
                                                " AND bar_time >= " + (string)(long)from_time + " AND bar_time <= " + (string)(long)to_time, rows))
       return WRONG_VALUE;
-   int total = ::ArraySize(rows);
-   ::ArrayResize(types, total);
-   ::ArrayResize(times, total);
-   ::ArrayResize(sides, total);
-   for(int i = 0; i < total; i++)
-     {
-      types[i] = rows[i].type_infor;
-      times[i] = rows[i].bar_time;
-      sides[i] = rows[i].signal_direction;
-     }
+   int total = 0;
+   for(int r = 0; r < ::ArraySize(rows); r++)
+      for(int i = 0; i < this.m_list.Total(); i++)
+        {
+         CBarInformationSetting *setting = this.m_list.At(i);
+         string column = "";
+         int bit = -1;
+         if(setting == NULL || !this.BitOf(setting.TypeInfor(), column, bit))
+            continue;
+         const long value = (column == "candle" ? rows[r].candle : rows[r].smart_money);
+         if((value & ((long)1 << bit)) == 0)
+            continue;
+         ::ArrayResize(types, total + 1, 1024);
+         ::ArrayResize(times, total + 1, 1024);
+         ::ArrayResize(sides, total + 1, 1024);
+         types[total] = (long)setting.TypeInfor();
+         times[total] = rows[r].bar_time;
+         sides[total] = ((value & ((long)1 << (bit + BAR_INFORMATION_SIDE_SHIFT))) != 0 ? (long)SIGNAL_DIRECTION_SELL : (long)SIGNAL_DIRECTION_BUY);
+         total++;
+        }
    return total;
   }
  //--- Removed in V5: results are saved by Live Python
@@ -717,10 +749,17 @@
        ::Print(__FUNCTION__, " > DatabaseService can't create table Setting_BarSetup");
        return false;
       }
-    //--- The table of the account: what was found on the bars (from CBarTimeSeriesCollection::OnInitEvent, same schema)
-    string sql_create_table_BarTimeSeriesCollection = "CREATE TABLE IF NOT EXISTS BarTimeSeriesCollection (name TEXT NOT NULL, tf_enum INTEGER NOT NULL, "
-                                                      "type_infor INTEGER NOT NULL, bar_time INTEGER NOT NULL, signal_direction INTEGER NOT NULL, "
-                                                      "PRIMARY KEY (name, tf_enum, type_infor, bar_time, signal_direction)) WITHOUT ROWID";
+    //--- 2026-11-28 (where each type sits in the bitmask of CBar): Python writes the rows with it, the column and the bit of the type
+    if(!this.m_CDatabaseService.AddColumn("Common", "Setting_BarInformation", "bit_column", "TEXT NOT NULL DEFAULT ''") ||
+       !this.m_CDatabaseService.AddColumn("Common", "Setting_BarInformation", "bit", "INTEGER NOT NULL DEFAULT -1"))
+       return false;
+    //--- The table of the account: what was found on the bars. Change 2026-11-28 (WorkingOnRamSaveToDB.md, Format DB như RAM): one row a bar, the two bitmasks of
+    //--- CBar (BAR_PROP_INFORMATION_CANDLE, BAR_PROP_INFORMATION_SMART_MONEY: bit of the type, bit + BAR_INFORMATION_SIDE_SHIFT its Sell). Was one row a type
+    // string sql_create_table_BarTimeSeriesCollection = "CREATE TABLE IF NOT EXISTS BarTimeSeriesCollection (name TEXT NOT NULL, tf_enum INTEGER NOT NULL, "
+    //                                                   "type_infor INTEGER NOT NULL, bar_time INTEGER NOT NULL, signal_direction INTEGER NOT NULL, "
+    //                                                   "PRIMARY KEY (name, tf_enum, type_infor, bar_time, signal_direction)) WITHOUT ROWID";
+    string sql_create_table_BarTimeSeriesCollection = "CREATE TABLE IF NOT EXISTS BarTimeSeriesCollection (name TEXT NOT NULL, tf_enum INTEGER NOT NULL, bar_time INTEGER NOT NULL, "
+                                                      "candle INTEGER NOT NULL DEFAULT 0, smart_money INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, tf_enum, bar_time)) WITHOUT ROWID";
     if(!this.m_CDatabaseService.Create("Account", sql_create_table_BarTimeSeriesCollection))
       {
        ::Print(__FUNCTION__, " > DatabaseService can't create table BarTimeSeriesCollection");
@@ -747,11 +786,14 @@
       {
        string have_buy  = (catalog[i].have_buy_signal  ? "1" : "0");
        string have_sell = (catalog[i].have_sell_signal ? "1" : "0");
-       if(!this.m_CDatabaseService.Create("Common", "INSERT INTO Setting_BarInformation (type_infor, name, group_infor, candles, have_buy_signal, have_sell_signal, show_buy_signal, show_sell_signal) VALUES (" +
+       string bit_column = "";
+       int    bit = -1;
+       this.BitOf(catalog[i].type_infor, bit_column, bit);
+       if(!this.m_CDatabaseService.Create("Common", "INSERT INTO Setting_BarInformation (type_infor, name, group_infor, candles, have_buy_signal, have_sell_signal, show_buy_signal, show_sell_signal, bit_column, bit) VALUES (" +
                                           (string)(int)catalog[i].type_infor + ", '" + this.m_CDatabaseService.QuoteSQLText(catalog[i].name) + "', " + (string)(int)catalog[i].group_infor + ", " +
-                                          (string)catalog[i].candles + ", " + have_buy + ", " + have_sell + ", " + have_buy + ", " + have_sell + ") " +
+                                          (string)catalog[i].candles + ", " + have_buy + ", " + have_sell + ", " + have_buy + ", " + have_sell + ", '" + bit_column + "', " + (string)bit + ") " +
                                           "ON CONFLICT(type_infor) DO UPDATE SET name = excluded.name, group_infor = excluded.group_infor, candles = excluded.candles, " +
-                                          "have_buy_signal = excluded.have_buy_signal, have_sell_signal = excluded.have_sell_signal"))
+                                          "have_buy_signal = excluded.have_buy_signal, have_sell_signal = excluded.have_sell_signal, bit_column = excluded.bit_column, bit = excluded.bit"))
          {
           ::Print(__FUNCTION__, " > ", catalog[i].name, " not written");
           return false;

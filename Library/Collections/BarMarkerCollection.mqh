@@ -29,8 +29,9 @@
    long              collection;    // COLLECTION_SERIES_ID (a type of information), COLLECTION_SIGNALS_ID (an indicator template) or COLLECTION_STRATEGY_ID (the entry of a strategy)
    long              type;          // ENUM_BAR_INFOR_TYPE, ENUM_INDICATOR or the strategy_id
    string            params;        // the params of the template ("" for a type)
-   long              time;          // the open time of the bar
+   long              time;          // the open time of the bar (of the chart candle for the entry of a strategy: the Join of the view)
    long              side;          // SIGNAL_DIRECTION_BUY or SIGNAL_DIRECTION_SELL
+   long              at;            // 2026-11-29: when it happened: the time of the row (the entry of a strategy on bar 0: its tick, to the second)
   };
  #define BAR_MARKER_TRADE_NAME      "StrategyTrade_"
  #define BAR_MARKER_PIVOT_NAME      "PivotPattern_"
@@ -62,6 +63,12 @@
     CStrategyManager          *m_StrategyManager;            // EA owns: what is shown (show_on_chart of each strategy), given to CBarMarker::Arrange
     datetime                   m_pending_bars[];             // the candles events told since the last SyncPending (once each)
     bool                       m_pending_all;                // an event asked every candle in view (scroll, zoom, Python wrote, a type changed)
+    string                     m_pivot_pair;                 // New in V5: the pair of the cache below (another pair: the cache goes)
+    string                     m_pivot_key[];                // New in V5: a row of a pivot pattern (type_time-of-D_side) whose first pivot is known
+    long                       m_pivot_x[];                  //            the time of its first pivot (X): asked of CBarControl::PivotPoints once a row
+    bool                       m_mouse_down;                 // New in V5: the left button is down (a click on a pattern: down and up at the same place)
+    string                     m_press_shape;                //            the pattern it went down on ("" none)
+    int                        m_press_x,m_press_y;
    //--- A candle to draw again at SyncPending (once, however many events tell it)
     void                       AddPending(const datetime bar);
    //--- The candles and sides of the rows, sorted and once each: time of the candle * 2 + the side
@@ -78,10 +85,16 @@
    //--- New in V5: the pivot patterns (Harmonic, Chart Pattern) of the chart pair whose last pivot the chart shows, drawn as the EAs of the Reference draw them
    //--- (CPivotPatternShape: kept, deleted or made as the markers of SyncMarkers). The badge of the bar stays CBarMarker's; a type or a side the user does not show is not drawn
     void                       SyncPivotPatterns(const string symbol,const ENUM_TIMEFRAMES timeframe);
+   //--- New in V5: the time of the first pivot (X) of the row of a pivot pattern on the bar d_time, 0: not known (the bars are not there). Cached: a row is asked once
+    long                       PivotX(CBarSeriesDE *series,const string pair,const ENUM_BAR_INFOR_TYPE type,const long d_time,const long side);
+   //--- New in V5: the pattern drawn on the chart point x, y (NULL: none). Only at a click: the chart is asked once (as CStrategyTrade::Arrange)
+    CPivotPatternShape        *PatternAt(const int x,const int y);
+   //--- New in V5: the mouse: down and up on the same pattern tells BAR_MARKER_EVENT_PATTERN_CLICK (a drag of the chart does not)
+    void                       OnMouse(const long lparam,const double dparam,const string sparam);
    public:
                                CBarMarkerCollection(void) : m_ChartObj(NULL),m_GraphElementsCollection(NULL),m_BarTimeSeriesCollection(NULL),m_SignalsCollection(NULL),m_SymbolTFManager(NULL),
                                                             m_BarInformationManager(NULL),m_IndicatorTemplateManager(NULL),m_StrategyCollection(NULL),m_StrategyManager(NULL),
-                                                            m_pending_all(false) { }
+                                                            m_pending_all(false),m_pivot_pair(""),m_mouse_down(false),m_press_shape(""),m_press_x(0),m_press_y(0) { }
    //--- New 2026-11-26: OnChartEvent only notes what is to be drawn; the EA calls this once at the end of each drain of its bus (DispatchBusEvents):
    //--- the events of one candle (a signal of each template, the patterns, the entries: 14 at a new bar) are drawn once, not once each
    //--- (was 110-520 ms each, a new bar held the EA 1.7 s, MY DEBUG 2026-11-26)
@@ -99,6 +112,8 @@
    //--- The rows of the TFs asked of a symbol from_time to to_time (both in), joined on RAM; what RAM has not is loaded first (load on demand).
    //--- The markers of the chart and the popup of a candle read it. Returns how many
     int                        Read_RAM(const string symbol,const long &asked_tfs[],const datetime from_time,const datetime to_time,SBarMarkerRow &rows[]);
+   //--- 2026-11-29: only the entries and exits of the strategies, joined to the candles of the chart from_time to to_time (the Trading information window). Returns how many
+    int                        ReadStrategies_RAM(const string symbol,const datetime from_time,const datetime to_time,SBarMarkerRow &rows[]);
    //--- The user changed what is shown: the markers are drawn again
     void                       OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam);
    //--- The markers and the box on the candle go (OnDeinit)
@@ -176,6 +191,7 @@
             rows[n].params="";
             rows[n].time=(long)bar.Time();
             rows[n].side=(long)side;
+            rows[n].at=rows[n].time;
            }
         }
      }
@@ -212,6 +228,7 @@
       rows[n].params=series.ParamsText();
       rows[n].time=(long)series.HistoryTime(i);
       rows[n].side=side;
+      rows[n].at=rows[n].time;
      }
   }
  //+------------------------------------------------------------------+
@@ -224,37 +241,47 @@
       return;
    const string symbol=series.Symbol();
    const ENUM_TIMEFRAMES chart_tf=this.m_ChartObj.Timeframe();
+   //--- Change 2026-11-29 (Concepts.md, TF của Slot: a strategy has no tf; the view joins an entry and the candle of the chart): the time of an entry is
+   //--- (1) on bar 0 (CStrategySetting::Bar0): its tick, the row time itself; (2) else the open of the bar of the tf its rows were calculated on (tf_enum),
+   //--- the Event when that bar closes: the candle of the chart that holds its last second (M5 10:35 -> the M1 candle 10:39, on M5 the bar itself).
+   //--- Was: a row at a whole multiple of the tf taken for a bar (an entry on bar 0 at :00 went to the wrong candle), the loop stopped at the bar end
+   //--- of an entry on bar 0 (the popup of one candle had none of them)
+   CStrategySetting *setting=(this.m_StrategyManager!=NULL ? this.m_StrategyManager.Read_RAM(series.StrategyId()) : NULL);
+   const ENUM_TIMEFRAMES rows_tf=this.m_StrategyCollection.JudgedTimeframe(series.StrategyId(),chart_tf);   // the tf of its rows on RAM (the series has no tf)
+   const int closes_in=(setting!=NULL && setting.Bar0() ? 0 : ::PeriodSeconds(rows_tf)-1);
    const datetime last=(datetime)(to_time+::PeriodSeconds(chart_tf)-1);   // a candle of the chart holds the bars of a shorter tf until its end
    int low=0,high=series.HistoryTotal();
    while(low<high)
      {
       int mid=(low+high)/2;
-      if(series.HistoryTime(mid)<from_time)
+      if(series.HistoryTime(mid)+closes_in<from_time)
          low=mid+1;
       else
          high=mid;
      }
    for(int i=low;i<series.HistoryTotal();i++)
      {
-      if(series.HistoryTime(i)>last)
+      const long at=(long)series.HistoryTime(i)+closes_in;
+      if(at>(long)last)
          break;
       const long side=(long)series.HistoryDir(i);
       if(side!=(long)SIGNAL_DIRECTION_BUY && side!=(long)SIGNAL_DIRECTION_SELL)
          continue;
-      const int shift=::iBarShift(symbol,chart_tf,series.HistoryTime(i),false);
+      const int shift=::iBarShift(symbol,chart_tf,(datetime)at,false);
       const datetime candle=(shift>=0 ? ::iTime(symbol,chart_tf,shift) : 0);
       if(candle<from_time || candle>to_time)
          continue;
       const int n=::ArraySize(rows);
       ::ArrayResize(rows,n+1,1000);
-      rows[n].tf=(long)series.Timeframe();
+      rows[n].tf=(long)rows_tf;
       rows[n].collection=COLLECTION_STRATEGY_ID;
       rows[n].type=series.StrategyId();
       rows[n].params=STRATEGY_ROLE_ENTRY;   // the role: an exit is on the side it closes
       if(series.HistoryExit(i))
          rows[n].params=STRATEGY_ROLE_EXIT;
-      rows[n].time=(long)candle;   // the tf of the row stays the strategy's (the popup shows it)
+      rows[n].time=(long)candle;   // the tf of the row stays the tf_enum its rows were calculated on
       rows[n].side=side;
+      rows[n].at=(long)series.HistoryTime(i);   // the time of the row: the tick of an entry on bar 0
      }
   }
  //+------------------------------------------------------------------+
@@ -294,17 +321,31 @@
             this.CollectIndicators(signals,from_time,to_time,rows);
         }
      }
-   //--- The strategies: the series of the chart Period (a strategy has no tf of its own; Python has every Period). Load on demand as above
-   CArrayObj *strategy_list=(this.m_StrategyCollection!=NULL && this.m_ChartObj!=NULL ? this.m_StrategyCollection.GetList() : NULL);   // a series for each strategy on each pair
+   this.ReadStrategies_RAM(symbol,from_time,to_time,rows);
+   return ::ArraySize(rows);
+  }
+ //+------------------------------------------------------------------+
+ //| The entries and exits of the strategies of a symbol whose candle  |
+ //| of the chart is from_time to to_time, after the rows there. A     |
+ //| strategy has no tf (Concepts.md, TF của Slot): the rows of the tf  |
+ //| they were calculated on (CStrategyCollection::JudgedTimeframe:    |
+ //| the chart Period for a strategy with a slot on the Default, the    |
+ //| smallest tf of its slots for the others: on every chart tf)        |
+ //+------------------------------------------------------------------+
+ int CBarMarkerCollection::ReadStrategies_RAM(const string symbol,const datetime from_time,const datetime to_time,SBarMarkerRow &rows[])
+  {
+   CArrayObj *strategy_list=(this.m_StrategyCollection!=NULL && this.m_ChartObj!=NULL ? this.m_StrategyCollection.GetList() : NULL);   // a series for each strategy on each symbol
    for(int s=0;strategy_list!=NULL && s<strategy_list.Total();s++)
      {
       CStrategyBase *strategy=strategy_list.At(s);
-      if(strategy==NULL || strategy.Symbol()!=symbol || strategy.Timeframe()!=this.m_ChartObj.Timeframe())
+      if(strategy==NULL || strategy.Symbol()!=symbol)
          continue;
-      CBarSeriesDE *bars=this.m_BarTimeSeriesCollection.GetSeries(symbol,strategy.Timeframe());
+      //--- Load on demand: what is asked before the bars of the tf of its rows is read from DB
+      const ENUM_TIMEFRAMES rows_tf=this.m_StrategyCollection.JudgedTimeframe(strategy.StrategyId(),this.m_ChartObj.Timeframe());
+      CBarSeriesDE *bars=(this.m_BarTimeSeriesCollection!=NULL ? this.m_BarTimeSeriesCollection.GetSeries(symbol,rows_tf) : NULL);
       CBar *oldest=(bars!=NULL && bars.GetList().Total()>0 ? bars.GetList().At(0) : NULL);
       if(oldest!=NULL && from_time<oldest.Time())
-         this.m_StrategyCollection.ReadDataFromDB(symbol,strategy.Timeframe(),from_time,(datetime)::MathMin((long)to_time+::PeriodSeconds(this.m_ChartObj.Timeframe())-1,(long)oldest.Time()-1));
+         this.m_StrategyCollection.ReadDataFromDB(strategy,from_time,(datetime)::MathMin((long)to_time+::PeriodSeconds(this.m_ChartObj.Timeframe())-1,(long)oldest.Time()-1));
       this.CollectStrategies(strategy,from_time,to_time,rows);
      }
    return ::ArraySize(rows);
@@ -481,8 +522,8 @@
    for(int s=0;in_view && s<list.Total();s++)
      {
       CStrategyBase *series=list.At(s);
-      if(series==NULL || series.Symbol()!=symbol || series.Timeframe()!=timeframe)
-         continue;   // a strategy is drawn from its series of the chart Period
+      if(series==NULL || series.Symbol()!=symbol)
+         continue;   // 2026-11-29: one series a symbol, its rows of the tf it is judged on (CStrategyCollection::JudgedTimeframe)
       datetime entries[],exits[];
       bool is_buy[];
       const int total=series.Trades(entries,exits,is_buy);
@@ -568,9 +609,14 @@
    //--- native object waits for the chart, CGStdBaseObj::CreateObject / CGStd*Obj::Create)
    const ulong debug_t0=::GetMicrosecondCount();   // MY DEBUG: the shapes kept, deleted and made at each call
    int debug_kept=0,debug_deleted=0,debug_made=0;
-   //--- The shapes wanted: the pivot patterns of the chart pair in view, of a type and a side the user shows (name = type_time_side)
-   string wanted[];
+   //--- The shapes wanted: the pivot patterns of the chart pair in view, of a type and a side the user shows.
+   //--- Change 2026-11-28: one shape for each first pivot (X) of a type and side, the newest D of it, as the EAs of the Reference (08. 17223: the objects are
+   //--- named by X.time, a later D of the same X draws over them). Was: one shape for each row (each D): two D of one X A B C were two shapes on top of each
+   //--- other, the fills of their same triangle X A B cancelled out (filled objects behind the candles are drawn mixed) and two names were written.
+   //--- name = type_X_side_D (another D of the X: another name, the old shape goes); group = type_X_side
+   string wanted[],wanted_group[];
    int wanted_row[];
+   long wanted_d[];
    datetime from_time=0,to_time=0;
    CBarSeriesDE *series=NULL;
    SBarMarkerRow rows[];
@@ -578,6 +624,7 @@
       series=this.m_BarTimeSeriesCollection.GetSeries(symbol,timeframe);   // SyncMarkers' symbol and period (not asked again)
    if(series!=NULL)
       this.CollectTypes(series,from_time,to_time,rows);
+   const string pair=symbol+"_"+(string)(int)timeframe;
    for(int r=0;r<::ArraySize(rows);r++)
      {
       const ENUM_BAR_INFOR_TYPE type=(ENUM_BAR_INFOR_TYPE)rows[r].type;
@@ -587,11 +634,34 @@
       const bool is_buy=(rows[r].side==SIGNAL_DIRECTION_BUY);
       if(setting==NULL || !(is_buy ? setting.ShowBuy() : setting.ShowSell()))
          continue;   // the user does not show this side of the type: no badge, no drawing
+      const long x_time=this.PivotX(series,pair,type,rows[r].time,rows[r].side);
+      if(x_time==0)
+         continue;   // its pivots are not on the bars of RAM
+      const string group=(string)(long)type+"_"+(string)x_time+"_"+(string)rows[r].side;
+      const string name=BAR_MARKER_PIVOT_NAME+group+"_"+(string)rows[r].time;
+      int same=-1;
+      for(int w=0;w<::ArraySize(wanted_group) && same<0;w++)
+         if(wanted_group[w]==group)
+            same=w;
+      if(same>=0)
+        {
+         if(rows[r].time>wanted_d[same])
+           {
+            wanted[same]=name;   // a later D of the same X: it is the one drawn
+            wanted_row[same]=r;
+            wanted_d[same]=rows[r].time;
+           }
+         continue;
+        }
       const int n=::ArraySize(wanted);
       ::ArrayResize(wanted,n+1,32);
+      ::ArrayResize(wanted_group,n+1,32);
       ::ArrayResize(wanted_row,n+1,32);
-      wanted[n]=BAR_MARKER_PIVOT_NAME+(string)(long)type+"_"+(string)rows[r].time+"_"+(string)rows[r].side;
+      ::ArrayResize(wanted_d,n+1,32);
+      wanted[n]=name;
+      wanted_group[n]=group;
       wanted_row[n]=r;
+      wanted_d[n]=rows[r].time;
      }
    //--- A shape not wanted any more goes; the names of the ones that stay are kept
    string kept[];
@@ -632,8 +702,12 @@
       if(series.GetBarControl().PivotPoints(type,(datetime)rows[r].time,times,prices,highs)==0)
          continue;
       CBarInformationSetting *setting=this.m_BarInformationManager.Read_RAM(type);
+      const bool is_buy=(rows[r].side==SIGNAL_DIRECTION_BUY);
+      string title=setting.Name();
+      if(type>=BAR_INFOR_TYPE_GARTLEY && type<=BAR_INFOR_TYPE_FIVE_DRIVES)
+         title=(is_buy ? "Bullish " : "Bearish ")+title;   // New in V5: the side in the name of a Harmonic, as the Reference ("Bearish Butterfly")
       CPivotPatternShape *shape=new CPivotPatternShape();
-      if(shape==NULL || !shape.Create(this.m_ChartObj.ID(),wanted[w],type,times,prices,highs,(rows[r].side==SIGNAL_DIRECTION_BUY),setting.Name()) ||
+      if(shape==NULL || !shape.Create(this.m_ChartObj.ID(),wanted[w],type,times,prices,highs,is_buy,title) ||
          !this.m_GraphElementsCollection.AddChild(shape))
         {
          delete shape;
@@ -647,6 +721,102 @@
    string debug_text="MY DEBUG CBarMarkerCollection::SyncPivotPatterns: "+(string)debug_kept+" shapes kept, "+(string)debug_deleted+" deleted in "+
                      (string)((debug_t1-debug_t0)/1000)+" ms, "+(string)debug_made+" made in "+(string)((::GetMicrosecondCount()-debug_t1)/1000)+" ms";
    ::Print(debug_text);
+  }
+ //+------------------------------------------------------------------+
+ //| New in V5: the first pivot (X) of the row of a pivot pattern,    |
+ //| asked of CBarControl::PivotPoints once a row (Avoid Bug: the View |
+ //| does only what changed). Another pair: the cache goes            |
+ //+------------------------------------------------------------------+
+ long CBarMarkerCollection::PivotX(CBarSeriesDE *series,const string pair,const ENUM_BAR_INFOR_TYPE type,const long d_time,const long side)
+  {
+   if(pair!=this.m_pivot_pair)
+     {
+      this.m_pivot_pair=pair;
+      ::ArrayResize(this.m_pivot_key,0,64);
+      ::ArrayResize(this.m_pivot_x,0,64);
+     }
+   const string key=(string)(long)type+"_"+(string)d_time+"_"+(string)side;
+   for(int i=0;i<::ArraySize(this.m_pivot_key);i++)
+      if(this.m_pivot_key[i]==key)
+         return this.m_pivot_x[i];
+   long times[];
+   double prices[];
+   bool highs[];
+   if(series==NULL || series.GetBarControl().PivotPoints(type,(datetime)d_time,times,prices,highs)==0)
+      return 0;   // not cached: asked again when the bars are there
+   const int n=::ArraySize(this.m_pivot_key);
+   ::ArrayResize(this.m_pivot_key,n+1,64);
+   ::ArrayResize(this.m_pivot_x,n+1,64);
+   this.m_pivot_key[n]=key;
+   this.m_pivot_x[n]=times[0];
+   return times[0];
+  }
+ //+------------------------------------------------------------------+
+ //| New in V5: the pattern drawn on the point x, y of the chart       |
+ //+------------------------------------------------------------------+
+ CPivotPatternShape *CBarMarkerCollection::PatternAt(const int x,const int y)
+  {
+   if(this.m_GraphElementsCollection==NULL || this.m_ChartObj==NULL)
+      return NULL;
+   //--- No pattern drawn: the chart is not asked
+   bool any=false;
+   for(int i=0;i<this.m_GraphElementsCollection.ChildrenTotal() && !any;i++)
+      any=(dynamic_cast<CPivotPatternShape *>(this.m_GraphElementsCollection.Child(i))!=NULL);
+   if(!any)
+      return NULL;
+   //--- One reference point of the chart, as CStrategyTrade::Arrange: the first visible bar at the top price
+   const string sym=this.m_ChartObj.Symbol();
+   const ENUM_TIMEFRAMES tf=this.m_ChartObj.Timeframe();
+   const int first_visible_bar=this.m_ChartObj.FirstVisibleBars();
+   const int scale=this.m_ChartObj.Scale();
+   const int height=this.m_ChartObj.HeightInPixels();
+   const double price_max=this.m_ChartObj.PriceMax();
+   const double price_min=this.m_ChartObj.PriceMin();
+   const datetime ref_time=::iTime(sym,tf,first_visible_bar);
+   int ref_x=0,ref_y=0;
+   if(height<=0 || price_max<=price_min || ref_time==0 || !::ChartTimePriceToXY(this.m_ChartObj.ID(),0,ref_time,price_max,ref_x,ref_y))
+      return NULL;
+   const double pixels=height/(price_max-price_min);
+   for(int i=this.m_GraphElementsCollection.ChildrenTotal()-1;i>=0;i--)
+     {
+      CPivotPatternShape *shape=dynamic_cast<CPivotPatternShape *>(this.m_GraphElementsCollection.Child(i));
+      if(shape!=NULL && shape.HitTest(sym,tf,first_visible_bar,ref_x,ref_y,scale,pixels,price_max,x,y))
+         return shape;
+     }
+   return NULL;
+  }
+ //+------------------------------------------------------------------+
+ //| New in V5: the left button down on a pattern, then up on it at   |
+ //| the same place (not a drag of the chart): the chart shows it from |
+ //| its first pivot to its last (as a click on a CStrategyTrade line) |
+ //+------------------------------------------------------------------+
+ void CBarMarkerCollection::OnMouse(const long lparam,const double dparam,const string sparam)
+  {
+   const int x=(int)lparam,y=(int)dparam;
+   const bool left=((((int)::StringToInteger(sparam))&MOUSE_BUTT_KEY_STATE_LEFT)!=0);
+   if(left)
+     {
+      if(this.m_mouse_down)
+         return;   // still down: asked once, when it went down
+      this.m_mouse_down=true;
+      this.m_press_x=x;
+      this.m_press_y=y;
+      CPivotPatternShape *pressed=this.PatternAt(x,y);
+      this.m_press_shape=(pressed!=NULL ? pressed.Name() : "");
+      return;
+     }
+   if(!this.m_mouse_down)
+      return;
+   this.m_mouse_down=false;
+   const string press_shape=this.m_press_shape;
+   this.m_press_shape="";
+   if(press_shape=="" || ::MathAbs(x-this.m_press_x)>PIVOT_SHAPE_HIT_PIXELS || ::MathAbs(y-this.m_press_y)>PIVOT_SHAPE_HIT_PIXELS)
+      return;   // not on a pattern, or the chart was dragged
+   CPivotPatternShape *shape=this.PatternAt(x,y);
+   if(shape==NULL || shape.Name()!=press_shape)
+      return;
+   const ENUM_SIGNAL_DIRECTION side=(shape.IsBuy() ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL);
+   this.EventSend((ushort)BAR_MARKER_EVENT_PATTERN_CLICK,this.EventPack(shape.FirstTime(),(long)shape.PatternType(),side,false),(double)(long)shape.LastTime(),this.m_ChartObj.Symbol());
   }
  //+------------------------------------------------------------------+
  //| The markers and the box on the candle go                         |
@@ -706,6 +876,15 @@
    //--- they were read at every event (TICK_EVENT_NEW, ACCOUNT_EVENT_PROPERTY_CHANGED: up to 949 ms an event, MY DEBUG DispatchEvent 2026-11-26)
    //--- CChartObj: the chart shows other bars or prices: the rows of the bars in view (Read_RAM loads what RAM has not)
    //--- Change 2026-11-26: a branch notes what is to be drawn (AddPending, m_pending_all), SyncPending draws it once at the end of the drain
+   //--- New in V5: the mouse: a click on a pattern (the chart is asked only when the left button goes down or up)
+   if(id==CHARTEVENT_MOUSE_MOVE)
+     {
+      this.OnMouse(lparam,dparam,sparam);
+      return;
+     }
+   //--- New in V5: a parameter of a type changed (its rows and their pivots may change): the first pivots are asked again
+   if(id==CHARTEVENT_CUSTOM+BAR_INFORMATION_MANAGER_EVENT_SETUP_CHANGED)
+      this.m_pivot_pair="";
    if(id==CHARTEVENT_CUSTOM+CHART_OBJ_EVENT_VISIBLE_CHANGE && (long)dparam==(long)this.m_ChartObj.Timeframe())
      {
       this.m_pending_all=true;
@@ -738,12 +917,16 @@
       string symbol,extra;
       this.EventUnpack(lparam,bar,key,side,is_new);
       this.EventUnpackText(sparam,symbol,extra);
-      if(symbol==::Symbol())   // another pair: the chart is not asked (as above)
+      if(symbol==::Symbol() && this.m_StrategyCollection!=NULL)   // another pair: the chart is not asked (as above)
         {
          const string chart_symbol=this.m_ChartObj.Symbol();
          const ENUM_TIMEFRAMES chart_tf=this.m_ChartObj.Timeframe();
-         const int shift=::iBarShift(chart_symbol,chart_tf,bar,false);
-         if(symbol==chart_symbol && (long)dparam==(long)chart_tf && shift>=0)
+         //--- Change 2026-11-29 (a strategy has no tf, the view joins): the rows of the tf the strategy is drawn from on this chart (the smallest tf of its slots:
+         //--- on every chart tf). Was: dparam == the chart tf only (an entry of Signal Pulse, M5, was not drawn live on M1). The candle as CollectStrategies
+         CStrategySetting *setting=(this.m_StrategyManager!=NULL ? this.m_StrategyManager.Read_RAM(key) : NULL);
+         const datetime at=(datetime)((long)bar+(setting!=NULL && setting.Bar0() ? 0 : ::PeriodSeconds((ENUM_TIMEFRAMES)(long)dparam)-1));
+         const int shift=::iBarShift(chart_symbol,chart_tf,at,false);
+         if(symbol==chart_symbol && (long)dparam==(long)this.m_StrategyCollection.JudgedTimeframe(key,chart_tf) && shift>=0)
             this.AddPending(::iTime(chart_symbol,chart_tf,shift));
         }
      }

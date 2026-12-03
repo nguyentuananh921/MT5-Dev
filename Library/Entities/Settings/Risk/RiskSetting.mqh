@@ -40,7 +40,8 @@
    {RISK_PROP_RISK_BASE,                       "Risk Model",                   "ENUM_RISK_BASE",      "RiskBase",                      RISK_BASE_BALANCE,      "Risk percentage measured against"},
    {RISK_PROP_PERCENTAGE_RISK_PER_OPERATION,   "Risk Model",                   "double",              "percentage_risk_per_operation", 1.0,                    "Risk per trade [%] (percent mode)"},
    {RISK_PROP_FIXED_CASH_RISK,                 "Risk Model",                   "double",              "FixedCashRisk",                 100.0,                  "Risk per trade [account currency] (cash mode)"},
-   //--- Change in V5 (2026-11-23): no FixedLotSize (Part 7 0.10): the fixed-lot mode is the min lot of the symbol, no ApplyDrawdownToFixedLot (it cannot shrink)
+   //--- Change in V5 (2026-11-23): no FixedLotSize (Part 7 0.10): the fixed-lot mode is the min lot of the symbol, 
+   // no ApplyDrawdownToFixedLot (it cannot shrink)
    {RISK_PROP_ALLOW_MIN_LOT_OVER_RISK,         "Risk Model",                   "bool",                "AllowMinLotOverRisk",           1,                      "Trade min lot even if it exceeds intended risk"},
    {RISK_PROP_ATR_MULTIPLIER,                  "Stops and Targets",            "double",              "ATRMultiplier",                 1.5,                    "ATR multiplier for stop distance"},
    {RISK_PROP_TAKE_PROFIT_RATIO,               "Stops and Targets",            "double",              "TakeProfitRatio",               2.0,                    "Take profit ratio"},
@@ -68,8 +69,9 @@
    {RISK_PROP_MAX_PORTFOLIO_LOSS_PERCENT,      "Portfolio Risk (account-wide)","double",              "MaxPortfolioLossPercent",       6.0,                    "Block new trades past this loss % [0 = off]"},
    {RISK_PROP_MAX_NET_CURRENCY_LOTS,           "Portfolio Risk (account-wide)","double",              "MaxNetCurrencyLots",            2.0,                    "Max net lots per currency [0 = off]"},
    {RISK_PROP_LOG_PORTFOLIO_SNAPSHOT,          "Portfolio Risk (account-wide)","bool",                "LogPortfolioSnapshot",          0,                      "Log the portfolio picture every bar"},
-   //--- New in V5 (many strategies, chosen by the user on the Trading tab, Auto): the strategies that trade (CTradingControl uses it; not trading_enabled
-   //--- of Setting_Strategy: that one makes the templates of the slots), the bases (Setting_IndicatorTemplate.id) that give the stop / the trailing
+   // New in V5 (many strategies, chosen by the user on the Trading tab, Auto): 
+   // The strategies that trade (CTradingControl uses it; not strategy_enabled of Setting_Strategy:
+   // That one makes the templates of the slots), the bases (Setting_IndicatorTemplate.id) that give the stop / the trailing
    {RISK_PROP_ENTRY_STRATEGIES,                "V5",                           "string",              "EntryStrategies",               0,                      "Setting_Strategy.strategy_id of the strategies that take part in trading, comma-separated"},
    {RISK_PROP_STOP_LOSS_TEMPLATES,             "V5",                           "string",              "StopLossTemplates",             0,                      "Bases that give the stop loss, comma-separated: PSAR its price, ATR x ATRMultiplier; the nearest valid stop wins"},
    {RISK_PROP_TRAILING_TEMPLATES,              "V5",                           "string",              "TrailingTemplates",             0,                      "Bases that trail the stop, comma-separated: the best price wins"}

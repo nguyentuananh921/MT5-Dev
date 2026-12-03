@@ -70,6 +70,7 @@
       cells[c++]=(sl>0 ? ::DoubleToString(sl,digits) : "");
       cells[c++]=(tp>0 ? ::DoubleToString(tp,digits) : "");
       cells[c++]=::DoubleToString(::SymbolInfoDouble(symbol,(buy ? SYMBOL_BID : SYMBOL_ASK)),digits);
+      cells[c++]=position.GetProperty(ORDER_PROP_COMMENT);   // New 2026-11-28
       cells[c++]=(profit!=0 ? ::DoubleToString(profit,2) : "");
       cells[c++]="";
      }

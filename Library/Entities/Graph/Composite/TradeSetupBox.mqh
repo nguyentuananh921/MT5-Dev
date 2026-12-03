@@ -90,6 +90,7 @@
      int               m_y_entry,m_y_StopLost,m_y_TakeProfit;
      int               m_Box_StopLost_y,m_Box_TakeProfit_y,m_Box_StopLost_w,m_Box_TakeProfit_w;   // the Stop and the Target box
      int               m_Box_strip_y;
+     int               m_controls_end_x;  // New in V5 (2026-11-27): where the controls of the strip end (after the P&L): the strip right of it drags the box
    //--- native children: anchored in time and price
      CGStdRectangleObj m_Rectangle_TakeProfit;
      CGStdRectangleObj m_Rectangle_StopLost;
@@ -192,7 +193,7 @@
  CTradeSetupBox::CTradeSetupBox(void) : m_time_left(0),m_symbol(""),m_period(PERIOD_CURRENT),m_bars(30),m_entry(0),m_stop(0),m_side(SIGNAL_DIRECTION_BUY),m_target(0),m_levels(3),m_lots(0.1),m_risk_percent(0),
                                         m_lots_shown(-2.0),m_covered(false),m_use_risk(true),m_manage(false),m_shown(false),m_tp_shown(0),m_guide_shown(false),m_prev_left(false),m_grab(false),m_saved_scroll(true),
                                         m_drag(TSB_NONE),m_hover(TSB_NONE),m_press_x(0),m_press_y(0),m_press_price(0),m_press_entry(0),m_press_stop(0),m_press_target(0),m_target_free(false),m_press_shift(0),m_changes(0),
-                                        m_last_chart_w(0),m_last_chart_h(0),m_bars_used(0),m_xl(0),m_xr(0),m_y_entry(0),m_y_StopLost(0),m_y_TakeProfit(0),m_Box_StopLost_y(0),m_Box_TakeProfit_y(0),m_Box_StopLost_w(0),m_Box_TakeProfit_w(0),m_Box_strip_y(0)
+                                        m_last_chart_w(0),m_last_chart_h(0),m_bars_used(0),m_xl(0),m_xr(0),m_y_entry(0),m_y_StopLost(0),m_y_TakeProfit(0),m_Box_StopLost_y(0),m_Box_TakeProfit_y(0),m_Box_StopLost_w(0),m_Box_TakeProfit_w(0),m_Box_strip_y(0),m_controls_end_x(0)
   {
    ::ArrayInitialize(this.m_text_w,0);
   }
@@ -881,6 +882,7 @@
    this.m_button_OrderSend.Move(x,y);
    x+=TSB_SEND_W+M_CONTROL_BORDER_GAP;
    this.m_label_pnl.Move(x,y);
+   this.m_controls_end_x=x+TSB_PNL_W;
    this.m_button_close.Move(this.CloseX(),y);
   }
  //+------------------------------------------------------------------+
@@ -895,7 +897,12 @@
       return TSB_STOP;
    if(x>=this.m_xl && x<this.m_xl+this.m_Box_TakeProfit_w && y>=this.m_Box_TakeProfit_y && y<this.m_Box_TakeProfit_y+M_CONTROL_HEIGHT)
       return TSB_TARGET;
-   if(x>=this.GripX() && x<this.GripX()+M_ICON16_WIDTH && y>=this.m_Box_strip_y && y<this.m_Box_strip_y+M_CONTROL_HEIGHT)
+   //--- the grip icon, or the empty strip right of the controls (New in V5 2026-11-27: the Stop cannot pass the entry; to move it further the box
+   //--- moves first, and the grip alone was too small to find)
+   const bool on_strip=(y>=this.m_Box_strip_y && y<this.m_Box_strip_y+M_CONTROL_HEIGHT);
+   if(on_strip && x>=this.GripX() && x<this.GripX()+M_ICON16_WIDTH)
+      return TSB_BODY;
+   if(on_strip && x>=this.m_controls_end_x && x<this.CloseX())
       return TSB_BODY;
    return TSB_NONE;
   }
@@ -1048,10 +1055,6 @@
       return;
      }
    ENUM_TSB_PART part=(this.m_covered ? TSB_NONE : this.PartAt(x,y));
-   if(left && !this.m_prev_left)   // MY DEBUG (2026-11-27): the SL of the box of a basket could not be dragged: what a press hits
-      ::Print("MY DEBUG CTradeSetupBox::OnChartEvent press at ",x,",",y,": ",::EnumToString(part),(this.m_covered ? " (covered)" : ""),
-              ", Stop box y ",this.m_Box_StopLost_y,", Target box y ",this.m_Box_TakeProfit_y,", x ",this.m_xl,"..",this.m_xl+this.m_Box_StopLost_w,
-              ", grip x ",this.GripX(),", strip y ",this.m_Box_strip_y);
    this.m_hover=part;
    this.SetGrab(part!=TSB_NONE);
    if(part!=TSB_NONE && left && !this.m_prev_left)

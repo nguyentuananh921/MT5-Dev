@@ -4,3 +4,7 @@
   - **Chart change (`REASON_CHARTCHANGE` / `REASON_PARAMETERS`):** `CChartObj::SetSymbol` đổi chart thì EA chạy lại `OnDeinit` → `OnInit` nhưng giữ nguyên mọi Object (global).
    + Không ghi gì và không tạo lại gì: class dùng guard `m_first_start`.
    + Đọc luôn `new` / `delete` trong `OnInit` / `OnDeinit` của EA cho Object đó trong cùng lượt.
+ ## Implementation
+  - [v] **CChartObj:** `OnInitEvent` tắt `CHART_SHOW_TRADE_LEVELS` (đường SL/TP của terminal).
+ ## Việc chưa làm
+  - [] **Source Overlay:** nguồn MA/AMA vẽ trên nến; `CChartObj::SourceWindow` cần hỗ trợ `IsOverlay` (EA: [GUIPannel](../../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/GUIPannel/AGENTS.md)).

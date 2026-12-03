@@ -80,8 +80,11 @@
   //+------------------------------------------------------------------+
   void CTradeEventModify::SendEvent(void)
    {
-      this.PrintShort();
-      this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.m_price,this.Symbol());
+      //--- Change in V5: not printed; the message goes with the event (sparam = symbol;message), the View shows it (CGUIPannel: a tooltip)
+      string text=this.Symbol();
+      text+=";";
+      text+=this.EventsMessage();
+      this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.m_price,text);
    }
   //+------------------------------------------------------------------+
   //| Create and return a short event message                          |

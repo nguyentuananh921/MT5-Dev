@@ -60,7 +60,7 @@
       void               EventUnpackText(const string sparam,string &symbol,string &extra) const;
      //Change in V5: an event goes on the bus of the EA (a queue in the program, not the chart of MT5: EventChartCustom lost the events sent in OnTrade, error 4104).
      //The EA (the parent) takes them in order at the end of each of its handlers (EventNext) and gives each to every child, as OnChartEvent did
-      bool               EventSend(const ushort id,const long lparam,const double dparam,const string sparam) const;
+      static bool        EventSend(const ushort id,const long lparam,const double dparam,const string sparam);   // the parent (the EA) fires its own clock events too
       static bool        EventNext(ushort &id,long &lparam,double &dparam,string &sparam);   // the oldest event waiting; false: none
     private:
       static ushort      s_event_id[];
@@ -106,7 +106,7 @@
   double CBaseObj::s_event_dparam[];
   string CBaseObj::s_event_sparam[];
   int    CBaseObj::s_event_next=0;
-  bool CBaseObj::EventSend(const ushort id,const long lparam,const double dparam,const string sparam) const
+  bool CBaseObj::EventSend(const ushort id,const long lparam,const double dparam,const string sparam)
    {
     const int n=::ArraySize(s_event_id);
     if(::ArrayResize(s_event_id,n+1,64)!=n+1 || ::ArrayResize(s_event_lparam,n+1,64)!=n+1 || ::ArrayResize(s_event_dparam,n+1,64)!=n+1 || ::ArrayResize(s_event_sparam,n+1,64)!=n+1)

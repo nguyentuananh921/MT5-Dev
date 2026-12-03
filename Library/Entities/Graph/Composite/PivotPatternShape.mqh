@@ -1,11 +1,17 @@
 ﻿//+------------------------------------------------------------------+
 //|                                             PivotPatternShape.mqh |
 //+------------------------------------------------------------------+
-//--- New in V5: the drawing of a pivot pattern (Harmonic, Chart Pattern) on its pivots, as the EAs of the Reference draw it (Allan Munene Mutiiria\
-//--- Automating Trading Strategies): Harmonic (08, 15, 27-33) two filled triangles, the legs and the letters; Head & Shoulders (13) the shoulder and head
-//--- triangles on the neckline; Double Top / Bottom (53) the legs and the neckline; Quasimodo (49) the legs, the broken leg and the QM line.
-//--- The mark of the pattern stays the badge of CBarMarker on the bar of the last pivot; this is drawn behind the candles, native objects bound to time,
-//--- so nothing has to follow scroll or zoom (as CStructureBreakLine)
+// New in V5: the drawing of a pivot pattern (Harmonic, Chart Pattern) on its pivots, as the EAs of the Reference draw it 
+// (Allan Munene Mutiiria\Automating Trading Strategies): 
+// Harmonic (08, 15, 27-33) two filled triangles, the legs and the letters; 
+// Head & Shoulders (13) the shoulder and head triangles on the neckline; 
+// Double Top / Bottom (53) the legs and the neckline; 
+// Quasimodo (49) the legs, the broken leg and the QM line.
+// The mark of the pattern stays the badge of CBarMarker on the bar of the last pivot; 
+// This is drawn behind the candles, native objects bound to time,
+// so nothing has to follow scroll or zoom (as CStructureBreakLine).
+// New in V5: it keeps its pivots; 
+// CBarMarkerCollection asks HitTest at a click (the chart then shows it from X to D, as a CStrategyTrade line)
 #ifndef __PIVOTPATTERNSHAPE_COMPOSITE_MQH__
 #define __PIVOTPATTERNSHAPE_COMPOSITE_MQH__
  #include "..\..\GBases\GBaseObj.mqh"
@@ -16,6 +22,7 @@
  #define PIVOT_SHAPE_TRIANGLES  (3)
  #define PIVOT_SHAPE_LINES      (8)
  #define PIVOT_SHAPE_TEXTS      (8)
+ #define PIVOT_SHAPE_HIT_PIXELS (4)   // New in V5: how near a leg the click is on it (as STRATEGY_TRADE_HIT_PIXELS)
 #ifndef CPIVOTPATTERNSHAPE_COMPOSITE_DECLARATION
 #define CPIVOTPATTERNSHAPE_COMPOSITE_DECLARATION
  class CPivotPatternShape : public CGBaseObj
@@ -27,6 +34,10 @@
      CGStdTrendObj             m_line[PIVOT_SHAPE_LINES];
      CGStdTextObj              m_text[PIVOT_SHAPE_TEXTS];
      int                       m_triangles,m_lines,m_texts;
+     datetime                  m_times[];        // New in V5: the pivots, the oldest first (HitTest, FirstTime / LastTime)
+     double                    m_prices[];
+     ENUM_BAR_INFOR_TYPE       m_type;           // New in V5: the type of the pattern (the event of a click tells it)
+     bool                      m_is_buy;         // New in V5: its side
     //--- One more part of the drawing (false: no room, or the chart did not make it)
      bool                      AddTriangle(const datetime t1,const double p1,const datetime t2,const double p2,const datetime t3,const double p3,const color colour);
      bool                      AddLine(const datetime t1,const double p1,const datetime t2,const double p2,const color colour,const int width,const ENUM_LINE_STYLE style);
@@ -35,7 +46,16 @@
     //--- The drawing of the pattern of the type on its pivots (the oldest first; highs: a pivot is a high), Buy or Sell, its name in the middle
      bool                      Create(const long chart_id,const string name,const ENUM_BAR_INFOR_TYPE type,const long &times[],const double &prices[],
                                       const bool &highs[],const bool is_buy,const string title);
-                               CPivotPatternShape(void) : m_shape_chart(0),m_triangles(0),m_lines(0),m_texts(0) {}
+    //--- New in V5: the times of the first pivot (X) and of the last one (D): the chart shows them when the pattern is clicked
+     ENUM_BAR_INFOR_TYPE       PatternType(void) const { return this.m_type;  }
+     bool                      IsBuy(void)      const { return this.m_is_buy; }
+     datetime                  FirstTime(void)  const { return (::ArraySize(this.m_times)>0 ? this.m_times[0] : 0);                           }
+     datetime                  LastTime(void)   const { return (::ArraySize(this.m_times)>0 ? this.m_times[::ArraySize(this.m_times)-1] : 0); }
+    //--- New in V5: the point x, y of the chart is within PIVOT_SHAPE_HIT_PIXELS of a leg. The place of the pivots is found as CStrategyTrade::Arrange
+    //--- does (one reference point of the chart: the first visible bar at price_max, no query of the chart for each pivot)
+     bool                      HitTest(const string sym,const ENUM_TIMEFRAMES tf,const int ref_shift,const int ref_x,const int ref_y,const int scale,
+                                       const double pixels,const double price_max,const int x,const int y) const;
+                               CPivotPatternShape(void) : m_shape_chart(0),m_triangles(0),m_lines(0),m_texts(0),m_type((ENUM_BAR_INFOR_TYPE)WRONG_VALUE),m_is_buy(false) {}
   };
 #endif // CPIVOTPATTERNSHAPE_COMPOSITE_DECLARATION
 #ifndef CPIVOTPATTERNSHAPE_COMPOSITE_IMPLEMENTATION
@@ -121,6 +141,10 @@
    ::ArrayResize(t,n);
    for(int k=0;k<n;k++)
       t[k]=(datetime)times[k];
+   ::ArrayCopy(this.m_times,t);
+   ::ArrayCopy(this.m_prices,prices);
+   this.m_type=type;
+   this.m_is_buy=is_buy;
    //--- The letters / names of the pivots: above a high, below a low
    string letters[];
    string text="X,A,B,C,D";
@@ -208,6 +232,36 @@
          this.AddText(t[k],prices[k],letters[k],(type>=BAR_INFOR_TYPE_HEAD_SHOULDERS ? side_colour : clrBlack),(highs[k] ? ANCHOR_LOWER : ANCHOR_UPPER));
    this.AddText((datetime)((long)t[0]+((long)t[n/2]-(long)t[0])/2),prices[n-1],title,clrBlack,ANCHOR_CENTER);
    return (this.m_triangles+this.m_lines+this.m_texts>0);
+  }
+ //+------------------------------------------------------------------+
+ //| New in V5: the click x, y is on a leg (from a pivot to the next)  |
+ //+------------------------------------------------------------------+
+ bool CPivotPatternShape::HitTest(const string sym,const ENUM_TIMEFRAMES tf,const int ref_shift,const int ref_x,const int ref_y,const int scale,
+                                  const double pixels,const double price_max,const int x,const int y) const
+  {
+   const int n=::ArraySize(this.m_times);
+   int px[],py[];
+   ::ArrayResize(px,n);
+   ::ArrayResize(py,n);
+   for(int k=0;k<n;k++)
+     {
+      const int candle=::iBarShift(sym,tf,this.m_times[k],false);
+      if(candle<0)
+         return false;
+      px[k]=ref_x+(ref_shift-candle)*(1<<scale);
+      py[k]=ref_y+(int)::MathRound((price_max-this.m_prices[k])*pixels);
+     }
+   for(int k=0;k<n-1;k++)
+     {
+      const double dx=px[k+1]-px[k],dy=py[k+1]-py[k];
+      const double length=dx*dx+dy*dy;
+      double t=(length>0 ? ((x-px[k])*dx+(y-py[k])*dy)/length : 0.0);
+      t=::MathMax(0.0,::MathMin(1.0,t));
+      const double ex=px[k]+t*dx-x,ey=py[k]+t*dy-y;
+      if(ex*ex+ey*ey<=PIVOT_SHAPE_HIT_PIXELS*PIVOT_SHAPE_HIT_PIXELS)
+         return true;
+     }
+   return false;
   }
 #endif // CPIVOTPATTERNSHAPE_COMPOSITE_IMPLEMENTATION
 #endif // __PIVOTPATTERNSHAPE_COMPOSITE_MQH__

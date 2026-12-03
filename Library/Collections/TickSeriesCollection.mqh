@@ -8,7 +8,8 @@
 //--- Change from DoEasy Collections\TickSeriesCollection.mqh (V2 Collections\TickSeriesCollection.mqh): the name CTickSeriesCollection is kept; its series
 //--- CTickSeries -> CTickSeriesDE, Refresh / RefreshExpectCurrent -> RefreshSeries / RefreshSeriesAllExceptCurrent (as CBarTimeSeriesCollection)
 //--- The ticks of the symbols of Setting_SymbolTF, RAM only, no table (Readme "Live on RAM, Save on DB for no more calculation"). It holds the pause of a symbol
-//--- (no tick for TICK_PAUSE_SECONDS: a closed market): TICK_EVENT_PAUSE / RESUME go to the chart, the other hands ask IsPaused (as CSyncManager::IsPythonDone)
+//--- (no tick for TICK_PAUSE_SECONDS: a closed market): CNewTickObj fires TICK_EVENT_PAUSE / RESUME itself (Change 2026-11-27: SendEvents_TickSeriesCollection
+//--- removed, it relayed an empty list), the other hands ask IsPaused (as CSyncManager::IsPythonDone)
 #ifndef __TICKSERIESCOLLECTION_MQH__
 #define __TICKSERIESCOLLECTION_MQH__
  #include "ListObj.mqh"
@@ -31,8 +32,6 @@
    //--- A symbol of Setting_SymbolTF (1) gets its tick series, (2) has no pair left: its tick series goes
     bool              AddSeries_TickSeriesCollection(const string symbol);
     bool              DeleteSeries_TickSeriesCollection(const string symbol);
-   //--- The events of a tick series go to the chart once (the parent and the siblings hear them)
-    void              SendEvents_TickSeriesCollection(CTickSeriesDE *tickseries);
    public:
    //--- Return the tick series collection list and the number of tick series in the list
     CArrayObj        *GetList(void)                                { return &this.m_list;        }
@@ -61,7 +60,7 @@
  //+------------------------------------------------------------------+
  CTickSeriesCollection::CTickSeriesCollection(void) : m_SymbolTFManager(NULL)
   {
-   this.m_type=COLLECTION_TICKSERIES_ID;
+   this.m_object_type=COLLECTION_TICKSERIES_ID;
    this.m_list.Clear();
    this.m_list.Sort();
    this.m_list.Type(COLLECTION_TICKSERIES_ID);
@@ -170,28 +169,20 @@
  //+------------------------------------------------------------------+
  void CTickSeriesCollection::RefreshSeries(const string symbol)
   {
-   this.m_list_events.Clear();
-   this.m_is_event=false;
    CTickSeriesDE *tickseries=this.GetTickseries(symbol);
-   if(tickseries==NULL)
-      return;
-   tickseries.RefreshSeries();
-   this.SendEvents_TickSeriesCollection(tickseries);
+   if(tickseries!=NULL)
+      tickseries.RefreshSeries();
   }
  //+------------------------------------------------------------------+
  //| Update tick series of all symbols                                |
  //+------------------------------------------------------------------+
  void CTickSeriesCollection::RefreshSeries(void)
   {
-   this.m_list_events.Clear();
-   this.m_is_event=false;
    for(int i=0;i<this.m_list.Total();i++)
      {
       CTickSeriesDE *tickseries=this.m_list.At(i);
-      if(tickseries==NULL)
-         continue;
-      tickseries.RefreshSeries();
-      this.SendEvents_TickSeriesCollection(tickseries);
+      if(tickseries!=NULL)
+         tickseries.RefreshSeries();
      }
   }
  //+------------------------------------------------------------------+
@@ -199,30 +190,11 @@
  //+------------------------------------------------------------------+
  void CTickSeriesCollection::RefreshSeriesAllExceptCurrent(void)
   {
-   this.m_list_events.Clear();
-   this.m_is_event=false;
    for(int i=0;i<this.m_list.Total();i++)
      {
       CTickSeriesDE *tickseries=this.m_list.At(i);
-      if(tickseries==NULL || tickseries.Symbol()==::Symbol())
-         continue;   // the chart's symbol follows its ticks (OnTick)
-      tickseries.RefreshSeries();
-      this.SendEvents_TickSeriesCollection(tickseries);
-     }
-  }
- //+------------------------------------------------------------------+
- //| The events of a tick series go to the chart once                  |
- //+------------------------------------------------------------------+
- void CTickSeriesCollection::SendEvents_TickSeriesCollection(CTickSeriesDE *tickseries)
-  {
-   CArrayObj *events=(tickseries!=NULL && tickseries.IsEvent() ? tickseries.GetListEvents() : NULL);
-   for(int e=0;events!=NULL && e<events.Total();e++)
-     {
-      CEventBaseObj *event=events.At(e);
-      if(event==NULL || !this.EventAdd((ushort)event.ID(),event.LParam(),event.DParam(),event.SParam()))
-         continue;   // told already
-      this.m_is_event=true;
-      this.EventSend((ushort)event.ID(),event.LParam(),event.DParam(),event.SParam());   // the parent and the siblings hear it (the bus of the EA)
+      if(tickseries!=NULL && tickseries.Symbol()!=::Symbol())   // the chart's symbol follows its ticks (OnTick)
+         tickseries.RefreshSeries();
      }
   }
 #endif // CTICKSERIESCOLLECTION_MQH_IMPLEMENTATION

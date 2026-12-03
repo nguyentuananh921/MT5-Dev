@@ -76,6 +76,7 @@ def fetch_closed_bars(symbol, tf_text, count=0):
     df = pd.DataFrame(rates)
     df = df.iloc[:-1].reset_index(drop=True)   # last row is the forming bar
     df.attrs["point"] = symbol_point(symbol)   # Market Facilitation Index divides by it
+    df.attrs["symbol"], df.attrs["tf"] = symbol, tf_text   # 2026-11-28: Strategy\engine.py takes the bars of the tf of a slot (TF của Slot)
     return df
 
 
@@ -134,6 +135,22 @@ def fetch_bars_before(symbol, tf_text, before_time, count):
         return None
     df = pd.DataFrame(rates)
     df.attrs["point"] = symbol_point(symbol)
+    df.attrs["symbol"], df.attrs["tf"] = symbol, tf_text   # 2026-11-28: Strategy\engine.py takes the bars of the tf of a slot (TF của Slot)
+    return df
+
+
+@with_link
+def fetch_closed_bars_since(symbol, tf_text, from_time):
+    """The closed bars from `from_time` on, oldest first (as fetch_closed_bars: no forming bar)."""
+    select_symbol(symbol, tf_text)
+    first = datetime.fromtimestamp(from_time, tz=timezone.utc)   # server time read as UTC
+    last = datetime.fromtimestamp(time.time() + 2 * 86400, tz=timezone.utc)   # past the forming bar whatever the server time zone
+    rates = ask_history(lambda: mt5.copy_rates_range(symbol, libdb.timeframes()[tf_text], first, last), lambda found: len(found) > 1)
+    if rates is None or len(rates) < 2:
+        raise RuntimeError(f"no rates for {symbol} {tf_text} since {from_time}: {mt5.last_error()}")
+    df = pd.DataFrame(rates).iloc[:-1].reset_index(drop=True)   # last row is the forming bar
+    df.attrs["point"] = symbol_point(symbol)
+    df.attrs["symbol"], df.attrs["tf"] = symbol, tf_text   # 2026-11-28: Strategy\engine.py takes the bars of the tf of a slot (TF của Slot)
     return df
 
 

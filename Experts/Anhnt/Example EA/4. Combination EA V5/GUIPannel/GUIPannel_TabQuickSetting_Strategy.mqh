@@ -2,7 +2,7 @@
 //|                            GUIPannel_TabQuickSetting_Strategy.mqh |
 //| Strategy tab: a section for each strategy of CStrategyManager    |
 //| (its name). The toggles of its header, three flags of their own: |
-//| show on the chart (show_on_chart), trade (trading_enabled: ON     |
+//| show on the chart (show_on_chart), enable (strategy_enabled: ON    |
 //| also makes the templates of its indicators) and available (every |
 //| slot has its source: CStrategyManager writes it, a click does    |
 //| not). Its body has a row for each slot: edit, the name with      |
@@ -19,7 +19,7 @@
    int columns[STRATEGY_COLUMN_TOTAL]={0,M_INDICATOR_COLUMN_LABEL,
                                        M_INDICATOR_COLUMN_LABEL+M_INDICATOR_LABEL_WIDTH+M_CONTROL_BORDER_GAP};
    m_sections_strategy.SetColumns(columns);
-   const int toggle_x[3]={M_STRATEGY_TOGGLE_SHOW_X,M_STRATEGY_TOGGLE_TRADE_X,M_STRATEGY_TOGGLE_AVAILABLE_X};
+   const int toggle_x[3]={M_STRATEGY_TOGGLE_SHOW_X,M_STRATEGY_TOGGLE_ENABLED_X,M_STRATEGY_TOGGLE_AVAILABLE_X};
    m_sections_strategy.SetToggleColumns(toggle_x);
    if(m_StrategyManager==NULL)
       return true;
@@ -32,12 +32,24 @@
       CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[s]);
       if(strategy==NULL)
          continue;
-      int section=m_sections_strategy.AddSection(strategy.Name(),icons,states,false);   // closed at the start
-      if(section==WRONG_VALUE || !this.AddRow_Strategy(section,strategy))
+      if(m_sections_strategy.AddSection(strategy.Name(),icons,states,false)==WRONG_VALUE)   // closed at the start; body built on first header click
          return false;
      }
    this.SyncSections_Strategy();
    return true;
+  }
+ //--- The body of a single strategy section, built on demand when first opened
+ bool CGUIPannel::CreateBody_Strategy(const int section)
+  {
+   if(m_StrategyManager==NULL || section<0 || section>=m_sections_strategy.SectionsTotal())
+      return false;
+   long ids[];
+   if(section>=m_StrategyManager.Read_RAM(ids))
+      return false;
+   CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[section]);
+   if(strategy==NULL)
+      return false;
+   return this.AddRow_Strategy(section,strategy);
   }
  //--- The rows of a section: [edit][slot (params)][tf]
  bool CGUIPannel::AddRow_Strategy(const int section,CStrategySetting *strategy)
@@ -136,6 +148,8 @@
    const int total=m_StrategyManager.Read_RAM(ids);
    for(int s=0;s<total && s<m_sections_strategy.SectionsTotal();s++)
      {
+      if(m_sections_strategy.RowsTotal(s)==0)
+         continue;   // body not built yet: will read current TFs when opened
       CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[s]);
       m_sections_strategy.ClearBody(s);
       if(strategy!=NULL)
@@ -169,6 +183,8 @@
         return;
       if(m_SymbolTFManager==NULL)
         return;     
+     if(!this.EnsureAddIndicatorWindow())
+        return;
      ENUM_TIMEFRAMES tfs[];   
 
      const int total=m_SymbolTFManager.Read_RAM(::Symbol(),tfs);
@@ -222,7 +238,7 @@
    if(m_StrategyManager.Update_StrategyIndicator_Setting(m_edit_strategy_id,m_edit_strategy_slot,m_IndicatorTemplateManager.ParamsText(m_current_param_type,params),tf))
       m_window_addIndicator.CloseWindow();
   }
- //--- The toggles follow the strategy on RAM (CStrategySetting): Show, Trade (trading_enabled), Available (written by CStrategyManager)
+ //--- The toggles follow the strategy on RAM (CStrategySetting): Show, Enabled (strategy_enabled), Available (written by CStrategyManager)
  void CGUIPannel::SyncSections_Strategy(void)
   {
    if(m_StrategyManager==NULL)
@@ -233,8 +249,8 @@
      {
       CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[s]);
       m_sections_strategy.SetToggle(s,STRATEGY_TOGGLE_SHOW,strategy!=NULL && strategy.ShowOnChart());
-      m_sections_strategy.SetToggle(s,STRATEGY_TOGGLE_TRADE,strategy!=NULL && strategy.EnabledTrading());   // New in V5
-      m_sections_strategy.SetToggle(s,STRATEGY_TOGGLE_AVAILABLE,strategy!=NULL && strategy.SlotsAvailable());   // Change in V5: the flag on RAM, was computed here
+      m_sections_strategy.SetToggle(s,STRATEGY_TOGGLE_ENABLED,strategy!=NULL && strategy.StrategyEnabled());   // New in V5
+      m_sections_strategy.SetToggle(s,STRATEGY_TOGGLE_AVAILABLE,strategy!=NULL && strategy.StrategyAvailable());   // Change in V5: the flag on RAM, was computed here
      }
   }
  //+------------------------------------------------------------------+
@@ -242,6 +258,13 @@
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Tab_Strategy(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A section opened for the first time: its body is made before the sections are arranged
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON)
+     {
+      int section=m_sections_strategy.SectionOfHeader(lparam);
+      if(section!=WRONG_VALUE && m_sections_strategy.RowsTotal(section)==0)
+         this.CreateBody_Strategy(section);
+     }
    //--- The tab was opened, the scroll moved, a window changed its size, a header was clicked: the sections are arranged again
    m_sections_strategy.OnChartEvent(id,lparam,dparam,sparam);
    //--- A flag of a strategy changed (Change in V5: Available follows its own event, CStrategyManager computes it): its toggle follows
@@ -255,8 +278,7 @@
    //--- A pair of the chart's Symbol added / deleted (CSymbolTFManager, sparam = its Symbol): the TFs of the slots follow
    if((id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_ADDED || id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_DELETE) && sparam==::Symbol())
      {
-      this.RebuildRows_Strategy();
-      ::ChartRedraw(this.m_chart_id);
+      m_pending_symboltf_chart=true;   // 2026-11-30: RebuildRows_Strategy once at the end of the drain (SyncPending)
       return;
      }
    //--- A slot changed (lparam = its strategy_id): the rows of its section are made again (their text), Available follows
@@ -266,7 +288,7 @@
       int total=m_StrategyManager.Read_RAM(ids);
       for(int s=0;s<total && s<m_sections_strategy.SectionsTotal();s++)
         {
-         if(ids[s]!=lparam)
+         if(ids[s]!=lparam || m_sections_strategy.RowsTotal(s)==0)
             continue;
          CStrategySetting *strategy=m_StrategyManager.Read_RAM(ids[s]);
          m_sections_strategy.ClearBody(s);
@@ -344,10 +366,10 @@
    //--- Show: CStrategyManager writes show_on_chart, the strategy tells it (the markers and this toggle follow); dparam = the new state
    if(which==STRATEGY_TOGGLE_SHOW)
       m_StrategyManager.Update_Strategy_Setting(ids[section],"show_on_chart",dparam!=0);
-   //--- Change in V5: Trade writes trading_enabled: ON makes the templates of its slots (OFF keeps them); the toggle follows its ENABLED_CHANGED event.
+   //--- Change in V5: Enabled writes strategy_enabled: ON makes the templates of its slots (OFF keeps them); the toggle follows its ENABLED_CHANGED event.
    //--- It does not let the strategy trade: that is the switch of the strategy in Auto of the Trading tab (Setting_Risk.EntryStrategies)
-   if(which==STRATEGY_TOGGLE_TRADE)
-      m_StrategyManager.Update_Strategy_Setting(ids[section],"trading_enabled",dparam!=0);
+   if(which==STRATEGY_TOGGLE_ENABLED)
+      m_StrategyManager.Update_Strategy_Setting(ids[section],"strategy_enabled",dparam!=0);
    //--- Available is what the managers hold, not a click: it goes back to it
    if(which==STRATEGY_TOGGLE_AVAILABLE)
       this.SyncSections_Strategy();

@@ -2,52 +2,22 @@
 
 Liệt kê contract của [Communication Channel](Event.md#system-concept-communication-channel) giữa các [Working Area](../AGENTS.md#project-and-working-area) trong [System](../AGENTS.md#system).
 
-## Working Area Connections
+## Communication Channel <a id="working-area-communication-channel"></a>
+ - **Database** <a id="working-area-communication-channel-Database"></a>: SQLite, dữ liệu bền vững và Setting dùng chung ([WorkingOnRamSaveToDB](WorkingOnRamSaveToDB.md)).
+ - **TCP-Socket** <a id="working-area-communication-channel-TCP-Socket"></a>: Realtime.
+ - **HTTP Request** <a id="working-area-communication-channel-HTTP-Request"></a>: request / response (tên theo [bài 16967](https://www.mql5.com/en/articles/16967): "HTTP Request to Python Server").
+ - **WebSocket** <a id="working-area-communication-channel-WebSocket"></a>: realtime cho browser.WebRequest không chạy được trong Strategy Tester
+ - **File** <a id="working-area-communication-channel-File"></a>: cờ một chiều EA → Python, chỉ còn `EA_Writes.flag` trong `MQL5\Files\<program>\File` (thư mục `EA_FILE_FOLDER` của EA, đưa vào `CDatabaseService`): EA xin lượt ghi DB thì worker Python nhường; không thể thay bằng DB (muốn biết được phép ghi DB thì không thể đọc DB).
+ - **MetaTrader5 package** <a id="working-area-communication-channel-MetaTrader5"></a>: IPC tới terminal (rates, trạng thái market).
 
- - **EA Module ↔ Python Library:** TCP socket thuần qua [`CPythonBridge`](../../Library/Services/DELib/PythonBridge.mqh). Python gửi forecast; EA gửi danh sách Symbol+TF theo dõi.
- - **EA Module ↔ Database:** SQLite contract qua [`CDatabaseService`](../../Library/Services/DELib/DatabaseService.mqh) và các service liên quan.
- - **EA Module ↔ MT5 Library:** cùng process EA, không có Communication Channel; trao đổi qua [Event Channel](Event.md#system-concept-event-channel) và gọi method.
- - **EA Web ↔ Python Library:** HTTP API cho request/response; WebSocket `/socket` cho dữ liệu realtime.
- - **Python Library ↔ Database:** Python worker đọc/ghi dữ liệu phụ thuộc Worker và service; contract theo table hiện có, không suy ra schema mới trong Note.
- - **Python Library ↔ MT5 terminal/MT5 Library:** Python lấy rates và trạng thái market cần cho calculation; phần MQL5 của Library không triển khai WebSocket cho luồng này.
- - **EA Module ↔ EA Web:** không có kênh trực tiếp; trao đổi gián tiếp qua Python Library hoặc Database theo contract riêng.
- - **Vendor Library:** dependency read-only cho EA Module và Python Library; không thêm kênh network mới.
- - **Skills:** tài liệu và rule; không tham gia runtime communication.
+## Working Area Connections <a id="working-area-connections"></a>
+ | Working Area | Working Area | Channel | Chi tiết |
+ |---|---|---|---|
+ | [EA Module](../AGENTS.md#working-area-ea) | [Python Library](../AGENTS.md#working-area-python-lib) | [TCP-Socket](#working-area-communication-channel-TCP-Socket), [File](#working-area-communication-channel-File) (một chiều EA → Python) | [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
+ | [EA Module](../AGENTS.md#working-area-ea) | [Database](../AGENTS.md#working-area-database) | [Database](#working-area-communication-channel-Database) | [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel) |
+ | [Python Library](../AGENTS.md#working-area-python-lib) | [Database](../AGENTS.md#working-area-database) | [Database](#working-area-communication-channel-Database) | [Python Library](../../Library/Python/AGENTS.md#avoid-bug), [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel) |
+ | [Python Library](../AGENTS.md#working-area-python-lib) | MT5 terminal | [MetaTrader5 package](#working-area-communication-channel-MetaTrader5) | [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
+ | [EA Web](../AGENTS.md#working-area-EA-Web) | [Python Library](../AGENTS.md#working-area-python-lib) | [HTTP Request](#working-area-communication-channel-HTTP-Request), [WebSocket](#working-area-communication-channel-WebSocket) | [Web](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/Web/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
 
-## Communication Channel
-
-### Database
-
- Lưu và chia sẻ dữ liệu bền vững. SQLite runtime của V5 được EA và các component liên quan truy cập qua contract Database. Forecast Kronos là dữ liệu realtime, được giữ trong RAM của `server.py`; không lưu vào DB và không có schema riêng cho WebSocket. EA Web không truy cập Database trực tiếp; dữ liệu phục vụ setting/API đi qua Python Library hoặc service được xác nhận trong implementation.
-
-### HTTP API
-
- Request/response giữa EA Web và Python Library. Ví dụ `/bars` và `/strategies`.
-
-### TCP
-
- Socket thuần giữa EA Module và Python Library.
-
-### WebSocket
-
- Realtime connection giữa EA Web và Python Library tại `/socket`.
-
-### File
-
- Cờ điều khiển/tiến độ giữa EA Module và Python Library; không truyền forecast hoặc thay TCP/WebSocket.
-
-## Python Library
-
- `Kronos_forecast.py` dùng vendor Kronos để tính forecast; `server.py` giữ kết quả hiện tại trong RAM và đẩy tới client đang theo dõi. Server dùng cùng port cho kết nối TCP thuần của EA và WebSocket của browser; WebSocket endpoint là `/socket`.
-
- Client đăng ký cặp bằng `watch|<symbol>|<tf>[|<symbol>|<tf>...]`. Khi nhận `watch`, server cập nhật danh sách cặp client theo dõi và gửi forecast đang giữ trong RAM nếu có. Forecast mới chỉ được gửi tới client theo dõi đúng cặp.
-
- Protocol dùng các dòng kết thúc bằng newline, field phân cách bằng `|`. WebSocket truyền các dòng trong text frame; TCP thuần truyền trực tiếp trên socket.
-
- - Client -> server: `watch|<symbol>|<tf>[|<symbol>|<tf>...]`; Web hiện gửi một cặp đang xem, EA có thể gửi nhiều cặp.
- - Server -> client: `forecast|<symbol>|<tf>|<from_time>|<bar_time>|<open>|<high>|<low>|<close>|<volume>` cho từng bar.
- - Server -> client: `forecast_end|<symbol>|<tf>|<from_time>|<bars>` báo đã gửi đủ lượt forecast; chỉ chứa các nến forecast tương lai.
-
- Giữ contract đồng bộ giữa `server.py`, `CPythonBridge` và `Web\src\main.ts`. Thời gian trong protocol là giây theo server/MT5; không đổi đơn vị một phía.
-
- Các file cờ phục vụ điều khiển/tiến độ worker, tách biệt với TCP socket truyền forecast: Python ghi `Python_CurrentStart.flag`, `Python_CurrentChart.flag`, `Python_CurrentSymbolTF.flag`, `Python_CurrentDone.flag` và `Python_HistoryDone.flag` để báo milestone; EA ghi `Python_Jobs.flag` để yêu cầu Python chạy lại Current sau khi thay đổi template hoặc cặp Symbol+TF.
+ - [EA Module](../AGENTS.md#working-area-ea) ↔ [MT5 Library](../AGENTS.md#working-area-MT5-lib): cùng process, dùng [Event Channel](Event.md#system-concept-event-channel).
+ - [EA Module](../AGENTS.md#working-area-ea) ↔ [EA Web](../AGENTS.md#working-area-EA-Web): không có kênh trực tiếp.

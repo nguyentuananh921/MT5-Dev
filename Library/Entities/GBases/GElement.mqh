@@ -127,8 +127,6 @@
     bool              Create(const long chart_id,const int subwin,const string name,const int x,const int y,const int w,const int h);
     void              Destroy(void);
     virtual void      Draw(const bool chart_redraw);
-    //--- MY DEBUG (2026-11-27): the time of the steps of Draw, summed over every element (a caller resets and reads them): frame, image, content, Update
-    static ulong      s_debug_draw_us[4];
     void              Move(const int x,const int y);
     void              Resize(const int w,const int h);
     virtual void      ChangeWidthByRightWindowSide(void);
@@ -562,22 +560,12 @@
  //+------------------------------------------------------------------+
  //| Kazharski order: background, border, image, text                 |
  //+------------------------------------------------------------------+
- ulong CGElement::s_debug_draw_us[4]={0,0,0,0};   // MY DEBUG
  void CGElement::Draw(const bool chart_redraw)
   {
-   ulong t0=::GetMicrosecondCount();   // MY DEBUG
    this.DrawFrame();
-   ulong t1=::GetMicrosecondCount();
    this.DrawImage();
-   ulong t2=::GetMicrosecondCount();
    this.DrawContent();
-   ulong t3=::GetMicrosecondCount();
    this.m_canvas.Update(chart_redraw);
-   ulong t4=::GetMicrosecondCount();
-   CGElement::s_debug_draw_us[0]+=t1-t0;
-   CGElement::s_debug_draw_us[1]+=t2-t1;
-   CGElement::s_debug_draw_us[2]+=t3-t2;
-   CGElement::s_debug_draw_us[3]+=t4-t3;
   }
  //+------------------------------------------------------------------+
  //| Check out of range                                               |
@@ -763,7 +751,10 @@
  //+------------------------------------------------------------------+
  bool CGElement::SendEvent(const ushort event_id,const double dparam,const string sparam)
   {
-   return ::EventChartCustom(this.m_chart_id,event_id,this.ObjectID(),dparam,sparam);
+   //--- 2026-12-02: the Bus Channel, not the Chart Channel: EventChartCustom is delivered at a later callback
+   //--- (a click: press -> release -> CLICK_EVENT_BUTTON -> TRADE_SETUP_EVENT_SEND: each hop was a callback). The EA drains
+   //--- the bus at the end of every callback, so the whole click is done in the one that saw the mouse.
+   return CBaseObj::EventSend(event_id,(long)this.ObjectID(),dparam,sparam);
   }
  //+------------------------------------------------------------------+
  //|                                                                  |

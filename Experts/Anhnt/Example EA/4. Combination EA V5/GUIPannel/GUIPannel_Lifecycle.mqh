@@ -12,14 +12,12 @@
   {
    //--- Every window is hidden BEFORE Create: born hidden, children inherit it, m_window_main shown once at the end
     m_window_main.Hide();
-    m_window_addIndicator.Hide();
     m_window_candle_infomation.Hide();
-    m_window_tradeManage.Hide();
+    m_window_trading_infomation.Hide();   // 2026-11-29: the Trading information window (Tab)
     m_window_order_detail.Hide();
     this.AddChild(&m_window_main);
-    this.AddChild(&m_window_addIndicator);
     this.AddChild(&m_window_candle_infomation);
-    this.AddChild(&m_window_tradeManage);
+    this.AddChild(&m_window_trading_infomation);
     this.AddChild(&m_window_order_detail);
    // Create Main Frame window implementation in GUIPannel_Window_Main.mqh
     Breadcrumb("CreateGUIPannel: CreateWindow_Main");
@@ -83,26 +81,18 @@
     this.UpdateStatusBar_BarTime();
     //--- Default to the Trading tab
     m_tabs_main.SelectTab(TAB_TAB_MAIN_TRADING);
-    //Create the Add Indicator window (hidden): the tree of the types and the form of the parameters
-    Breadcrumb("CreateGUIPannel: CreateWindow_AddIndicator");
-    if(!CreateWindow_AddIndicator("Add Indicator",30,30))
-     {
-      ::Print(__FUNCTION__," > Failed to create the Add Indicator window!");
-      return(false);
-     }
-    Breadcrumb("CreateGUIPannel: CreateTreeView_IndicatorTemplateSetting");
-    if(!CreateTreeView_IndicatorTemplateSetting(M_CONTROL_BORDER_GAP,PARAM_FORM_Y))
-       return(false);
-    PopulateTreeView_IndicatorTemplateSetting();
-    SyncTreeView_IndicatorTemplateSetting();
-    Breadcrumb("CreateGUIPannel: CreateCFrame_IndicatorParameter");
-    if(!CreateCFrame_IndicatorParameter(PARAM_FORM_X,PARAM_FORM_Y))
-       return(false);
     //Create the Candle information popup (hidden): it opens on Shift + hover on a candle, or on a marker
     Breadcrumb("CreateGUIPannel: CreateWindow_CandleInfo");
     if(!CreateWindow_CandleInfo())
      {
       ::Print(__FUNCTION__," > Failed to create the Candle information window!");
+      return(false);
+     }
+    //2026-11-29: the Trading information window (hidden): it opens on Tab + hover on a candle, or on a marker of an entry
+    Breadcrumb("CreateGUIPannel: CreateWindow_TradingInfo");
+    if(!CreateWindow_TradingInfo())
+     {
+      ::Print(__FUNCTION__," > Failed to create the Trading information window!");
       return(false);
      }
     //--- Manual first (the Entry by hand, Action in it), then Auto and Risk: CreateSections_TradingRisk fills both (PopulateSections_TradingRisk)
@@ -124,12 +114,6 @@
       ::Print(__FUNCTION__," > Failed to create the Trade Manage button!");
       return(false);
      }
-    Breadcrumb("CreateGUIPannel: CreateWindow_TradeManage");
-    if(!CreateWindow_TradeManage("Trade Manage",60,60))
-     {
-      ::Print(__FUNCTION__," > Failed to create the Trade Manage window!");
-      return(false);
-     }
     Breadcrumb("CreateGUIPannel: CreateWindow_OrderDetail");
     if(!CreateWindow_OrderDetail("Order detail",90,90))
      {
@@ -146,6 +130,15 @@
     m_box_basket.SetManage(true);
     m_box_basket.SetLevels(1);   // one TP for the basket
     m_box_basket.Hide();
+    //--- New in V5: the tooltip of a Trading Action (hidden, top level: placed at the top right when an event shows it); a child: the timer fades it
+    Breadcrumb("CreateGUIPannel: m_tooltip_trade");
+    m_tooltip_trade.Hide();
+    this.AddChild(&m_tooltip_trade);
+    if(!m_tooltip_trade.CreateTooltip(this.m_chart_id,0,"TooltipTradeAction",M_TOOLTIP_TRADE_WIDTH,50))
+     {
+      ::Print(__FUNCTION__," > Failed to create the tooltip of a Trading Action!");
+      return(false);
+     }
     Breadcrumb("CreateGUIPannel: m_window_main.Show");
     m_window_main.Show();
     ::ChartRedraw(this.m_chart_id);
@@ -156,12 +149,15 @@
  //| Constructor                                                      |
  //+------------------------------------------------------------------+
  CGUIPannel::CGUIPannel(void) : m_manual_order_type(0),
+                               m_pending_symboltf(false),
+                               m_pending_symboltf_chart(false),
                                m_order_detail_position(0),
                                 m_SymbolsCollection(NULL),
                                 m_HistoryCollection(NULL),
                                 m_TradingControl(NULL),
                                 m_AccountsCollection(NULL),
                                 m_MarketCollection(NULL),
+                                m_ChartObj(NULL),
                                 m_SymbolTFManager(NULL),
                                 m_IndicatorTemplateManager(NULL),
                                 m_BarInformationManager(NULL),
@@ -171,8 +167,23 @@
                                 m_candle_info_shown_bar(0),
                                 m_candle_info_last_bar(0),
                                 m_candle_info_by_marker(false),
+                                m_trading_info_shown_bar(0),
+                                m_trading_info_last_bar(0),
+                                m_trading_info_by_marker(false),
                                 m_box_basket_symbol(""),
                                 m_box_basket_buy(true),
+                                m_tooltip_trade_fade_at(0),
+                                m_tooltip_trade_hide_at(0),
+                                m_trade_bodies_made(false),
+                                m_pending_manual_sync(false),
+                                m_symboltf_tab_populated(false),
+                                m_trade_manage_made(false),
+                                m_add_indicator_made(false),
+                                m_equity_icon_image(2),
+                                m_margin_level_text(""),
+                                m_margin_level_color(clrNONE),
+                                m_caption_profit_icon(WRONG_VALUE),
+                                m_caption_profit_color(clrNONE),
                                 m_current_param_type(IND_CUSTOM),
                                 m_edit_strategy_id(WRONG_VALUE)
   {
@@ -194,8 +205,11 @@
      this.SyncComboBox_SymbolTF();   // the chart moved to another Symbol / TF
      this.BuildTFSwitchButtons();
      this.RebuildRows_Strategy();           // the TFs of the slots: the ones of the chart's Symbol
-     this.SyncTreeView_SymbolTFSetting();   // the chart's own Symbol and TF are the active ones
-     this.SyncTable_SymbolTFSetting();      // the row of the chart's own pair has the start icon, the others the delete icon
+     if(m_symboltf_tab_populated)
+       {
+        this.SyncTreeView_SymbolTFSetting();   // the chart's own Symbol and TF are the active ones
+        this.SyncTable_SymbolTFSetting();      // the row of the chart's own pair has the start icon, the others the delete icon
+       }
      this.UpdateStatusBar_SymbolSpread();
      if(m_box_basket_symbol!="")   // Manage of a basket of another symbol moved the chart: its box now
         this.ShowBox_Basket();
@@ -221,6 +235,7 @@
    //--- The time left of the bar is a clock: it follows the timer (drawn only when its text changes)
    if(!m_first_start)
       this.UpdateStatusBar_BarTime();
+   this.OnTimer_TradeAction();   // New in V5: the tooltip of a Trading Action fades, then hides
    //--- The sound waits while the last one plays: a new one would cut it (the pairs close their bar at the same time)
    static uint last_sound=0;
    if(this.m_alert_sound!="" && (last_sound==0 || ::GetTickCount()-last_sound>=ALERT_SOUND_GAP_MS))
@@ -329,6 +344,17 @@
  void CGUIPannel::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
    CDebugGUIScope debug_scope(id,sparam);   // MY DEBUG: the whole call, told at its end when slow
+   //--- The clock events of the program: the panel takes its own step (OnTimerEvent already walks the children)
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
+     {
+      this.OnTimerEvent();
+      return;
+     }
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TICK)
+     {
+      this.OnTickEvent();
+      return;
+     }
    const bool debug_account=(id==CHARTEVENT_CUSTOM+ACCOUNT_EVENT_PROPERTY_CHANGED);
    const ulong debug_t0=::GetMicrosecondCount();
    //--- The objects of the chart changed (CChartObj: the terminal drew the arrows of a trade, on top of the windows): the shown windows go back on top (V2)
@@ -344,8 +370,10 @@
       return;
      }
    this.OnEvent_Alert(id,lparam,dparam,sparam);
+   this.OnEvent_TradeAction(id,lparam,dparam,sparam);   // New in V5: the message of a Trading Action / a blocked Entry in a tooltip (before the filter below: the trading events return there)
    //--- The popup of a candle opens on the chart, away from the windows: it hears the event before the filter below
    this.OnEvent_Window_CandleInfo(id,lparam,dparam,sparam);
+   this.OnEvent_Window_TradingInfo(id,lparam,dparam,sparam);   // 2026-11-29: Tab + hover, as the popup of a candle
    const ulong debug_t1=::GetMicrosecondCount();
    if(id>=CHARTEVENT_CUSTOM && debug_t1-debug_t0>=DEBUG_GUI_SLOW_US)
       ::Print("MY DEBUG CGUIPannel::OnChartEvent: custom ",id-CHARTEVENT_CUSTOM," ",sparam," -> OnEvent_Alert + OnEvent_Window_CandleInfo took ",(debug_t1-debug_t0)/1000," ms");
@@ -481,6 +509,7 @@
    this.OnEvent_Window_AddIndicator(id,lparam,dparam,sparam);
    this.OnEvent_Tab_Trading(id,lparam,dparam,sparam);
    this.OnEvent_Window_TradeManage(id,lparam,dparam,sparam);
+   this.OnEvent_Window_OrderDetail(id,lparam,dparam,sparam);
    this.OnEvent_Tab_Indicator(id,lparam,dparam,sparam);
    this.OnEvent_Tab_Candle(id,lparam,dparam,sparam);
    this.OnEvent_Tab_Strategy(id,lparam,dparam,sparam);
@@ -495,10 +524,34 @@
    //--- Collapsed: only the numbers of the positions; expanded: the profit too (Expand shows every child again: the hidden ones are hidden again)
    if((id==CHARTEVENT_CUSTOM+WINDOW_EVENT_COLLAPSE || id==CHARTEVENT_CUSTOM+WINDOW_EVENT_EXPAND) && lparam==m_window_main.ObjectID())
       this.UpdateCaption_Position();
-   //--- The tracked pairs changed: the TF switch follows; a symbol came to the Market Watch (V3): the combobox lists it too
+   //--- The tracked pairs changed: the TF switch follows (2026-11-30: once at the end of the drain, SyncPending); a symbol came to the Market Watch (V3): the combobox lists it too
    if(!m_first_start && (id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_ADDED || id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_DELETE))
-      this.BuildTFSwitchButtons();
+      m_pending_symboltf=true;
    if(!m_first_start && id==CHARTEVENT_CUSTOM+MARKET_WATCH_EVENT_SYMBOL_ADD)
       this.SyncComboBox_SymbolTF();
+  }
+ //+------------------------------------------------------------------+
+ //| 2026-11-30: what the pairs added / deleted in the drain asked,   |
+ //| done once (was: at each event, 4 s each)                         |
+ //+------------------------------------------------------------------+
+ void CGUIPannel::SyncPending(void)
+  {
+   if(m_first_start || (!m_pending_symboltf && !m_pending_symboltf_chart))
+      return;
+   if(m_pending_symboltf)
+     {
+      if(m_symboltf_tab_populated)
+        {
+         this.PopulateTable_SymbolTFSetting();
+         this.PopulateTreeView_SymbolTFSetting();
+         this.SyncTreeView_SymbolTFSetting();
+        }
+      this.BuildTFSwitchButtons();
+     }
+   if(m_pending_symboltf_chart)
+      this.RebuildRows_Strategy();
+   m_pending_symboltf=false;
+   m_pending_symboltf_chart=false;
+   ::ChartRedraw(this.m_chart_id);
   }
 #endif // __GUIPANNEL_LIFECYCLE_MQH__

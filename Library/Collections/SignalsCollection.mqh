@@ -13,6 +13,7 @@
  #include "PendingPairs.mqh"
  #include "Settings\SyncManager.mqh"
  #include "Settings\IndicatorTemplateManager.mqh"
+ #include "Settings\StrategyManager.mqh"   // 2026-12-01: nothing is judged live while no strategy is ON
  //--- V5: as V2, the collection makes the CSignal of an indicator (GetOrCreateSignal): it knows the classes of the rules
  #include "..\Entities\Signals\Signal.mqh"                 // V5: the entity (the rows of a signal)
  #include "..\UseCases\Judges\Signals\SignalJudge.mqh"     // V5: the rule (use case)
@@ -39,6 +40,7 @@
     CSyncManager             *m_SyncManager;               // the EA holds it: what was synced and up to where (Setting_Sync)
     CIndicatorTemplateManager *m_IndicatorTemplateManager;   // the EA holds it: the templates whose signals are found
     CIndicatorsCollection *m_IndicatorsCollection;   // the EA holds it: the indicator of a template on a pair (type + params, never the handle): its buffers in RAM
+   CStrategyManager  *m_StrategyManager;        // 2026-12-01: the EA holds it: no strategy ON, nothing is judged live (AnyLive)
     CArrayObj         m_list;                    // V2: the signals (CSignal, owned), one for each indicator (each template on each pair of Setting_SymbolTF)
     CArrayObj         m_list_judge;              // V5: the judge of each signal (CSignalJudge, owned), at the same index as its CSignal (an entity does not hold its rule)
     CPendingPairs     m_pending;                 // New in V5: the pairs whose new bar is not judged yet (RetryPending)
@@ -82,6 +84,7 @@
     void              SetSyncManager(CSyncManager *manager)                           { this.m_SyncManager=manager; }
     void              SetIndicatorTemplateManager(CIndicatorTemplateManager *manager) { this.m_IndicatorTemplateManager=manager; }
     void              SetIndicatorsCollection(CIndicatorsCollection *collection)      { this.m_IndicatorsCollection=collection; }   //--- Lifecycle: opens the file of the account and makes SignalsCollection (the flips: pair, type and params of the indicator, open time of the bar, side).
+   void              SetStrategyManager(CStrategyManager *manager)                    { this.m_StrategyManager=manager; }   // 2026-12-01: no strategy ON, nothing is judged live
    //--- A table of progress of an EA before Setting_Sync is moved to it
     bool              OnInitEvent(void);
    //--- A chart change (REASON_CHARTCHANGE): RAM keeps the rows of the bars of each series of the pairs only, what a view read before them goes (it reads it again)
@@ -99,7 +102,7 @@
     int               ReadDataFromDB(const string symbol,const ENUM_TIMEFRAMES timeframe,const datetime from_time,const datetime to_time);
    //--- What waits in RAM goes to the table, then its marks (rows first): (1) every pair, (2) one pair. True when nothing waits
                       CSignalsCollection(void) : m_BarTimeSeriesCollection(NULL),m_SymbolTFManager(NULL),m_SyncManager(NULL),m_IndicatorTemplateManager(NULL),
-                                                 m_IndicatorsCollection(NULL) { this.m_object_type=COLLECTION_SIGNALS_ID; }
+                                                 m_IndicatorsCollection(NULL),m_StrategyManager(NULL) { this.m_object_type=COLLECTION_SIGNALS_ID; }
                      ~CSignalsCollection(void) {}
   };
 #endif // CSIGNALSCOLLECTION_MQH_DECLARATION
@@ -400,6 +403,8 @@
       return true;
    if(!this.m_SyncManager.IsPythonDone())
       return false;   // Python Current writes the pairs of Setting_SymbolTF now: one writer for a pair at a time
+   if(this.m_StrategyManager!=NULL && !this.m_StrategyManager.AnyLive())
+      return true;    // 2026-12-01: no strategy ON, no signal is judged live (Python has the rows); a pair that waited is done
    CBarSeriesDE *bars=this.m_BarTimeSeriesCollection.GetSeries(symbol,timeframe);
    if(bars==NULL)
       return true;    // the pair is gone
@@ -425,6 +430,17 @@
  //+------------------------------------------------------------------+
  bool CSignalsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A beat of the timer: the pairs whose new bar was not judged yet try again (the tester has no clock event: OnTick asks)
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
+     {
+      static ulong retry_ms=0;   // 4 beats a second: a pair that waits is tried at this pace, not at every beat
+      if(!::MQLInfoInteger(MQL_TESTER) && ::GetTickCount64()-retry_ms>=250)
+        {
+         retry_ms=::GetTickCount64();
+         this.RetryPending();
+        }
+      return false;
+     }
    //--- New in V5: a new bar of a pair (CBarSeriesDE: dparam = its TF, sparam = its symbol): its signals are judged now, what is not ready waits
    if(id==CHARTEVENT_CUSTOM+SERIES_EVENTS_NEW_BAR)
      {

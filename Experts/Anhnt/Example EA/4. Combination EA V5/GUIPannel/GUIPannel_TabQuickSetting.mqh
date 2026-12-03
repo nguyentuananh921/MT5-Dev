@@ -35,12 +35,10 @@
       button.IconFilePressedLocked(tab_icons[i]);
       button.Draw(false);
      }
-   //--- The content of each tab
+   //--- The content of each tab (section bodies and SymbolTF data populate on demand)
    Breadcrumb("CreateTab_QuickSetting: CreateSections_IndicatorTemplateSetting");
    if(!CreateSections_IndicatorTemplateSetting(0))
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: PopulateSections_IndicatorTemplateSetting");
-   PopulateSections_IndicatorTemplateSetting();
    Breadcrumb("CreateTab_QuickSetting: CreateSections_BarInformation");
    if(!CreateSections_BarInformation())
       return(false);
@@ -53,14 +51,9 @@
    Breadcrumb("CreateTab_QuickSetting: CreateTreeView_SymbolTFSetting");
    if(!CreateTreeView_SymbolTFSetting(M_CONTROL_BORDER_GAP,M_CONTROL_BORDER_GAP))
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: PopulateTreeView_SymbolTFSetting");
-   PopulateTreeView_SymbolTFSetting();
-   SyncTreeView_SymbolTFSetting();
    Breadcrumb("CreateTab_QuickSetting: CreateTable_SymbolTFSetting");
    if(!CreateTable_SymbolTFSetting(M_CONTROL_BORDER_GAP+M_TREEVIEW_WIDTH+M_CONTROL_BORDER_GAP,0))
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: PopulateTable_SymbolTFSetting");
-   PopulateTable_SymbolTFSetting();
    return(true);
   }
 #endif // __GUIPANNEL_TABQUICKSETTING_MQH__

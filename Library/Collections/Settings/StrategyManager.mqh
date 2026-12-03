@@ -17,9 +17,13 @@
  #include "..\..\Entities\Bases\BaseObj.mqh"
  #include "..\..\Entities\Settings\Strategy\Setting_Profitunity.mqh"
  #include "..\..\Entities\Settings\Strategy\Setting_MACrossover.mqh"
+ #include "..\..\Entities\Settings\Strategy\Setting_PivotPattern.mqh"   // New in V5: the strategies of the Harmonic patterns
+ #include "..\..\Entities\Settings\Strategy\Setting_SignalPulse.mqh"    // New 2026-11-28: Signal Pulse (Christian Benjamin 07. 16861)
+ #include "..\..\Entities\Settings\Strategy\Setting_KumoBreakout.mqh"   // New 2026-12-02: Kumo Breakout (Allan Munene Mutiiria 02. 16657), its rule Python only
  #include "..\ListObj.mqh"
  #include "IndicatorTemplateManager.mqh"
  #include "BarInformationManager.mqh"
+ #include "SymbolTFManager.mqh"   // 2026-11-30: the tf of a slot must be a pair of Setting_SymbolTF (Concepts.md, TF của Slot)
 #ifndef CSTRATEGYMANAGER_MQH_DECLARATION
 #define CSTRATEGYMANAGER_MQH_DECLARATION
  //--- A row of each table, as CDatabaseService::Read binds it (the order of the SELECT)
@@ -29,8 +33,9 @@
    string                name;
    string                reference;
    long                  show_on_chart;    // only the drawing   
-   long                  trading_enabled;          // New in V5: On in trading (the user)
-   long                  available;        // New in V5: every slot has its source (written by CStrategyManager, not a click): Python calculates it
+   long                  strategy_enabled; // the first layer of the strategy (the user): CStrategySetting::m_strategy_enabled
+   long                  strategy_available; // New in V5 (2026-11-28: was available): every slot has its source (written by CStrategyManager, not a click): Python calculates it
+   long                  bar0;             // 2026-11-29: judged on bar 0 at each tick (CStrategySetting::Bar0), the catalog writes it: the HistoryPythonTickWorker calculates it
   };
  //--- Rows of the table StrategyCollection of the account (what Python found), as CDatabaseService::Read binds them
  struct SStrategyResultRow
@@ -62,6 +67,7 @@
      CDatabaseService  *m_CDatabaseService;   // The EA holds it
      CIndicatorTemplateManager *m_IndicatorTemplateManager;   // the EA holds it: the templates of the indicator slots (made when a strategy is ON)
      CBarInformationManager    *m_BarInformationManager;      // the EA holds it: the types of the bar information slots
+     CSymbolTFManager          *m_SymbolTFManager;            // 2026-11-30, the EA holds it: the tf of a slot is a pair of every symbol of Setting_SymbolTF
      CListObj           m_list_strategy;      // the strategies (CStrategySetting, each with its slots and conditions), in the order of strategy_id
    //--- What every strategy IS: one class each (Entities\Settings\Strategy\Setting_<Name>.mqh), written to the tables in OnInit
      void               Catalog(CArrayObj &out) const;
@@ -72,29 +78,38 @@
      bool               SlotTemplate(CStrategyIndicatorSetting *slot, MqlParam &params[], string &params_text) const;
    //--- The source of a slot is there: an indicator, a template of these params; a bar information, its type
      bool               SlotAvailable(CStrategyIndicatorSetting *slot) const;
+   //--- 2026-11-30 (Concepts.md, TF của Slot: "TF đó phải có trong Setting Symbol + TF"): the symbols of Setting_SymbolTF (once each); the tf of the slot is a pair of each
+     int                SymbolTFSymbols(string &symbols[]) const;
+     bool               SlotTimeframeReady(CStrategyIndicatorSetting *slot) const;
    //--- New in V5: (1) a column the table of an older EA has not got yet; (2) available of a strategy computed again, written and told when it changed
      bool               AddColumn(const string column);
      void               RefreshAvailable(CStrategySetting *strategy, const bool notify = true);
     public:
-                        CStrategyManager(void) : m_CDatabaseService(NULL), m_IndicatorTemplateManager(NULL), m_BarInformationManager(NULL) { this.m_list_strategy.Type(OBJECT_DE_TYPE_STRATEGY_SETTING); }
+                        CStrategyManager(void) : m_CDatabaseService(NULL), m_IndicatorTemplateManager(NULL), m_BarInformationManager(NULL), m_SymbolTFManager(NULL) { this.m_list_strategy.Type(OBJECT_DE_TYPE_STRATEGY_SETTING); }
                        ~CStrategyManager(void) {}
      void               SetDatabaseService(CDatabaseService *databaseService) { this.m_CDatabaseService=databaseService; }
      void               SetIndicatorTemplateManager(CIndicatorTemplateManager *manager) { this.m_IndicatorTemplateManager=manager; }
+     CIndicatorTemplateManager *IndicatorTemplateManager(void) const { return this.m_IndicatorTemplateManager; }   // 2026-11-29: the levels of a slot (CStrategyPairSlots::Levels)
      void               SetBarInformationManager(CBarInformationManager *manager)       { this.m_BarInformationManager=manager; }
+     void               SetSymbolTFManager(CSymbolTFManager *manager)                   { this.m_SymbolTFManager=manager; }
+   //--- 2026-11-30: the strategy is ON: the pairs (symbol of Setting_SymbolTF, tf of a slot) that are not there yet are added (CSymbolTFManager tells each: ADDED); returns how many
+     int                Create_SymbolTF(const long strategy_id);
    //--- Lifecycle - same convention as the other managers: makes the tables, writes the catalog, reads them to RAM
      bool               OnInitEvent(void);
    //--- (1) A strategy (NULL: none), (2) the strategy_id of every strategy, in the order of the table: returns how many
      CStrategySetting  *Read_RAM(const long strategy_id) const;
      int                Read_RAM(long &ids[]) const;
-   //--- (3) The params a slot reads: its own (Setting_StrategyIndicator.params), else the standard of the indicator; (4) "available": every slot of the strategy has its source
+   //--- True when one strategy at least is ON (available and enabled): the signals are judged live only for it
+     bool               AnyLive(void) const;
+   //--- (3) The params a slot reads: its own (Setting_StrategyIndicator.params), else the standard of the indicator; (4) "strategy_available": every slot of the strategy has its source
      string             Read_RAM(CStrategyIndicatorSetting *slot) const;
      bool               Read_RAM(const long strategy_id, const string what) const;
    //--- (5) The params of an indicator slot as the one text the templates (and their CIndicatorDE) are told by (false: not an indicator, or they do not fit its schema)
      bool               Read_RAM(CStrategyIndicatorSetting *slot, string &params_text) const;
    //--- The strategy is ON: the templates of its indicators that are not there yet are made (CIndicatorTemplateManager tells each: ADDED), not shown on the chart
      bool               Create_IndicatorTemplate(const long strategy_id);
-   //--- A flag of a strategy (column "show_on_chart", "trading_enabled"): written, then the strategy tells it (STRATEGY_MANAGER_EVENT_SHOW_CHANGED / _ENABLED_CHANGED).
-   //--- Change in V5: trading_enabled ON also makes the templates of its indicators (Create_IndicatorTemplate); OFF keeps them (another strategy or the user may use them)
+   //--- A flag of a strategy (column "show_on_chart", "strategy_enabled"): written, then the strategy tells it (STRATEGY_MANAGER_EVENT_SHOW_CHANGED / _ENABLED_CHANGED).
+   //--- strategy_enabled ON also makes the templates of its indicators (Create_IndicatorTemplate); OFF keeps them (another strategy or the user may use them)
      bool               Update_Strategy_Setting(const long strategy_id, const string column, const bool on);
    //--- New in V5: a template came or went (lparam = its type), a slot changed: available of the strategies it touches follows
      void               OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam);
@@ -112,6 +127,18 @@
   {
    out.Add(new CSetting_Profitunity());
    out.Add(new CSetting_MACrossover());
+   out.Add(new CSetting_SignalPulse());
+   out.Add(new CSetting_KumoBreakout());   // 2026-12-02: its rule "kumo_breakout" is Python only (no judge here): Python sends the rows
+   //--- New in V5: one strategy per Harmonic article (strategy_id = the type), the same rule "pivot_pattern" (Setting_PivotPattern.mqh: author, series, URL)
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_GARTLEY,     "Gartley",   "29. 19111 Gartley_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_BAT,         "Bat",       "28. 19105 Bat_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_BUTTERFLY,   "Butterfly", "08. 17223 Butterfly_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_CRAB,        "Crab",      "27. 19099 Crab_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_CYPHER,      "Cypher",    "15. 17865 Cypher_Harmonic_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_SHARK,       "Shark",     "33. 19479 Shark_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_AB_CD,       "AB=CD",     "30. 19442 ABdCD_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_THREE_DRIVES,"3 Drives",  "31. 19449 Drives_Pattern_EA"));
+   out.Add(new CSetting_PivotPattern(BAR_INFOR_TYPE_FIVE_DRIVES, "5 Drives",  "32. 19463 Drives_Pattern_EA"));
   }
  //+------------------------------------------------------------------+
  //| What a strategy IS (name, reference, its slots and its           |
@@ -121,9 +148,9 @@
  bool CStrategyManager::WriteCatalog(CStrategySetting *strategy)
   {
    string id = (string)strategy.StrategyId();
-   if(!this.m_CDatabaseService.Create("Common", "INSERT INTO Setting_Strategy (strategy_id, name, reference) VALUES (" + id + ", '" +
-                                      this.m_CDatabaseService.QuoteSQLText(strategy.Name()) + "', '" + this.m_CDatabaseService.QuoteSQLText(strategy.Reference()) + "') " +
-                                      "ON CONFLICT(strategy_id) DO UPDATE SET name = excluded.name, reference = excluded.reference"))
+   if(!this.m_CDatabaseService.Create("Common", "INSERT INTO Setting_Strategy (strategy_id, name, reference, bar0) VALUES (" + id + ", '" +
+                                      this.m_CDatabaseService.QuoteSQLText(strategy.Name()) + "', '" + this.m_CDatabaseService.QuoteSQLText(strategy.Reference()) + "', " + (string)(int)strategy.Bar0() + ") " +
+                                      "ON CONFLICT(strategy_id) DO UPDATE SET name = excluded.name, reference = excluded.reference, bar0 = excluded.bar0"))
      {
       ::Print(__FUNCTION__, " > ", strategy.Name(), " not written");
       return false;
@@ -173,7 +200,7 @@
   {
    this.m_list_strategy.Clear();
    SStrategyRow strategies[];
-   if(!this.m_CDatabaseService.Read("Common", "SELECT strategy_id, name, reference, show_on_chart, trading_enabled, available FROM Setting_Strategy ORDER BY strategy_id", strategies))
+   if(!this.m_CDatabaseService.Read("Common", "SELECT strategy_id, name, reference, show_on_chart, strategy_enabled, strategy_available, bar0 FROM Setting_Strategy ORDER BY strategy_id", strategies))
       return false;
    for(int i = 0; i < ::ArraySize(strategies); i++)
      {
@@ -181,8 +208,9 @@
       if(strategy == NULL)
          continue;
       strategy.ShowOnChart(strategies[i].show_on_chart != 0, false);
-      strategy.EnabledTrading(strategies[i].trading_enabled != 0, false);
-      strategy.SlotsAvailable(strategies[i].available != 0, false);
+      strategy.StrategyEnabled(strategies[i].strategy_enabled != 0, false);
+      strategy.StrategyAvailable(strategies[i].strategy_available != 0, false);
+      strategy.Bar0(strategies[i].bar0 != 0);   // 2026-11-29
       if(!this.m_list_strategy.Add(strategy))
          delete strategy;
      }
@@ -217,6 +245,16 @@
          return strategy;
      }
    return NULL;
+  }
+ bool CStrategyManager::AnyLive(void) const
+  {
+   for(int i = 0; i < this.m_list_strategy.Total(); i++)
+     {
+      CStrategySetting *strategy = this.m_list_strategy.At(i);
+      if(strategy != NULL && strategy.IsLive())
+         return true;
+     }
+   return false;
   }
  bool CStrategyManager::Update_StrategyIndicator_Setting(const long strategy_id, const string slot, const string params, const ENUM_TIMEFRAMES tf)
   {
@@ -268,16 +306,68 @@
   {
    if(slot == NULL)
       return false;
+   if(!this.SlotTimeframeReady(slot))   // 2026-11-30: its tf is not a pair of Setting_SymbolTF yet: not available (b)
+      return false;
    if(slot.Collection() == COLLECTION_SERIES_ID)
       return (this.m_BarInformationManager != NULL && this.m_BarInformationManager.Read_RAM((ENUM_BAR_INFOR_TYPE)slot.SourceId()) != NULL);
    MqlParam params[];
    string params_text;
    return (this.SlotTemplate(slot, params, params_text) && this.m_IndicatorTemplateManager.Read_RAM((ENUM_INDICATOR)slot.SourceId(), params_text) != NULL);
   }
+ int CStrategyManager::SymbolTFSymbols(string &symbols[]) const
+  {
+   ::ArrayResize(symbols, 0);
+   if(this.m_SymbolTFManager == NULL)
+      return 0;
+   string pair_symbols[];
+   ENUM_TIMEFRAMES pair_tfs[];
+   const int pairs = this.m_SymbolTFManager.Read_RAM(pair_symbols, pair_tfs);   // Symbol-grouped: a new symbol starts a group
+   for(int i = 0; i < pairs; i++)
+      if(i == 0 || pair_symbols[i] != pair_symbols[i - 1])
+        {
+         const int n = ::ArraySize(symbols);
+         ::ArrayResize(symbols, n + 1);
+         symbols[n] = pair_symbols[i];
+        }
+   return ::ArraySize(symbols);
+  }
+ bool CStrategyManager::SlotTimeframeReady(CStrategyIndicatorSetting *slot) const
+  {
+   if(slot == NULL || slot.Timeframe() == PERIOD_CURRENT || this.m_SymbolTFManager == NULL)
+      return true;   // no Period set: judged on the Period of each pair
+   string symbols[];
+   const int total = this.SymbolTFSymbols(symbols);
+   for(int i = 0; i < total; i++)
+      if(this.m_SymbolTFManager.Read_RAM(symbols[i], slot.Timeframe()) == NULL)
+         return false;
+   return (total > 0);
+  }
+ int CStrategyManager::Create_SymbolTF(const long strategy_id)
+  {
+   CStrategySetting *strategy = this.Read_RAM(strategy_id);
+   if(strategy == NULL || this.m_SymbolTFManager == NULL)
+      return 0;
+   string symbols[];
+   const int total = this.SymbolTFSymbols(symbols);
+   int made = 0;
+   for(int s = 0; s < strategy.IndicatorsTotal(); s++)
+     {
+      CStrategyIndicatorSetting *slot = strategy.Indicator(s);
+      if(slot == NULL || slot.Timeframe() == PERIOD_CURRENT)
+         continue;
+      for(int i = 0; i < total; i++)
+         if(this.m_SymbolTFManager.Read_RAM(symbols[i], slot.Timeframe()) == NULL &&
+            this.m_SymbolTFManager.Update_SymbolTF_Setting(symbols[i], slot.Timeframe(), SYMBOLTF_MANAGER_EVENT_ADDED))   // its ADDED event: available of the strategies follows
+            made++;
+     }
+   if(made > 0)
+      ::Print("Complete ", __FUNCTION__, " > ", made, " pairs of the slots of ", strategy.Name(), " added to Setting_SymbolTF");
+   return made;
+  }
  bool CStrategyManager::Read_RAM(const long strategy_id, const string what) const
   {
    CStrategySetting *strategy = this.Read_RAM(strategy_id);
-   if(strategy == NULL || what != "available" || strategy.IndicatorsTotal() == 0)
+   if(strategy == NULL || what != "strategy_available" || strategy.IndicatorsTotal() == 0)
       return false;
    for(int i = 0; i < strategy.IndicatorsTotal(); i++)
       if(!this.SlotAvailable(strategy.Indicator(i)))
@@ -310,7 +400,7 @@
  bool CStrategyManager::Update_Strategy_Setting(const long strategy_id, const string column, const bool on)
   {
    CStrategySetting *strategy = this.Read_RAM(strategy_id);
-   if(strategy == NULL || this.m_CDatabaseService == NULL || (column != "show_on_chart" && column != "trading_enabled"))
+   if(strategy == NULL || this.m_CDatabaseService == NULL || (column != "show_on_chart" && column != "strategy_enabled"))
       return false;
    if(!this.m_CDatabaseService.Update("Common", "UPDATE Setting_Strategy SET " + column + " = " + (string)(int)on + " WHERE strategy_id = " + (string)strategy_id))
      {
@@ -322,9 +412,12 @@
       strategy.ShowOnChart(on);
       return true;
      }
-   strategy.EnabledTrading(on);
+   strategy.StrategyEnabled(on);
    if(on)
+     {
       this.Create_IndicatorTemplate(strategy_id);   // the templates that are not there yet: their ADDED events make it available
+      this.Create_SymbolTF(strategy_id);            // 2026-11-30 (a): the pairs of the tf of its slots that are not there yet: their ADDED events make it available (b)
+     }
    return true;
   }
  //+------------------------------------------------------------------+
@@ -335,15 +428,15 @@
   {
    if(strategy == NULL || this.m_CDatabaseService == NULL)
       return;
-   const bool available = this.Read_RAM(strategy.StrategyId(), "available");
-   if(available == strategy.SlotsAvailable())
+   const bool available = this.Read_RAM(strategy.StrategyId(), "strategy_available");
+   if(available == strategy.StrategyAvailable())
       return;
-   if(!this.m_CDatabaseService.Update("Common", "UPDATE Setting_Strategy SET available = " + (string)(int)available + " WHERE strategy_id = " + (string)strategy.StrategyId()))
+   if(!this.m_CDatabaseService.Update("Common", "UPDATE Setting_Strategy SET strategy_available = " + (string)(int)available + " WHERE strategy_id = " + (string)strategy.StrategyId()))
      {
-      ::Print(__FUNCTION__, " > available of ", strategy.Name(), " not written");
+      ::Print(__FUNCTION__, " > strategy_available of ", strategy.Name(), " not written");
       return;
      }
-   strategy.SlotsAvailable(available, notify);   // STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED: Python (file_jobs), CStrategyCollection, the Strategy tab
+   strategy.StrategyAvailable(available, notify);   // STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED: Python (file_jobs), CStrategyCollection, the Strategy tab
   }
  //+------------------------------------------------------------------+
  //| New in V5: only the strategies a template of this type touches    |
@@ -353,7 +446,24 @@
   {
    if(id == CHARTEVENT_CUSTOM + STRATEGY_MANAGER_EVENT_SLOT_CHANGED)
      {
-      this.RefreshAvailable(this.Read_RAM(lparam));
+      CStrategySetting *changed = this.Read_RAM(lparam);
+      if(changed != NULL && changed.StrategyEnabled())
+         this.Create_SymbolTF(lparam);   // 2026-11-30 (a): a new tf of a slot of a strategy that is ON
+      this.RefreshAvailable(changed);
+      return;
+     }
+   //--- 2026-11-30: a pair of Setting_SymbolTF came (a new symbol: the tf of the slots of the strategies ON are added for it, (a)) or went: available follows (b)
+   if(id == CHARTEVENT_CUSTOM + SYMBOLTF_MANAGER_EVENT_ADDED || id == CHARTEVENT_CUSTOM + SYMBOLTF_MANAGER_EVENT_DELETE)
+     {
+      for(int i = 0; i < this.m_list_strategy.Total(); i++)
+        {
+         CStrategySetting *strategy = this.m_list_strategy.At(i);
+         if(strategy == NULL)
+            continue;
+         if(id == CHARTEVENT_CUSTOM + SYMBOLTF_MANAGER_EVENT_ADDED && strategy.StrategyEnabled())
+            this.Create_SymbolTF(strategy.StrategyId());
+         this.RefreshAvailable(strategy);
+        }
       return;
      }
    if(id != CHARTEVENT_CUSTOM + INDICATOR_TEMPLATE_MANAGER_EVENT_ADDED && id != CHARTEVENT_CUSTOM + INDICATOR_TEMPLATE_MANAGER_EVENT_DELETE)
@@ -388,7 +498,7 @@
    if(this.m_CDatabaseService == NULL ||
       !this.m_CDatabaseService.Read("Account", "SELECT bar_time, role, signal_direction FROM StrategyCollection WHERE name = '" + this.m_CDatabaseService.QuoteSQLText(symbol) +
                                                "' AND tf_enum = " + (string)(int)timeframe + " AND bar_time >= " + (string)(long)from_time + " AND bar_time <= " + (string)(long)to_time +
-                                               " AND strategy_id = " + (string)strategy_id, rows))
+                                               " AND strategy_id = " + (string)strategy_id + " AND role IN ('entry', 'exit')", rows))   // 2026-11-28: role in the query: the primary key (.., strategy_id, role, bar_time) finds the bars, not a scan of the whole history
       return WRONG_VALUE;
    int total = ::ArraySize(rows);
    ::ArrayResize(times, total);
@@ -429,14 +539,25 @@
     //--- No tf_enum: a strategy has no tf of its own, each slot has its tf (Setting_StrategyIndicator.tf_enum)
     string sql_create_table_Setting_Strategy = "CREATE TABLE IF NOT EXISTS Setting_Strategy (strategy_id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL UNIQUE, "
                                                "reference TEXT NOT NULL DEFAULT '', show_on_chart INTEGER NOT NULL DEFAULT 0, "
-                                               "trading_enabled INTEGER NOT NULL DEFAULT 0, available INTEGER NOT NULL DEFAULT 0)";
+                                               "strategy_enabled INTEGER NOT NULL DEFAULT 0, strategy_available INTEGER NOT NULL DEFAULT 0, bar0 INTEGER NOT NULL DEFAULT 0)";
     if(!this.m_CDatabaseService.Create("Common", sql_create_table_Setting_Strategy))
       {
        ::Print(__FUNCTION__, " > DatabaseService can't create table Setting_Strategy");
        return false;
       }
-    //--- The table of an EA before these columns gets them (Change in V5: trading_enabled, available)
-    if(!this.AddColumn("show_on_chart") || !this.AddColumn("trading_enabled") || !this.AddColumn("available"))
+    //--- Change 2026-11-28 (Sync Everywhere: the column is named as the property of CStrategySetting): trading_enabled -> strategy_enabled (its meaning is the
+    //--- first layer of the strategy, not trading), available -> strategy_available. The values stay
+    const string old_names[] = {"trading_enabled", "available"};
+    const string new_names[] = {"strategy_enabled", "strategy_available"};
+    for(int i = 0; i < ::ArraySize(old_names); i++)
+      {
+       SDatabaseServiceCount old_column = {0};
+       if(this.m_CDatabaseService.Read("Common", "SELECT COUNT(*) FROM pragma_table_info('Setting_Strategy') WHERE name = '" + old_names[i] + "'", old_column) && old_column.count > 0 &&
+          !this.m_CDatabaseService.Update("Common", "ALTER TABLE Setting_Strategy RENAME COLUMN " + old_names[i] + " TO " + new_names[i]))
+          return false;
+      }
+    //--- The table of an EA before these columns gets them (Change in V5: strategy_enabled, strategy_available)
+    if(!this.AddColumn("show_on_chart") || !this.AddColumn("strategy_enabled") || !this.AddColumn("strategy_available") || !this.AddColumn("bar0"))
        return false;
     //--- The table of the account: the entries and exits Python found (role "entry" / "exit", the side opened or closed), same schema as SignalsCollection
     string sql_create_table_StrategyCollection = "CREATE TABLE IF NOT EXISTS StrategyCollection (name TEXT NOT NULL, tf_enum INTEGER NOT NULL, strategy_id INTEGER NOT NULL, "

@@ -1,4 +1,4 @@
-﻿//+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
 //|                                                        Mouse.mqh |
 //| Kazharski CMouse + DoEasy CMouseState in one class               |
 //+------------------------------------------------------------------+
@@ -124,8 +124,8 @@ void CMouse::SetButtonKeyFlags(const short flags)
 bool CMouse::CheckChangeLeftButtonState(const string mouse_state)
   {
    bool left_button_state=(bool)int(mouse_state);
-   if(m_left_button_state!=left_button_state)
-      ::EventChartCustom(m_chart.ChartId(),CHANGE_EVENT_MOUSE_LEFT_BUTTON,0,0.0,"");
+   //--- 2026-12-02: no EventChartCustom: nobody listens to CHANGE_EVENT_MOUSE_LEFT_BUTTON, and a chart event costs a callback of
+   //--- the terminal (the press / release of a control is judged on CHARTEVENT_MOUSE_MOVE, CGElement::OnChartEvent)
    return(left_button_state);
   }
 //+------------------------------------------------------------------+
@@ -133,13 +133,7 @@ bool CMouse::CheckChangeLeftButtonState(const string mouse_state)
 //+------------------------------------------------------------------+
 void CMouse::CheckDoubleClick(void)
   {
-   static uint prev_depressed=0;
-   static uint curr_depressed=::GetTickCount();
-   prev_depressed=curr_depressed;
-   curr_depressed=::GetTickCount();
-   uint counter=curr_depressed-prev_depressed;
-   if(counter<m_pause_between_clicks)
-      ::EventChartCustom(m_chart.ChartId(),CLICK_EVENT_DOUBLE,counter,0.0,"");
+   //--- 2026-12-02: no EventChartCustom: nobody listens to CLICK_EVENT_DOUBLE
   }
 #endif // CMOUSE_IMPLEMENTATION
 #endif // __MOUSE_MQH__

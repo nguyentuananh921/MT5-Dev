@@ -93,7 +93,8 @@
     double            PriceMax(void)                            const { return this.m_price_max;                                      }
     double            PriceMin(void)                            const { return this.m_price_min;                                      }
     bool              VisibleRange(datetime &from_time,datetime &to_time) const;
-   //--- New in V5: the chart shows the bars from_time .. to_time, as big as they fit (autoscroll off, CHART_SCALE, ChartNavigate): STRATEGY_TRADE_EVENT_CLICK
+   //--- New in V5: the chart shows the bars from_time .. to_time, as big as they fit (autoscroll off, CHART_SCALE, ChartNavigate): STRATEGY_TRADE_EVENT_CLICK,
+   //--- BAR_MARKER_EVENT_PATTERN_CLICK, BAR_MARKER_EVENT_CLICK
     bool              ShowRange(const datetime from_time,const datetime to_time);
    //--- Set the chart symbol and timeframe
     bool              SetSymbol(const string symbol,const ENUM_TIMEFRAMES timeframe=PERIOD_CURRENT);
@@ -276,8 +277,9 @@
  //+------------------------------------------------------------------+
  void CChartObj::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- New in V5: the line of a position was clicked (CStrategyTrade): its entry (EventPack) and its exit (dparam) are shown
-   if(id==CHARTEVENT_CUSTOM+STRATEGY_TRADE_EVENT_CLICK && sparam==this.Symbol())
+   //--- New in V5: the line of a position was clicked (CStrategyTrade): its entry (EventPack) and its exit (dparam) are shown;
+   //--- a pivot pattern was clicked (CBarMarkerCollection): its first pivot (EventPack) and its last pivot (dparam) are shown, the same way
+   if((id==CHARTEVENT_CUSTOM+STRATEGY_TRADE_EVENT_CLICK || id==CHARTEVENT_CUSTOM+BAR_MARKER_EVENT_PATTERN_CLICK) && sparam==this.Symbol())
      {
       datetime entry;
       long strategy_id;
@@ -285,6 +287,14 @@
       bool is_new;
       this.EventUnpack(lparam,entry,strategy_id,side,is_new);
       this.ShowRange(entry,(datetime)(long)dparam);
+      return;
+     }
+   //--- 2026-11-29: a bar marker was clicked (CBarMarker): the chart zooms to its candle, some bars on each side
+   if(id==CHARTEVENT_CUSTOM+BAR_MARKER_EVENT_CLICK)
+     {
+      const datetime bar=(datetime)lparam;
+      const int around=10*::PeriodSeconds(this.Timeframe());
+      this.ShowRange(bar-around,bar+around);
       return;
      }
    SIndicatorsRow catalog;

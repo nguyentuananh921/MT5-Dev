@@ -40,10 +40,30 @@ Note lại các command để chạy cho nhanh.
     git -C 'D:\MT5-Dev' check-ignore -v --stdin
   ```
 ## Python Library
-
-
+ - **Start Python không cần EA** (EA đã chạy ít nhất một lần để có Setting; EA gắn sau thì nối vào, EA đóng thì Python dừng): `--train-xgboost` thì train XGBoost một lần khi dữ liệu đã có trong DB.
+  ```powershell
+  + 'D:\MT5-Dev\Library\Python'
+  + python main.py --database "EA V5 SQLLite\Database\EA V5 SQLLite_Common.sqlite3" --train-xgboost
+  ```
+  + Trạng thái mỗi tay (start lúc nào, tính tới đâu): row `worker_<tay>` của `Setting_PythonBridge` (DB Common).
+  + Lỗi (cả khi EA start Python): `<MT5_TERMINAL_DATA>\MQL5\Files\EA V5 SQLLite\Debug\Python_Error.txt` (`libdb.debug_path`) của mọi tay; `Python_Timing.txt` cạnh nó là số đo tạm; lần chạy trước là `*.prev.txt`.
+ - **Manual Train XGBoost**
+  ```powershell
+  + 'D:\MT5-Dev\Library\Python'
+  + python -m AIIntegrate.xgboost_train --database "EA V5 SQLLite\Database\EA V5 SQLLite_Common.sqlite3"
+  ```
 ## Database
+ - **Thu nhỏ DB sau khi xoá table / row** (SQLite không trả dung lượng khi `DROP` / `DELETE`; index tự cập nhật, không cần reindex). Dừng EA và Python trước:
+  ```powershell
+  # mọi file .sqlite3 (DB Common và DB của các account) của terminal đang dùng (<MT5_EA_DATABASE>)
+  $db = "$env:APPDATA\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\MQL5\Files\EA V5 SQLLite\Database"
+  Get-ChildItem $db -Recurse -Filter *.sqlite3 | % { python -c "import sqlite3,sys,os; db=sqlite3.connect(sys.argv[1]); ok=db.execute('PRAGMA quick_check').fetchone()[0]; db.execute('VACUUM'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); print(os.path.basename(sys.argv[1]), ok, round(os.path.getsize(sys.argv[1])/1048576, 2), 'MB')" $_.FullName }
 
+  # rồi start Python không cần EA (Python Library ở trên; thêm --train-xgboost để train XGBoost)
+  Set-Location 'D:\MT5-Dev\Library\Python'
+  python main.py --database "EA V5 SQLLite\Database\EA V5 SQLLite_Common.sqlite3"
+  ```
+  + Xoá cả file DB thì không cần (EA tạo lại). 2026-11-30: DB account chỉ còn `TradingOrderDetail`: 4.6 GB → 0.65 MB.
 
 
 ## Skills
@@ -81,6 +101,9 @@ Note lại các command để chạy cho nhanh.
   //Create mcp server
    pip install mcp
    claude mcp add -s user mt5-tools -- python D:\MT5-Dev\scripts\mt5_mcp_server.py
+  //Project settings (hook Stop -> mt5-tools check_rule_gate): file thật ở skills\Config\.claude, các .claude của project là junction tới đó
+   New-Item -ItemType Junction -Path "D:\MT5-Dev\.claude" -Target "D:\MT5-Dev\skills\Config\.claude"
+   New-Item -ItemType Junction -Path "D:\MT5-Dev\Experts\Anhnt\Example EA\4. Combination EA V5\.claude" -Target "D:\MT5-Dev\skills\Config\.claude"
   //Skill
    npx skills@latest add emilkowalski/skills --skill emil-design-eng -a claude-code -g
    npx skills@latest add pbakaus/impeccable --skill impeccable -a claude-code -g

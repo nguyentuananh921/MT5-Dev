@@ -1,9 +1,12 @@
 //+------------------------------------------------------------------+
 //|                                                 StrategyBase.mqh |
 //|                                     Copyright 2026, Anhnt        |
-//| 1 instance = a strategy on a pair: the entries and exits Python  |
+//| 1 instance = a strategy on a symbol: the entries and exits Python|
 //| found (the rows of the table StrategyCollection), as CSignal for |
-//| a template. New in V5                                             |
+//| a template. New in V5. Change 2026-11-29 (Concepts.md, TF của    |
+//| Slot: a strategy has no tf): no tf here. Its rows on RAM are the |
+//| ones of CStrategyCollection::JudgedTimeframe (the chart Period   |
+//| for a slot on the Default, else the smallest tf of its slots)    |
 //+------------------------------------------------------------------+
 #ifndef __STRATEGYBASE_MQH__
 #define __STRATEGYBASE_MQH__
@@ -18,20 +21,29 @@
  class CStrategyBase : public CBaseObj
   {
    private:
-    //--- The key (the key columns of the table StrategyCollection: name, tf_enum, strategy_id)
+    //--- The key (name, strategy_id of the table StrategyCollection; its tf_enum is the tf Python calculated on, CStrategyCollection::JudgedTimeframe)
     long              m_strategy_id;
     string            m_symbol;
-    ENUM_TIMEFRAMES   m_timeframe;
-    CArrayLong        m_hist_time;                   // the rows, the oldest first: a bar has at most one entry and one exit
+    CArrayLong        m_hist_time;                   // the rows, the oldest first: a bar has at most one entry and one exit; on bar 0 (Bar0) the tick of each, several in a bar
     CArrayInt         m_hist_exit;                   // 1: an exit, 0: an entry
     CArrayInt         m_hist_dir;
     datetime          m_judged_to;                   // RAM only: the newest closed bar of its tf the rule looked at (the isNewBar of the source EA)
+    CArrayInt         m_row_side;                    // A strategy on bar 0, the side of the Signal of each condition row at the last tick
    public:
-    void              SetKey(const long strategy_id,const string symbol,const ENUM_TIMEFRAMES timeframe)
-                         { this.m_strategy_id=strategy_id; this.m_symbol=symbol; this.m_timeframe=timeframe; }
+   //Strategy on bar 0: the Event of the Base of a condition row (IndicatorConcept.md): its Signal turns to a side now (was another
+   //--- at the last tick). The side is kept for the next tick. Was HoldsStart: the whole side starting to hold (a state of a slot on a bigger tf started it too)
+    bool              RowEvent(const int row,const ENUM_SIGNAL_DIRECTION side)
+                         {
+                          while(this.m_row_side.Total()<=row)
+                             this.m_row_side.Add((int)SIGNAL_DIRECTION_NONE);
+                          const bool event=(side!=SIGNAL_DIRECTION_NONE && this.m_row_side.At(row)!=(int)side);
+                          this.m_row_side.Update(row,(int)side);
+                          return event;
+                         }
+    void              SetKey(const long strategy_id,const string symbol)
+                         { this.m_strategy_id=strategy_id; this.m_symbol=symbol; }
     long              StrategyId(void)              const { return this.m_strategy_id; }
     string            Symbol(void)                  const { return this.m_symbol;      }
-    ENUM_TIMEFRAMES   Timeframe(void)               const { return this.m_timeframe;   }
     datetime          JudgedTo(void)                const { return this.m_judged_to;   }
     void              SetJudgedTo(const datetime time)    { this.m_judged_to=time;     }
    //--- The rows, the oldest first
@@ -42,15 +54,17 @@
    //--- A row goes in its place by its time (false: the bar has this role already)
     bool              AddRow(const datetime time,const string role,const ENUM_SIGNAL_DIRECTION direction);
    //--- A row Python found (CPythonBridge) is added and told (Working with Event): STRATEGY_EVENT_ENTRY / STRATEGY_EVENT_EXIT,
-   //--- lparam = EventPack(bar time, strategy_id, side, is_new), dparam = the timeframe, sparam = the symbol. False: the bar had it already (no event)
-    bool              StoreRow(const datetime time,const string role,const ENUM_SIGNAL_DIRECTION direction,const bool is_new);
+   //--- lparam = EventPack(bar time, strategy_id, side, is_new), dparam = timeframe (the tf the row was calculated on), sparam = the symbol. False: the bar had it already (no event)
+    bool              StoreRow(const datetime time,const string role,const ENUM_SIGNAL_DIRECTION direction,const bool is_new,const ENUM_TIMEFRAMES timeframe);
    //--- The rows before the time go. Returns how many went
     int               DeleteRows(const datetime before);
+   //Every row goes, and what was judged (the chart Period changed: a strategy with a slot on the Default reads the rows of the new one)
+    void              Clear(void)   { this.m_hist_time.Clear(); this.m_hist_exit.Clear(); this.m_hist_dir.Clear(); this.m_judged_to=0; this.m_row_side.Clear(); }
    //--- The positions of a side open after the newest row (the entries after its last exit): what the rule needs
     int               OpenTotal(const ENUM_SIGNAL_DIRECTION side) const;
    //--- The trades on RAM: each entry with the exit that closes its side (an entry with none yet is open: not in). Returns how many
     int               Trades(datetime &entries[],datetime &exits[],bool &is_buy[]) const;
-                      CStrategyBase(void) : m_strategy_id(WRONG_VALUE),m_symbol(""),m_timeframe(PERIOD_CURRENT),m_judged_to(0) { this.m_object_type=OBJECT_DE_TYPE_STRATEGY; }
+                      CStrategyBase(void) : m_strategy_id(WRONG_VALUE),m_symbol(""),m_judged_to(0) { this.m_object_type=OBJECT_DE_TYPE_STRATEGY; }
   };
 #endif // CSTRATEGYBASE_MQH_DECLARATION
 #ifndef CSTRATEGYBASE_MQH_IMPLEMENTATION
@@ -65,7 +79,7 @@
       return false;   // the bar has this role already
    return (this.m_hist_time.Insert((long)time,pos) && this.m_hist_exit.Insert(is_exit,pos) && this.m_hist_dir.Insert((int)direction,pos));
   }
- bool CStrategyBase::StoreRow(const datetime time,const string role,const ENUM_SIGNAL_DIRECTION direction,const bool is_new)
+ bool CStrategyBase::StoreRow(const datetime time,const string role,const ENUM_SIGNAL_DIRECTION direction,const bool is_new,const ENUM_TIMEFRAMES timeframe)
   {
    if(!this.AddRow(time,role,direction))
       return false;
@@ -73,7 +87,7 @@
    ushort id=(ushort)STRATEGY_EVENT_ENTRY;
    if(role==STRATEGY_ROLE_EXIT)
       id=(ushort)STRATEGY_EVENT_EXIT;
-   this.EventSend(id,this.EventPack(time,this.m_strategy_id,direction,is_new),(double)this.m_timeframe,this.m_symbol);
+   this.EventSend(id,this.EventPack(time,this.m_strategy_id,direction,is_new),(double)timeframe,this.m_symbol);
    return true;
   }
  int CStrategyBase::OpenTotal(const ENUM_SIGNAL_DIRECTION side) const

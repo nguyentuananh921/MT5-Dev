@@ -6,8 +6,9 @@
 //--- TEMPORARY UNUSED (2026-10-31): nothing includes it. DoEasy made the tick series for the DOM; V1 / V2 never used it; ported to V4 it held the EA 70 s
 //--- (649604 ticks of XAUUSD as objects). The Bid / Ask of a deal is CopyTicksRange of COrder::BidAskFromTicks, the pause of a symbol is CNewTickObj
 //--- Change from DoEasy Objects\Ticks\TickSeries.mqh (V2 Timeseries\Ticks\TickSeries.mqh): renamed CTickSeries -> CTickSeriesDE (as CBarSeriesDE, CSignalSeriesDE)
-//--- The ticks of one symbol, RAM only (MT5 keeps them: Readme "Live on RAM, Save on DB for no more calculation"). It owns the CNewTickObj of the symbol: its
-//--- TICK_EVENT_PAUSE / RESUME go up (Working with Event). Methods come from DoEasy one by one when a class asks (no Print, no Select by property)
+//--- The ticks of one symbol, RAM only (MT5 keeps them: Readme "Live on RAM, Save on DB for no more calculation"). It owns the CNewTickObj of the symbol, which
+//--- fires its own TICK_EVENT_NEW / PAUSE / RESUME on the bus (Working on Event: no relay; Change 2026-11-27: RelayEvents removed, it read an empty list).
+//--- Methods come from DoEasy one by one when a class asks (no Print, no Select by property)
 #ifndef __TICKSERIESDE_MQH__
 #define __TICKSERIESDE_MQH__
  #include <Arrays\ArrayObj.mqh>
@@ -31,8 +32,6 @@
     CNewTickObj       m_new_tick_obj;                              // "New tick" object
    //--- Create a new tick data object (added at the end: MT5 gives the ticks by time)
     CTick            *CreateNewTickObj(const MqlTick &tick);
-   //--- The events of m_new_tick_obj go to the list of this object (the parent reads it)
-    bool              RelayEvents(CBaseObjExt *child);
    public:
    //--- Return the list of tick data
     CArrayObj        *GetList(void)                                { return &this.m_list_ticks;       }
@@ -43,7 +42,7 @@
    //--- The comparison method for searching identical tick series objects by a symbol
     virtual int       Compare(const CObject *node,const int mode=0) const;
    //--- Constructors
-                      CTickSeriesDE(void) : m_last_time(0),m_amount(0) { this.m_type=OBJECT_DE_TYPE_TICKSERIES; this.SetRequiredUsedDays(); }
+                      CTickSeriesDE(void) : m_last_time(0),m_amount(0) { this.m_object_type=OBJECT_DE_TYPE_TICKSERIES; this.SetRequiredUsedDays(); }
                       CTickSeriesDE(const string symbol,const uint required=0);
    //--- Set (1) a symbol and (2) a number of used tick series data
     void              SetSymbol(const string symbol);
@@ -53,7 +52,7 @@
     ulong             AvailableUsedData(void)                const { return this.m_amount;                   }
     ulong             RequiredUsedDays(void)                 const { return this.m_required;                 }
     bool              IsPaused(void)                         const { return this.m_new_tick_obj.IsPaused();  }
-   //--- (1) Create and (2) update the tick series list (DoEasy Refresh): true when ticks were added. Events: TICK_EVENT_PAUSE / RESUME
+   //--- (1) Create and (2) update the tick series list (DoEasy Refresh): true when ticks were added. Events: CNewTickObj fires them
     int               Create(const uint required=0);
     bool              RefreshSeries(void);
   };
@@ -65,7 +64,7 @@
  //+------------------------------------------------------------------+
  CTickSeriesDE::CTickSeriesDE(const string symbol,const uint required=0) : m_symbol(symbol),m_last_time(0),m_amount(0)
   {
-   this.m_type=OBJECT_DE_TYPE_TICKSERIES;
+   this.m_object_type=OBJECT_DE_TYPE_TICKSERIES;
    this.m_list_ticks.Clear();
    this.SetRequiredUsedDays(required);
    this.m_new_tick_obj.SetSymbol(this.m_symbol);
@@ -136,10 +135,7 @@
  //+------------------------------------------------------------------+
  bool CTickSeriesDE::RefreshSeries(void)
   {
-   this.SetEventFlag(false);
-   this.GetListEvents().Clear();
-   const bool new_tick=this.m_new_tick_obj.IsNewTick();
-   this.RelayEvents(&this.m_new_tick_obj);
+   const bool new_tick=this.m_new_tick_obj.IsNewTick();   // it fires its own events
    if(this.m_last_time==0)
       return(this.Create()>0);
    if(!new_tick)
@@ -197,20 +193,6 @@
          high=middle-1;
      }
    return(found==WRONG_VALUE ? NULL : this.m_list_ticks.At(found));
-  }
- //+------------------------------------------------------------------+
- //| The events of a child go to the list of this object               |
- //+------------------------------------------------------------------+
- bool CTickSeriesDE::RelayEvents(CBaseObjExt *child)
-  {
-   CArrayObj *events=(child!=NULL && child.IsEvent() ? child.GetListEvents() : NULL);
-   for(int i=0;events!=NULL && i<events.Total();i++)
-     {
-      CEventBaseObj *event=events.At(i);
-      if(event!=NULL && this.EventAdd((ushort)event.ID(),event.LParam(),event.DParam(),event.SParam()))
-         this.SetEventFlag(true);
-     }
-   return this.IsEvent();
   }
 #endif // CTICKSERIESDE_MQH_IMPLEMENTATION
 #endif // __TICKSERIESDE_MQH__

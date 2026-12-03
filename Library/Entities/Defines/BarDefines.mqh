@@ -47,8 +47,13 @@
   #define SHARK_DEF_BC_MAX                         1.618  // 33. Shark: MaxExt1
   #define SHARK_DEF_CD_MIN                         1.618  // 33. Shark: MinExt2 (CD of BC)
   #define SHARK_DEF_CD_MAX                         2.24   // 33. Shark: MaxExt2
-  #define HS_DEF_SHOULDER_TOLERANCE_POINTS         15.0   // 13. Head & Shoulders: ShoulderTolerancePoints
-  #define HS_DEF_TROUGH_TOLERANCE_POINTS           30.0   // 13. Head & Shoulders: TroughTolerancePoints
+  // #define HS_DEF_SHOULDER_TOLERANCE_POINTS         15.0   // 13. Head & Shoulders: ShoulderTolerancePoints
+  // #define HS_DEF_TROUGH_TOLERANCE_POINTS           30.0   // 13. Head & Shoulders: TroughTolerancePoints
+  //--- Change 2026-11-28: percent of the height of the pattern (the head to the middle of the troughs), as Double Top / Bottom: points of the author (13. 17618)
+  //--- fit Forex only (15 points of XAUUSD / BTCUSD are 0.15 USD: no H&S on them)
+  #define HS_DEF_SHOULDER_TOLERANCE                10.0   // the shoulders differ by this percent of the height at most
+  #define HS_DEF_TROUGH_TOLERANCE                  20.0   // the troughs differ by this percent of the height at most
+  #define QM_DEF_TREND_PIVOTS                      2.0    // 49. Quasimodo: InpTrendPivots (InpRequirePriorTrend true): the pivots behind the shoulder stair-step into it, 0 = off
   #define HS_DEF_MIN_BARS                          5.0    // 13. Head & Shoulders: MinBarRange (bars from a shoulder to the head)
   #define HS_DEF_MAX_BARS                          30.0   // 13. Head & Shoulders: MaxBarRange
   #define HS_DEF_BARS_MULTIPLIER                   2.0    // 13. Head & Shoulders: BarRangeMultiplier (the longer side at most this times the shorter)
@@ -93,8 +98,9 @@
   #define BAR_PARAM_BC_MAX              "bc_max"
   #define BAR_PARAM_CD_MIN              "cd_min"
   #define BAR_PARAM_CD_MAX              "cd_max"
-  #define BAR_PARAM_SHOULDER_TOLERANCE  "shoulder_tolerance_points"
-  #define BAR_PARAM_TROUGH_TOLERANCE    "trough_tolerance_points"
+  #define BAR_PARAM_SHOULDER_TOLERANCE  "shoulder_tolerance"   // 2026-11-28: percent of the height (was "shoulder_tolerance_points")
+  #define BAR_PARAM_TROUGH_TOLERANCE    "trough_tolerance"     // 2026-11-28: percent of the height (was "trough_tolerance_points")
+  #define BAR_PARAM_TREND_PIVOTS        "trend_pivots"         // 2026-11-28: Quasimodo, the prior trend (49. InpTrendPivots)
   #define BAR_PARAM_MIN_BARS            "min_bars"
   #define BAR_PARAM_MAX_BARS            "max_bars"
   #define BAR_PARAM_BARS_MULTIPLIER     "bars_multiplier"

@@ -10,6 +10,29 @@
 #define CGUIPANNEL_TABQUICKSETTING_ADDINDICATOR_MQH
 #include "GUIPannel.mqh"
  //+------------------------------------------------------------------+
+ //| Create the Add Indicator window and its tree/form on first open  |
+ //+------------------------------------------------------------------+
+ bool CGUIPannel::EnsureAddIndicatorWindow(void)
+  {
+   if(m_add_indicator_made)
+      return true;
+   m_window_addIndicator.Hide();
+   this.AddChild(&m_window_addIndicator);
+   if(!CreateWindow_AddIndicator("Add Indicator",30,30))
+     {
+      ::Print(__FUNCTION__," > Failed to create the Add Indicator window!");
+      return false;
+     }
+   if(!CreateTreeView_IndicatorTemplateSetting(M_CONTROL_BORDER_GAP,PARAM_FORM_Y))
+      return false;
+   PopulateTreeView_IndicatorTemplateSetting();
+   if(!CreateCFrame_IndicatorParameter(PARAM_FORM_X,PARAM_FORM_Y))
+      return false;
+   m_add_indicator_made=true;
+   SyncTreeView_IndicatorTemplateSetting();
+   return true;
+  }
+ //+------------------------------------------------------------------+
  //| The dialog window: born hidden, opened by the Add button of the tab |
  //+------------------------------------------------------------------+
  bool CGUIPannel::CreateWindow_AddIndicator(const string caption_text,const int x_gap,const int y_gap)
@@ -25,6 +48,8 @@
   }
  void CGUIPannel::OpenWindow_AddIndicator(void)
   {
+   if(!this.EnsureAddIndicatorWindow())
+      return;
    m_window_addIndicator.OpenWindow();
    this.Mode_AddIndicator(WRONG_VALUE,"");   // the Add button of the tab: the form adds a template
    m_frame_indicator_parameter.Hide();   // shown again when a type is picked in the tree
@@ -86,7 +111,7 @@
  //--- Blue arrow on every type (and its group) that has at least one template row
  void CGUIPannel::SyncTreeView_IndicatorTemplateSetting(void)
   {
-   if(m_IndicatorTemplateManager==NULL)
+   if(!m_add_indicator_made || m_IndicatorTemplateManager==NULL)
       return;
    CTreeItem *top=m_treeview_indicator.FindItem(WRONG_VALUE,m_IndicatorTemplateManager.Read_RAM(INDICATOR_GROUP_TREND));
    CTreeItem *root=(top!=NULL) ? top.ParentItem() : NULL;
@@ -302,7 +327,7 @@
       return;
      }
    //--- Esc closes it
-   if(id==CHARTEVENT_KEYDOWN && lparam==27 && m_window_addIndicator.IsVisible())
+   if(id==CHARTEVENT_KEYDOWN && lparam==27 && m_add_indicator_made && m_window_addIndicator.IsVisible())
      {
       m_window_addIndicator.CloseWindow();
       return;
@@ -324,6 +349,8 @@
       ::Print("MY DEBUG CGUIPannel::OnEvent_Window_AddIndicator: m_window_main.IsLocked(false) for ",sparam," took ",(::GetMicrosecondCount()-debug_t0)/1000," ms");
       return;
      }
+   if(!m_add_indicator_made)
+      return;
    //--- Window expanded again: Show() cascaded to the hidden form slots
    if(id==CHARTEVENT_CUSTOM+WINDOW_EVENT_EXPAND && lparam==m_window_addIndicator.ObjectID())
      {

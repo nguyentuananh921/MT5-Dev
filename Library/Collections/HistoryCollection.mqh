@@ -36,19 +36,22 @@ class CHistoryCollection : public CBaseObjExt
   {
    private:
     CListObj           m_list_all_orders;      // List of all historical orders and deals (V3), owned
+    CArrayObj          m_new_deals;            // Deals added since the last ConsumeEvents (non-owning pointers into m_list_all_orders)
     int                 m_index_order;          // Index of the last order added to the collection from the terminal history list
     int                 m_index_deal;           // Index of the last deal added to the collection from the terminal history list
     int                 m_delta_order;          // Difference in the number of orders compared to the previous check
     int                 m_delta_deal;           // Difference in the number of deals compared to the previous check
-    //--- Return the flag of the order object by its type and ticket in the list of historical orders and deals
+    //--- Return the flag of the order/deal object by its ticket in the list of historical orders and deals
      bool              IsPresentOrderInList(const ulong order_ticket,const ENUM_ORDER_TYPE type);
+     bool              IsPresentDealInList(const ulong deal_ticket);
     //--- Return the "lost" order type and ticket
      ulong             OrderSearch(const int start,ENUM_ORDER_TYPE &order_type);
     //--- Create the order object (deal=true: a deal) and place it to the list; a deal that just happened gets the tick of its time (Change from V3: the deals come here too)
      bool              CreateNewOrder(const ulong order_ticket,const ENUM_ORDER_TYPE order_type,const bool deal=false);
    public:
-    //--- Return the full collection list 'as is'
+    //--- Return the full collection list 'as is' and the newly added deals since the last ConsumeEvents
      CArrayObj        *GetList(void)                                                                       { return &this.m_list_all_orders;      }
+     CArrayObj        *GetNewDealsList(void)                                                               { return &this.m_new_deals;            }
     //--- Return the number of (1) new orders, (2) new deals, (3) occurred trading event flag
      int               NewOrders(void)                                                               const { return this.m_delta_order;     }
      int               NewDeals(void)                                                                const { return this.m_delta_deal;      }
@@ -57,6 +60,9 @@ class CHistoryCollection : public CBaseObjExt
     //--- Update the list of orders, fill in data on the number of new ones and set the trading event flag (V1 / V3; the first call makes the past again: no flag);
     //--- the EA (as CEngine::TradeEventsControl) gives the lists to CTradeEventsCollection, whose events go to the chart
      void              RefreshHistory(void);
+    //--- Event-driven update from OnTradeTransaction (O(1) HistoryOrderSelect/HistoryDealSelect, no full HistorySelect); returns true when a new item was added
+     bool              OnTradeTransaction(const MqlTradeTransaction &trans);
+     void              ConsumeEvents(void);
     //--- Constructor, destructor
                      CHistoryCollection(void);
                     ~CHistoryCollection(void);
@@ -75,6 +81,8 @@ CHistoryCollection::CHistoryCollection(void) : m_index_deal(0),m_delta_deal(0),m
    this.m_list_all_orders.Sort(SORT_BY_ORDER_TIME_OPEN);
    this.m_list_all_orders.Clear();
    this.m_list_all_orders.Type(COLLECTION_HISTORY_ID);
+   this.m_new_deals.FreeMode(false);
+   this.m_new_deals.Clear();
   }
 CHistoryCollection::~CHistoryCollection(void)
   {
@@ -132,20 +140,80 @@ void CHistoryCollection::RefreshHistory(void)
     if(this.m_first_start)
      {
       this.m_first_start=false;
+      this.m_new_deals.Clear();
       return;
      }
    //--- Set the new event flag in history
     this.m_is_event=(this.m_delta_order+this.m_delta_deal>0);
+  }
+//+------------------------------------------------------------------+
+//| Event-driven update from OnTradeTransaction (no full HistorySelect)|
+//+------------------------------------------------------------------+
+bool CHistoryCollection::OnTradeTransaction(const MqlTradeTransaction &trans)
+  {
+   if(this.m_first_start)
+      return false;
+   if(trans.type==TRADE_TRANSACTION_HISTORY_ADD && trans.order>0)
+     {
+      if(!::HistoryOrderSelect(trans.order))
+         return false;
+      const ENUM_ORDER_TYPE type=(ENUM_ORDER_TYPE)::HistoryOrderGetInteger(trans.order,ORDER_TYPE);
+      if(this.IsPresentOrderInList(trans.order,type))
+         return false;
+      if(!this.CreateNewOrder(trans.order,type,false))
+         return false;
+      this.m_index_order++;
+      this.m_delta_order++;
+      this.m_is_event=true;
+      return true;
+     }
+   if(trans.type==TRADE_TRANSACTION_DEAL_ADD && trans.deal>0)
+     {
+      if(!::HistoryDealSelect(trans.deal))
+         return false;
+      if(this.IsPresentDealInList(trans.deal))
+         return false;
+      if(!this.CreateNewOrder(trans.deal,WRONG_VALUE,true))
+         return false;
+      this.m_index_deal++;
+      this.m_delta_deal++;
+      this.m_is_event=true;
+      return true;
+     }
+   return false;
+  }
+//+------------------------------------------------------------------+
+//| Reset pending event counters after CTradeEventsCollection::Refresh|
+//+------------------------------------------------------------------+
+void CHistoryCollection::ConsumeEvents(void)
+  {
+   this.m_delta_order=0;
+   this.m_delta_deal=0;
+   this.m_is_event=false;
+   this.m_new_deals.Clear();
   }
 //+-----------------------------------------------------------------------------+
 //| Return the flag of the order object presence in the list by type and ticket |
 //+-----------------------------------------------------------------------------+
 bool CHistoryCollection::IsPresentOrderInList(const ulong order_ticket,const ENUM_ORDER_TYPE type)
   {
-   for(int i=0;i<this.m_list_all_orders.Total();i++)
+   for(int i=this.m_list_all_orders.Total()-1;i>=0;i--)
      {
       COrder *order=this.m_list_all_orders.At(i);
       if(order!=NULL && order.Status()!=ORDER_STATUS_DEAL && order.TypeOrder()==type && order.Ticket()==order_ticket)
+         return true;
+     }
+   return false;
+  }
+//+------------------------------------------------------------------+
+//| Return the flag of the deal object presence in the list by ticket|
+//+------------------------------------------------------------------+
+bool CHistoryCollection::IsPresentDealInList(const ulong deal_ticket)
+  {
+   for(int i=this.m_list_all_orders.Total()-1;i>=0;i--)
+     {
+      COrder *order=this.m_list_all_orders.At(i);
+      if(order!=NULL && order.Status()==ORDER_STATUS_DEAL && order.Ticket()==deal_ticket)
          return true;
      }
    return false;
@@ -192,6 +260,8 @@ bool CHistoryCollection::CreateNewOrder(const ulong order_ticket,const ENUM_ORDE
       delete order;
       return false;
      }
+   if(deal && !this.m_first_start)
+      this.m_new_deals.Add(order);
    return true;
   }
 //+------------------------------------------------------------------+

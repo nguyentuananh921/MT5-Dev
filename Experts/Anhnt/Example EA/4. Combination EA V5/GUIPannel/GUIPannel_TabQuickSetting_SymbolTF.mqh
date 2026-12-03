@@ -280,10 +280,30 @@
    m_SymbolTFManager.Update_SymbolTF_Setting(parent.LabelText(),(ENUM_TIMEFRAMES)item.Value(),SYMBOLTF_MANAGER_EVENT_SETTING_CHANGED);
   }
  //+------------------------------------------------------------------+
+ //| Populate the Symbol TF tree and table on first open of the tab   |
+ //+------------------------------------------------------------------+
+ void CGUIPannel::EnsureSymbolTFTabPopulated(void)
+  {
+   if(m_symboltf_tab_populated)
+      return;
+   m_symboltf_tab_populated=true;
+   this.PopulateTreeView_SymbolTFSetting();
+   this.SyncTreeView_SymbolTFSetting();
+   this.PopulateTable_SymbolTFSetting();
+  }
+ //+------------------------------------------------------------------+
  //| What the user (or the manager) did that this tab shows           |
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Tab_SymbolTF(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_TAB &&
+      ((lparam==m_tabs_quickSetting.ObjectID() && m_tabs_quickSetting.SelectedTab()==TAB_QUICK_SETTING_SYMBOL_TF) ||
+       (lparam==m_tabs_main.ObjectID() && m_tabs_main.SelectedTab()==TAB_TAB_MAIN_QUICK_SETTING && m_tabs_quickSetting.SelectedTab()==TAB_QUICK_SETTING_SYMBOL_TF)))
+     {
+      this.EnsureSymbolTFTabPopulated();
+      ::ChartRedraw(this.m_chart_id);
+      return;
+     }
    //--- m_table_SymbolTFSeting: col 0 = delete button (not the chart's own pair)
    if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON && lparam==m_table_SymbolTFSeting.ObjectID())
      {
@@ -311,28 +331,18 @@
       this.OnCheckTableSymbolTFSetting(m_table_SymbolTFSeting.Cell(0,row).ValueS(),(ENUM_TIMEFRAMES)m_table_SymbolTFSeting.Model().Row(row).Value(),col,dparam!=0);
       return;
      }
-   //--- CSymbolTFManager changed for real: resync our own view right away
-   if(id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_ADDED)
+   //--- CSymbolTFManager changed for real: our view follows once at the end of the drain (2026-11-30, SyncPending: a strategy ON adds several pairs at once)
+   if(id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_ADDED || id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_DELETE)
      {
-      this.PopulateTable_SymbolTFSetting();
-      this.PopulateTreeView_SymbolTFSetting();
-      this.SyncTreeView_SymbolTFSetting();
-      ::ChartRedraw(this.m_chart_id);
-      return;
-     }
-   if(id==CHARTEVENT_CUSTOM+SYMBOLTF_MANAGER_EVENT_DELETE)
-     {
-      //--- The event carries the pair that was removed: sparam = its Symbol, lparam = its TF
-      this.DeleteRow_SymbolTFSetting(sparam,(ENUM_TIMEFRAMES)(int)lparam);
-      this.PopulateTreeView_SymbolTFSetting();
-      this.SyncTreeView_SymbolTFSetting();
-      ::ChartRedraw(this.m_chart_id);
+      m_pending_symboltf=true;   // PopulateTable_SymbolTFSetting rebuilds the table from RAM: the deleted row goes too
       return;
      }
    //--- A symbol added to / removed from Market Watch (CSymbolsCollection, V3): the tree lists them
    if(id==CHARTEVENT_CUSTOM+MARKET_WATCH_EVENT_SYMBOL_ADD || id==CHARTEVENT_CUSTOM+MARKET_WATCH_EVENT_SYMBOL_DEL ||
       id==CHARTEVENT_CUSTOM+MARKET_WATCH_EVENT_SYMBOL_SORT)
      {
+      if(!m_symboltf_tab_populated)
+         return;
       this.PopulateTreeView_SymbolTFSetting();
       this.SyncTreeView_SymbolTFSetting();
       ::ChartRedraw(this.m_chart_id);

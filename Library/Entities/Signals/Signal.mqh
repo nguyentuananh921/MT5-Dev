@@ -34,11 +34,6 @@
    //--- V5 (from SetIndicator): the key, set once (CSignalsCollection::GetOrCreateSignal)
     void              SetKey(const string symbol,const ENUM_TIMEFRAMES timeframe,const ENUM_INDICATOR type,const string params_text)
                          { this.m_symbol=symbol; this.m_timeframe=timeframe; this.m_ind_type=type; this.m_params_text=params_text; }
-   //--- The template and the pair
-    //ENUM_INDICATOR    TypeIndicator(void)           const { return (this.m_indicator!=NULL ? this.m_indicator.TypeIndicator() : (ENUM_INDICATOR)WRONG_VALUE); }
-    //string            ParamsText(void)              const { return (this.m_indicator!=NULL ? this.m_indicator.ParamsText() : "");            }
-    //string            Symbol(void)                  const { return (this.m_indicator!=NULL ? this.m_indicator.Symbol() : "");                }
-    //ENUM_TIMEFRAMES   Timeframe(void)               const { return (this.m_indicator!=NULL ? this.m_indicator.Timeframe() : PERIOD_CURRENT); }
     ENUM_INDICATOR    TypeIndicator(void)           const { return this.m_ind_type;        }
     string            ParamsText(void)              const { return this.m_params_text;     }
     string            Symbol(void)                  const { return this.m_symbol;          }

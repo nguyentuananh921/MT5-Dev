@@ -38,7 +38,7 @@
    //--- Compare the ticks by a property (the list of ticks is sorted by the time in milliseconds), (the Compare mode is the property)
     virtual int       Compare(const CObject *node,const int mode=0) const;
    //--- Constructors
-                      CTick(void)                                   { this.m_type=OBJECT_DE_TYPE_TICK; }
+                      CTick(void)                                   { this.m_object_type=OBJECT_DE_TYPE_TICK; }
                       CTick(const string symbol,const MqlTick &tick);
    //--- Return tick's (1) Time, (2) time in milliseconds, (3) volume, (4) flags
     datetime          Time(void)                  const { return (datetime)this.GetProperty(TICK_PROP_TIME);           }
@@ -73,7 +73,7 @@
  //+------------------------------------------------------------------+
  CTick::CTick(const string symbol,const MqlTick &tick)
   {
-   this.m_type=OBJECT_DE_TYPE_TICK;
+   this.m_object_type=OBJECT_DE_TYPE_TICK;
    this.m_digits=(int)::SymbolInfoInteger(symbol,SYMBOL_DIGITS);
    this.SetProperty(TICK_PROP_TIME,tick.time);
    this.SetProperty(TICK_PROP_TIME_MSC,tick.time_msc);

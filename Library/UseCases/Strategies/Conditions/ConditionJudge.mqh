@@ -14,6 +14,9 @@
     static bool       Known(const double value)          { return (value!=EMPTY_VALUE && value!=0.0 && ::MathIsValidNumber(value)); }
    public:
     virtual string    Rule(void) const                    { return ""; }   // Setting_StrategyCondition.rule
+   //--- 2026-11-29: the rule gives an Event (a flip, a cross, a pattern found: once, at the bar of the tf of the slot that makes it) or a state (beyond a band,
+   //--- rising: it holds while it lasts). CStrategyEngine reads an Event of a slot on a bigger tf only at the bar of the pair that closes with it
+    virtual bool      IsEvent(void) const                 { return false; }
    //--- The side of the event of the slot on the bar at the shift (SIGNAL_DIRECTION_NONE: no event). False: a value is not on RAM yet
     virtual bool      Direction(CStrategySlots *slots,const string slot,const string symbol,const ENUM_TIMEFRAMES timeframe,const int shift,ENUM_SIGNAL_DIRECTION &side) const
                          { side=SIGNAL_DIRECTION_NONE; return false; }

@@ -532,14 +532,17 @@ ENUM_ERROR_CODE_PROCESSING_METHOD CTrading::ResultProccessingMethod(const uint r
          case 10015  :
          //--- Invalid request stop levels
          case 10016  :
-         //--- Insufficient funds for request execution
-         case 10019  :
          //--- Invalid order expiration in a request
          case 10022  :
          //--- The specified type of order execution by residue is not supported
          case 10030  :
          //--- Closed volume exceeds the current position volume
          case 10038  :  return ERROR_CODE_PROCESSING_METHOD_CORRECT;
+
+         //--- Insufficient funds for request execution: CorrectVolume keeps the same lot (it read the margin as
+         //--- enough), so the next attempt is refused again. 5 attempts measured 3-11 s of a blocked click
+         //--- (journal 2026-12-01 21:11: 5 market sell, No money, of the same 0.07). A Manual click tries once
+         case 10019  :  return ERROR_CODE_PROCESSING_METHOD_EXIT;
 
          //--- Request rejected
          case 10006  :  return (ENUM_ERROR_CODE_PROCESSING_METHOD)15000;   // ERROR_CODE_PROCESSING_METHOD_WAIT; Wait 15 seconds

@@ -210,9 +210,9 @@
  void CSections::FlagSwitch(CButtonTriggered *button,const uint flag_icon)
   {
    button.IconFile(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
-   button.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
+   button.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_GRAY_PNG);   // Change 2026-11-27: locked is gray (was the red / green of the switch)
    button.IconFilePressed(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
-   button.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
+   button.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GRAY_PNG);
    button.IconXGap(M_FLAG_SWITCH_X);
    button.AddImagesGroup(0,(M_CONTROL_HEIGHT-16)/2);   // the second group of images: the flag, 16x16 centred in the height
    button.AddImage(1,flag_icon);
@@ -226,9 +226,9 @@
    if(flag_icon==0)
      {
       toggle.IconFile(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
-      toggle.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
+      toggle.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_GRAY_PNG);   // Change 2026-11-27: locked is gray
       toggle.IconFilePressed(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
-      toggle.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
+      toggle.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GRAY_PNG);
       toggle.LabelXGap(0);
       toggle.IconXGap(M_SECTION_TEXT_TOGGLE_X);
       toggle.StateTexts("ON","OFF");

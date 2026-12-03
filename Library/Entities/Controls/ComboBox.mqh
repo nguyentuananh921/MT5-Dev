@@ -82,9 +82,9 @@ bool CComboBox::CreateComboBox(const long chart_id,const int subwin,const string
   int button_x=w-button_x_size;
   this.AddChild(::GetPointer(this.m_button));
   this.m_button.IconFile(IMAGE_RESOURCE_BMP16_DOWN_THIN_BLACK_BMP);
-  this.m_button.IconFileLocked(IMAGE_RESOURCE_BMP16_DOWN_THIN_BLACK_BMP);
+  this.m_button.IconFileLocked(IMAGE_RESOURCE_BMP16_DOWN_THIN_GRAY_BMP);   // Change 2026-11-27: locked is gray (was black)
   this.m_button.IconFilePressed(IMAGE_RESOURCE_BMP16_UP_THIN_BLACK_BMP);
-  this.m_button.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_UP_THIN_BLACK_BMP);
+  this.m_button.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_UP_THIN_GRAY_BMP);
   this.m_button.IconXGap(button_x_size-18);
   this.m_button.LabelXGap(7);
   this.m_button.SetText(this.m_listview.SelectedItemText());

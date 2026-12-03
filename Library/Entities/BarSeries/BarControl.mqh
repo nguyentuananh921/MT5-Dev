@@ -17,6 +17,7 @@
  #include "..\Defines\BarDefines.mqh"
  #include "..\..\Collections\Settings\BarInformationManager.mqh"
  #include "..\..\Controllers\JudgeControl.mqh"   // V5: the judging of the new bars, once for the bars and the signals
+ #define BAR_READ_OVERLAP_BARS  (100)   // New in V5: the bars before the newest one read that are read again at PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE
 #ifndef CBARCONTROL_MQH_DECLARATION
 #define CBARCONTROL_MQH_DECLARATION
  //+------------------------------------------------------------------+
@@ -42,6 +43,7 @@
     CArrayObj         m_list_Table_BarTimeSeriesCollection;
     datetime          m_judged_to;                     // RAM only: the newest closed bar every type of the pair is judged to (0: not judged yet)
     datetime          m_pivot_to;                      // New in V5, RAM only: the newest closed bar the FOUND / INVALID of the pivot patterns are looked at
+    datetime          m_read_to;                       // New in V5: the newest bar of the series whose rows were read from the table (0: read every bar again)
     CSyncManager     *m_SyncManager;                   // The EA holds it: the progress of each type (Setting_Sync)
     long              m_sync_object;                   // The collection the rows are of (its m_type): sync_object of Setting_Sync
    //--- The bar of the series by its time
@@ -77,6 +79,7 @@
     void              SetJudgedTo(const datetime time)                   { this.m_judged_to=time;   }
    //--- The rows of the table of the bars the series holds go to RAM (once at the creation of the series, then when Python
    //--- tells it wrote more: PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE). No event: the views draw at PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE, after it
+   //--- Change 2026-11-28: the first call reads every bar of the series, the next ones only the bars Python may have written since (m_read_to, BAR_READ_OVERLAP_BARS)
     bool              ReadDataFromDB(void);
    //--- The rows of the table from_time to to_time go to RAM next to what is there (a row there already is not read twice). The bar of a row the series
    //--- does not hold comes from the chart (CBarMarkerCollection asks it: the chart shows older bars). Returns the rows added, WRONG_VALUE when the table is not read
@@ -93,6 +96,10 @@
    //--- New in V5: the pivots of the pivot pattern of the type whose row (its bit) is on the bar of the series at d_time, the oldest first: for the View
    //--- (CPivotPatternShape) and Trading. Returns how many, 0 when the bar is not in the series or the rule does not hold there
     int               PivotPoints(const ENUM_BAR_INFOR_TYPE type,const datetime d_time,long &times[],double &prices[],bool &highs[]);
+   //--- New in V5: the Entry of a pivot pattern of the type at the closed bar (rule "pivot_pattern" of a Strategy): side of the pattern when the bar FOUND it
+   //--- (it completes the Pivot Point Reversal of the last pivot: CalculatePivotPatterns set the bit on that pivot) or CONFIRMs it (it confirms the swing of the
+   //--- last pivot, the bit is still there), SIGNAL_DIRECTION_NONE otherwise. False: the FOUND / INVALID of the bar are not looked at yet (the Strategy waits)
+    bool              PatternEntry(const ENUM_BAR_INFOR_TYPE type,const datetime closed,ENUM_SIGNAL_DIRECTION &side);
    //--- Does this class find the type (CBarPattern, CBarSwing, CBarBOS or CBarCHoCH does; the others are found by Python only, or not yet)
     bool              IsFound(const ENUM_BAR_INFOR_TYPE type) { return (this.Judge(type)!=NULL); }
    //--- The types this class finds, in the order of the enum: returns how many
@@ -113,7 +120,7 @@
  //+------------------------------------------------------------------+
  //| Constructor                                                      |
  //+------------------------------------------------------------------+
- CBarControl::CBarControl(void) : m_BarInformationManager(NULL),m_list_series(NULL),m_symbol(NULL),m_timeframe(PERIOD_CURRENT),m_judged_to(0),m_pivot_to(0),
+ CBarControl::CBarControl(void) : m_BarInformationManager(NULL),m_list_series(NULL),m_symbol(NULL),m_timeframe(PERIOD_CURRENT),m_judged_to(0),m_pivot_to(0),m_read_to(0),
                                  m_SyncManager(NULL),m_sync_object(0)
   {
    this.m_object_type=OBJECT_DE_TYPE_SERIES_BAR_CONTROL;
@@ -287,19 +294,33 @@
    CBar *newest=this.m_list_series.At(this.m_list_series.Total()-1);
    if(oldest==NULL || newest==NULL)
       return false;
-   //--- V5: the bits of every bar are read again
-   for(int i=0;i<this.m_list_series.Total();i++)
+   //--- Change 2026-11-28 (WorkingOnRamSaveToDB.md, Working on RAM Rule: no reading of the DB again in the runtime): every bar is read once (the first time, or
+   //--- after DeleteRows of a type: m_read_to 0); then each PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE reads only the bars from m_read_to back BAR_READ_OVERLAP_BARS (the
+   //--- rows Python wrote since: the bars it was behind on, a pivot pattern on its last pivot D swing_strength bars back); a row there already is not set twice.
+   //--- The bits stay (the FOUND of a pivot pattern is on RAM only). Was: every bit cleared and the 1000 bars of the 15 pairs read again at each one: 20-35 s
+   //--- every minute (MY DEBUG DispatchEvent PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE -> m_BarTimeSeriesCollection, 2026-11-28)
+   const bool full=(this.m_read_to==0 || this.m_read_to<oldest.Time());
+   datetime from_time=oldest.Time();
+   if(full)
      {
-      CBar *bar=this.m_list_series.At(i);
-      if(bar==NULL)
-         continue;
-      bar.SetProperty(BAR_PROP_INFORMATION_CANDLE,0);
-      bar.SetProperty(BAR_PROP_INFORMATION_SMART_MONEY,0);
+      for(int i=0;i<this.m_list_series.Total();i++)
+        {
+         CBar *bar=this.m_list_series.At(i);
+         if(bar==NULL)
+            continue;
+         bar.SetProperty(BAR_PROP_INFORMATION_CANDLE,0);
+         bar.SetProperty(BAR_PROP_INFORMATION_SMART_MONEY,0);
+        }
+      this.m_list_Table_BarTimeSeriesCollection.Clear();
      }
-   this.m_list_Table_BarTimeSeriesCollection.Clear();
-   int loaded=this.ReadDataFromDB(oldest.Time(),newest.Time());
+   else
+      from_time=(datetime)::MathMax((long)oldest.Time(),(long)this.m_read_to-(long)BAR_READ_OVERLAP_BARS*::PeriodSeconds(this.m_timeframe));
+   int loaded=this.ReadDataFromDB(from_time,newest.Time());
    if(loaded==WRONG_VALUE)
       return false;
+   this.m_read_to=newest.Time();
+   if(!full)
+      return true;   // told only when every bar is read (was a line of each pair at each event)
    //--- What was loaded, said so that it is not read as a number of bars: a bar can have several rows (several types), or none
    int bars_with_rows=0;
    for(int i=0;i<this.m_list_series.Total();i++)
@@ -449,6 +470,44 @@
      }
   }
  //+------------------------------------------------------------------+
+ //| New in V5: the Entry of a pivot pattern at the closed bar: FOUND  |
+ //| or CONFIRM (the bit of the type on its last pivot D)              |
+ //+------------------------------------------------------------------+
+ bool CBarControl::PatternEntry(const ENUM_BAR_INFOR_TYPE type,const datetime closed,ENUM_SIGNAL_DIRECTION &side)
+  {
+   side=SIGNAL_DIRECTION_NONE;
+   if(this.m_pivot_to<closed)
+      return false;   // CalculatePivotPatterns has not looked at the bar yet (the series waits for Python or for the bar)
+   const int last=this.IndexOf(closed);
+   if(last<1 || !CBarPattern::IsPivotPattern(type) || !this.Prepare((int)type,this.m_list_series,0))
+      return true;
+   //--- CONFIRM: the bar confirms the swing of the last pivot (swing strength bars before it, as CBarPattern::FindPivot) and its bit is still on it
+   //--- (INVALID took away the bit of one the swing did not confirm, before: CalculatePivotPatterns at the same bar)
+   for(int k=0;k<2;k++)
+     {
+      const bool high=(k==0);
+      const int d=last-this.m_pattern_instance.SwingStrength(high);
+      CBar *pivot=(d>=0 ? this.m_list_series.At(d) : NULL);
+      if(pivot==NULL || pivot.InformationSide(high ? BAR_INFOR_TYPE_SWING_HIGH : BAR_INFOR_TYPE_SWING_LOW)==SIGNAL_DIRECTION_NO_PATTERN)
+         continue;
+      const ENUM_SIGNAL_DIRECTION found=pivot.InformationSide(type);
+      if(found==SIGNAL_DIRECTION_BUY || found==SIGNAL_DIRECTION_SELL)
+        {
+         side=found;
+         return true;
+        }
+     }
+   //--- FOUND: the bar completes a Pivot Point Reversal whose middle bar (the one before) is the last pivot with the bit (as CBarPattern::FindEarly)
+   CBar *bar=this.m_list_series.At(last);
+   CBar *pivot=this.m_list_series.At(last-1);
+   if(bar==NULL || pivot==NULL || bar.InformationSide(BAR_INFOR_TYPE_PIVOT_POINT_REVERSAL)==SIGNAL_DIRECTION_NO_PATTERN)
+      return true;
+   const ENUM_SIGNAL_DIRECTION found=pivot.InformationSide(type);
+   if(found==SIGNAL_DIRECTION_BUY || found==SIGNAL_DIRECTION_SELL)
+      side=found;
+   return true;
+  }
+ //+------------------------------------------------------------------+
  //| The event of a type                                               |
  //+------------------------------------------------------------------+
  ushort CBarControl::EventOf(const ENUM_BAR_INFOR_TYPE type)
@@ -478,6 +537,7 @@
  void CBarControl::DeleteRows(const long type)
   {
    //--- V5: the type goes from every bar (of the series and before it)
+   this.m_read_to=0;   // New in V5: its rows Python writes again are read on every bar at the next PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE
    for(int i=0;this.m_list_series!=NULL && i<this.m_list_series.Total();i++)
       this.NewRow(this.m_list_series.At(i),type,SIGNAL_DIRECTION_NO_PATTERN);
    for(int i=0;i<this.m_list_Table_BarTimeSeriesCollection.Total();i++)

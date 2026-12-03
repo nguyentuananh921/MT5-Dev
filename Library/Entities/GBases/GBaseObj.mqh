@@ -28,7 +28,6 @@
  //+------------------------------------------------------------------+ 
  #include "..\Defines\GraphDefines.mqh"
  #include "..\..\Services\DELib\GraphicDELib.mqh"
- #include "..\Bases\EventBaseObj.mqh"
  #include "..\..\Services\Message\Message.mqh"
  #include "..\Bases\BaseObj.mqh"
 #ifndef CGBASEEVENT_MQH_DECLARATION
@@ -40,7 +39,6 @@ class CGBaseObj : public CBaseObj
  {
   private:
   protected:
-    CArrayObj                         m_list_events;                      // Object event list
     ENUM_OBJECT                       m_type_graph_obj;                   // Graphical object type
     string                            m_name_prefix;                      // Object name prefix
     long                              m_chart_id;                         // Object chart ID
@@ -63,18 +61,8 @@ class CGBaseObj : public CBaseObj
    //--- Create (1) the object structure and (2) the object from the structure
     virtual bool                      ObjectToStruct(void)                      { return true; }
     virtual void                      StructToObject(void)                      {;}
-   //--- Return the list of object events
-    CArrayObj                        *GetListEvents(void)                       { return &this.m_list_events;          }
-   //--- Create a new object event
-    CEventBaseObj                    *CreateNewEvent(const ushort event_id,const long lparam,const double dparam,const string sparam) { return new CEventBaseObj(event_id,lparam,dparam,sparam); }
-   //--- Create a new object event and add it to the event list
-    bool                              CreateAndAddNewEvent(const ushort event_id,const long lparam,const double dparam,const string sparam) { return this.AddEvent(new CEventBaseObj(event_id,lparam,dparam,sparam)); }
-   //--- Add an event object to the event list
-    bool                              AddEvent(CEventBaseObj *event)            { return this.m_list_events.Add(event);}
-   //--- Clear the event list
-    void                              ClearEventsList(void)                     { this.m_list_events.Clear();          }
-   //--- Return the number of events in the list
-    int                               EventsTotal(void)                         { return this.m_list_events.Total();   }
+   //--- Change 2026-11-27: the event list of DoEasy (m_list_events, CreateNewEvent, CreateAndAddNewEvent, AddEvent, ClearEventsList, EventsTotal,
+   //--- GetListEvents) removed: no caller; an event goes on the bus (CBaseObj::EventSend) or the chart (CGElement::SendEvent)
 
   public:
    //--- Constructor/destructor
@@ -156,8 +144,6 @@ class CGBaseObj : public CBaseObj
  CGBaseObj::CGBaseObj() : m_name_prefix(::MQLInfoString(MQL_PROGRAM_NAME)+"_"),m_parent(NULL)
   {
    this.m_list_children.FreeMode(true);          // Deletes only children created with new
-   this.m_list_events.Clear();                  // Clear the event list
-   this.m_list_events.Sort();                   // Sorted list flag
    this.m_object_type=OBJECT_DE_TYPE_GBASE;            // Object type
    this.m_type_graph_obj=WRONG_VALUE;           // Graphical object type
    this.m_group=0;                              // Group of graphical objects

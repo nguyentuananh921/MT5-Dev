@@ -89,8 +89,11 @@
    BAR_MARKER_EVENT_NO_EVENT = CHANGE_EVENTS_NEXT_CODE,  // No event
    BAR_MARKER_EVENT_ENTER,                               // The cursor entered a bar marker: lparam candle time, dparam badge Y
    BAR_MARKER_EVENT_LEAVE,                               // The cursor left a bar marker: lparam candle time
+   BAR_MARKER_EVENT_PATTERN_CLICK,                       // New in V5: a pivot pattern was clicked (CBarMarkerCollection): the chart shows it (CChartObj::ShowRange).
+                                                         // lparam EventPack(time of the first pivot, type, side), dparam time of the last pivot, sparam symbol
+   BAR_MARKER_EVENT_CLICK,                               // 2026-11-29: a bar marker was clicked: the chart zooms to its candle (CChartObj::ShowRange). lparam candle time
   };
- #define BAR_MARKER_EVENTS_NEXT_CODE  (BAR_MARKER_EVENT_LEAVE+1)  // The code of the next event after the last bar marker event code
+ #define BAR_MARKER_EVENTS_NEXT_CODE  (BAR_MARKER_EVENT_CLICK+1)  // The code of the next event after the last bar marker event code
  //+------------------------------------------------------------------+
  //| Events of the box of a planned trade                             |
  //+------------------------------------------------------------------+
@@ -218,7 +221,7 @@
    STRATEGY_MANAGER_EVENT_NO_EVENT = SYMBOL_EVENTS_NEXT_CODE,  // No event
    STRATEGY_MANAGER_EVENT_SLOT_CHANGED,                        // The params or the tf of a slot changed (Setting_StrategyIndicator)
    STRATEGY_MANAGER_EVENT_SHOW_CHANGED,                        // The show_on_chart flag of a strategy changed (Setting_Strategy): its markers are shown or hidden
-   STRATEGY_MANAGER_EVENT_ENABLED_CHANGED,                     // New in V5: On / Off in trading changed (Setting_Strategy.trading_enabled): the EA judges it live or not
+   STRATEGY_MANAGER_EVENT_ENABLED_CHANGED,                     // strategy_enabled of a strategy changed (Setting_Strategy.strategy_enabled, the first layer of the strategy): the EA judges it live or not
    STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED,                   // New in V5: every slot has its source, or not any more (Setting_Strategy.available): Python calculates it or not
   };
  #define STRATEGY_MANAGER_EVENTS_NEXT_CODE  (STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED+1)  // The code of the next event after the last strategy event code
@@ -289,15 +292,31 @@
  //| lparam = CBaseObj::EventPack, its time = the bar of the Entry,   |
  //| its key = the strategy_id, its side = the side; dparam = the      |
  //| tier that blocked (0 trade, 1 basket, 2 portfolio), sparam = the |
- //| symbol                                                           |
+ //| symbol;the reason (Change in V5: was printed; CGUIPannel shows   |
+ //| it in a tooltip, CBaseObj::EventUnpackText)                      |
  //+------------------------------------------------------------------+
  //--- New in V5
  enum ENUM_RISK_EVENT
   {
    RISK_EVENT_NO_EVENT = RISK_SETTING_EVENTS_NEXT_CODE,            // No event
-   RISK_EVENT_ENTRY_BLOCKED,                                       // An Entry of a strategy is not traded: its plan failed a risk check (the log tells which)
+   RISK_EVENT_ENTRY_BLOCKED,                                       // An Entry of a strategy is not traded: its plan failed a risk check (sparam tells which)
   };
  #define RISK_EVENTS_NEXT_CODE  (RISK_EVENT_ENTRY_BLOCKED+1)  // The code of the next event after the last risk event code
+ //+------------------------------------------------------------------+
+ //| Clock events of the program: the callbacks of MT5 that are not   |
+ //| an event by themselves (a timer beat, a tick, a trade). The EA   |
+ //| (the parent) fires them on the Bus Channel; the Object that owns |
+ //| the data re-reads its own data and fires its own change event    |
+ //+------------------------------------------------------------------+
+ //--- New in V5 (2026-12-02): no object is asked to refresh by the parent
+ enum ENUM_SYSTEM_EVENT
+  {
+   SYSTEM_EVENT_NO_EVENT = RISK_EVENTS_NEXT_CODE,           // No event
+   SYSTEM_EVENT_TICK,                                       // A tick of the chart symbol: lparam = its time_msc, sparam = its symbol (CNewTickObj fires TICK_EVENT_NEW next)
+   SYSTEM_EVENT_TIMER,                                      // A beat of the timer: lparam = GetTickCount64, sparam = the chart symbol
+   SYSTEM_EVENT_TRADE,                                      // A trade or a deposit: the account, the market and the history re-read their own data
+  };
+ #define SYSTEM_EVENTS_NEXT_CODE  (SYSTEM_EVENT_TRADE+1)  // The code of the next event after the last clock event code
  //+------------------------------------------------------------------+
  //| List of trading event flags on the account                       |
  //+------------------------------------------------------------------+
@@ -322,6 +341,10 @@
   };
  //+------------------------------------------------------------------+
  //| List of possible trading events on the account                   |
+ //| (CTradeEvent*::SendEvent: lparam = the ticket / position, dparam |
+ //| = the price; Change in V5: sparam = symbol;the short message of  |
+ //| CMessage (was printed: CGUIPannel shows it in a tooltip). A      |
+ //| balance operation: sparam = the currency of the account)         |
  //+------------------------------------------------------------------+
  enum ENUM_TRADE_EVENT
   {

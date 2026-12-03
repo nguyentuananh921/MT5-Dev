@@ -228,8 +228,17 @@
    string symbols[];
    ENUM_TIMEFRAMES timeframes[];
    int pairs=this.m_SymbolTFManager.Read_RAM(symbols,timeframes);
+   //--- MY DEBUG 2026-11-30 (Collections AGENTS.md, Việc chưa làm: 13.1 s at the ADDED of Stochastic 14,3,3): the time of each pair, told when the whole is slow
+   const ulong debug_start=::GetMicrosecondCount();
+   string debug_text="";
    for(int i=0;i<pairs;i++)
+     {
+      const ulong debug_pair=::GetMicrosecondCount();
       this.AddIndicatorToList(type,params_text,symbols[i],timeframes[i]);
+      debug_text+=" "+symbols[i]+" "+::EnumToString(timeframes[i])+" "+::DoubleToString((::GetMicrosecondCount()-debug_pair)/1000.0,0)+" ms;";
+     }
+   if(::GetMicrosecondCount()-debug_start>=500000)
+      ::Print("MY DEBUG ",__FUNCTION__," > ",params_text," on ",pairs," pairs took ",(::GetMicrosecondCount()-debug_start)/1000," ms:",debug_text);
   }
  void CIndicatorsCollection::DeletePair(const string symbol,const ENUM_TIMEFRAMES timeframe)
   {

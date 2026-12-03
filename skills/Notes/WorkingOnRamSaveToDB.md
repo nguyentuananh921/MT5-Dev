@@ -1,36 +1,31 @@
 # Working on RAM, save to DB Note
 
-## Database role
+ ## Database role
 
-Database là một Working Area của System, được dùng làm **Single Source of Truth (SoT)** cho dữ liệu cần lưu bền vững hoặc chia sẻ giữa các [Working Area](../AGENTS.md#working-area-và-sync-everywhere) và plan để dùng [XGBoost (Vendor Library)](../AGENTS.md#working-area-và-sync-everywhere). Quy tắc về phạm vi và đồng bộ xem [Working Area và Sync Everywhere](../AGENTS.md#working-area-và-sync-everywhere) và [Sync Everywhere](SyncEverywhere.md).
- - Mỗi table có một Working Area/component sở hữu việc ghi; các thành phần liên quan đọc theo contract.
- - Khi dữ liệu, schema hoặc ý nghĩa của dữ liệu thay đổi, đồng bộ các luồng đọc/ghi, setting và Working Area bị ảnh hưởng. Chưa đồng bộ xong thì chưa coi thay đổi là hoàn tất.
+  - [Database](../AGENTS.md#working-area-database) là một [Working Area](../AGENTS.md#project-and-working-area) của [System](../AGENTS.md#system), được dùng làm **Single Source of Truth (SoT)** cho dữ liệu dùng chung giữa các [Working Area](../AGENTS.md#project-and-working-area) và plan để dùng [XGBoost (Vendor Library)](../AGENTS.md#working-area-vendor-lib) ([InterGratedXGBoost](../Implementation/InterGratedXGBoost.md)). Đồng bộ theo [Sync Everywhere](../AGENTS.md#sync-everywhere).
+  - [EA Module](../AGENTS.md#working-area-ea) trong `OnInit` Create Database; các [Object](../AGENTS.md#mt5-library-objects) Create Table tương ứng nếu chưa có.
+  - Các [Working Area](../AGENTS.md#project-and-working-area) cùng Read; Update theo [Save to DB Rule](#save-to-db-rule) ([Python Library](../AGENTS.md#working-area-python-lib) làm việc lớn, các Working Area khác làm việc nhỏ).
 
-## Save to DB Rule
-
-Lưu vào DB những dữ liệu cần giữ hoặc chia sẻ, gồm:
-
-- Dữ liệu MT5 chỉ lấy được khi sự kiện xảy ra, không có trong history hoặc không thể khôi phục sau khi Position/terminal đóng.
-- Setting dùng chung giữa các [Working Area và Sync Everywhere](../AGENTS.md#working-area-và-sync-everywhere). 
-- **Python Library** thực hiện các công việc khối lượng lớn. 
- + Tính các kết quả của Strategy theo mô hình trong [Concepts.md](Concepts.md) dựa theo các setting.
- + Xóa các tính toán cũ khi thay đổi Setting.
-- **MT5 Library:** thực hiện việc Create các table, và ghi các số liệu nhỏ.
- + Các Setting Manager trong `D:\MT5-Dev\Library\Collections\Settings` sẽ create các table tương ứng trong Oninit nếu chưa có và update thay đổi trong Runtime và thông báo cho listener liên quan qua [Event](Event.md)
- + CAccountsCollection là collection riêng, tự tạo/quản lý table accounts, update nó khi MT5 login bằng account mới.
- + CTradingControl sẽ create các table trong OnInitEvent và cập nhật khi có thay đổi.
-  * Setting_Risk: tab Risk Management ghi DB ngay; 
-  * Tab Trading TAB_TAB_MAIN_TRADING trong CGUIPannel làm việc trên RAM, ghi khi EA OnDeinit (`CRiskSetting::SetValue` `save_now`).
-  * TradingOrderDetail: Lưu lại Life-Cycle của một Position từ lúc deal đến lúc trở thành history kèm các Action tương ứng, ghi rõ các action đó được thực hiện bởi strategy nào.
- + Mọi công việc ghi đọc đều thông qua các control ở trên rồi thông qua CDatabaseService trong `D:\MT5-Dev\Library\Services\DELib`
+ ## Save to DB Rule  
+  Lưu vào DB 3 loại dữ liệu:
+  - **Unrecoverable Data** <a id="system-concept-Unrecoverable-Data"></a>: dữ liệu MT5 chỉ lấy được khi sự kiện xảy ra, không có trong history hoặc không thể khôi phục sau khi Position/terminal đóng (vd `TradingOrderDetail`, `accounts`). EA ghi khi MT5 có sự kiện.
+  - **Configuration Setting** <a id="system-concept-Configuration-Setting"></a>: Setting do user sửa, [Setting Manager](#system-concept-Setting-Manager) / Object sở hữu table ghi.
+  - **Calculation Data** <a id="system-concept-Calculation-Data"></a>: kết quả tính từ Unrecoverable Data + Configuration Setting + history của MT5, dùng chung giữa các Working Area để tránh tính lại (vd `StrategyCollection`); mất thì tính lại được.  
+   + <a id="db-format-as-ram"></a>**Format DB như RAM:** table lưu theo cách Object giữ trên RAM, không tách thêm row. Vd CBar giữ mọi type của nến bằng bitmask (`BAR_PROP_INFORMATION_CANDLE` / `_SMART_MONEY`) thì DB cũng một row mỗi nến, không phải mỗi type một row. History lưu tới nến đầu tiên nên mỗi row thừa nhân lên cả triệu lần (2026-11-28: DB account 32 GB).
+   + **Độ sâu History:** Python chỉ tính lùi `history_years` năm (`Setting_PythonBridge`, mặc định 3, user sửa tay trong DB, 0 = tới nến đầu tiên). Đo 2026-11-28 khi chưa giới hạn: M1 từ 1971 của 15 cặp, `SignalsCollection` 524 triệu row, `BarTimeSeriesCollection` 519 triệu, `StrategyCollection` 19 triệu (khoảng 1 row mỗi nến M1 cho mỗi bảng).
+   + **Query theo primary key:** mọi `WHERE` lọc đủ các cột của primary key đứng trước cột range (`bar_time`); thiếu một cột là SQLite quét cả history của cặp (2026-11-28: `BarTimeSeriesCollection` thiếu `type_infor`, 6.5 s mỗi lần đọc, EA treo 16–34 s mỗi `PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE`).
+  - **[MT5 Library](../AGENTS.md#working-area-MT5-lib):** ghi các số liệu nhỏ.
+   + Các **Setting Manager** <a id="system-concept-Setting-Manager"></a> trong `D:\MT5-Dev\Library\Collections\Settings` Update các table tương ứng khi có thay đổi trong Runtime và thông báo cho listener liên quan qua [Event](Event.md)
+   + CAccountsCollection là collection riêng, tự tạo/quản lý table accounts, update nó khi MT5 login bằng account mới.
+   + CTradingControl Update khi có thay đổi ([Trading](../../Library/Trading/AGENTS.md)).
+    * Setting_Risk: có key ghi DB ngay, có key làm việc trên RAM rồi ghi khi EA OnDeinit ([GUIPannel](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/GUIPannel/AGENTS.md)).
+    * TradingOrderDetail: Lưu lại Life-Cycle của một Position từ lúc deal đến lúc trở thành history kèm các Action tương ứng, ghi rõ các action đó được thực hiện bởi strategy nào.
+   + Mọi công việc ghi đọc đều thông qua [Object sở hữu data](Event.md#system-concept-working-on-event) ở trên rồi CDatabaseService trong `D:\MT5-Dev\Library\Services\DELib`
 
 ## Working on RAM Rule
 
-- Khi khởi tạo, mỗi thành phần đọc từ DB những dữ liệu cần dùng, như Setting và kết quả đã lưu. Sau đó các object liên quan làm việc trên RAM, không đọc DB lặp lại trong luồng runtime.
-- Dữ liệu MT5 hiện có được thành phần liên quan tự đọc lên RAM và kết hợp với dữ liệu từ DB khi cần.
-- Chỉ ghi DB khi có thay đổi có ý nghĩa:
-  - Object sở hữu dữ liệu cập nhật state trên RAM rồi fire [Event](Event.md); listener trong EA xử lý theo contract.
-  - Component sở hữu table nghe Event liên quan và ghi DB. Các Working Area ngoài EA, như Python Library và EA Web, đọc dữ liệu đã đồng bộ qua DB.
-- Event thông báo thay đổi trong runtime, không thay thế DB làm SoT. Không polling DB để dò thay đổi; xử lý theo Event và contract của từng Working Area.
-
-Ví dụ: `CRiskSetting::SetValue` đổi RAM và fire `RISK_SETTING_EVENT_CHANGED`; `CTradingControl`, component sở hữu `Setting_Risk`, nghe Event và ghi DB qua `CTradingControl::UpdateRiskSettingToDB`. Xem mục "Sửa Setting_Risk" trong [Concepts.md](Concepts.md#việc-chưa-làm).
+ - Khi `OnInit`, mỗi Object đọc từ DB những dữ liệu cần dùng ([Configuration Setting](#system-concept-Configuration-Setting), [Calculation Data](#system-concept-Calculation-Data) đã lưu) rồi join với dữ liệu MT5 hiện có. Sau đó các Object liên quan làm việc trên RAM, không đọc DB lặp lại trong luồng runtime.
+ - Chỉ ghi DB khi có thay đổi có ý nghĩa: Object sở hữu dữ liệu cập nhật state trên RAM rồi fire [Event](Event.md); listener trong EA xử lý theo contract.
+ - Khi Live, [EA Module](../AGENTS.md#working-area-ea) và [MT5 Library](../AGENTS.md#working-area-MT5-lib) tự tính [Calculation Data](#system-concept-Calculation-Data) trên RAM theo cùng rule với [Python Library](../AGENTS.md#working-area-python-lib) nhưng không ghi DB; Python Library ghi.
+ - [Configuration Setting](#system-concept-Configuration-Setting) đổi thì báo cho [Python Library](../AGENTS.md#working-area-python-lib) qua [Communication Channel](Event.md#system-concept-communication-channel) để xoá [Calculation Data](#system-concept-Calculation-Data) cũ và tính lại theo Setting mới.
+  + Setting làm việc trên RAM, chỉ ghi DB khi `OnDeinit` (vd `Setting_Risk`): ghi lại là Setting đã đổi, để lần khởi tạo mới Python tính lại (Anhnt 2026-11-30).

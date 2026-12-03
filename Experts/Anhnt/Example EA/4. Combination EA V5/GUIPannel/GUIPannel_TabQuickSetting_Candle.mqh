@@ -140,9 +140,9 @@
             return false;
          choice.SetText(params[k]==BAR_PARAM_PRICE_BASIS ? "Body" : "");
          choice.IconFile(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
-         choice.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_RED_PNG);
+         choice.IconFileLocked(IMAGE_RESOURCE_BMP16_SWITCH_OFF_GRAY_PNG);   // Change 2026-11-27: locked is gray
          choice.IconFilePressed(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
-         choice.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GREEN_PNG);
+         choice.IconFilePressedLocked(IMAGE_RESOURCE_BMP16_SWITCH_ON_GRAY_PNG);
          choice.SetState(params[k]==BAR_PARAM_PRICE_BASIS ? values[k]==(double)SWING_PRICE_BASIS_BODY : values[k]!=0);
          choice.Hide();
          m_tabs_quickSetting.AddToElementsArray(TAB_QUICK_SETTING_CANDLE,choice);

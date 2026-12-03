@@ -3,11 +3,11 @@ import re
 import time
 from deep_translator import GoogleTranslator
 from pathlib import Path
-
+#pip install deep-translator langdetect
 # --- CẤU HÌNH GỐC ---
 # Tớ để thư mục gốc chứa tất cả các bài của Artyom Trishkin
-SOURCE_DIR = r'C:\Users\nguye\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\MQL5\Include\Vendors\Anatoli Kazharski\3. EasyAndFastGUI 19703'
-translator = GoogleTranslator(source='ru', target='en')
+SOURCE_DIR = r'E:\Temp\mt5_python_ea_suite'
+translator = GoogleTranslator(source="auto", target="en")
 
 def process_file(file_path):
     # Bỏ qua nếu file đã có hậu tố _EN (tránh dịch đè lên file đã dịch)

@@ -92,7 +92,8 @@
                              const int  new_market_pendings,
                              const int  new_market_positions,
                              const int  new_deals,
-                             const double changed_volume);
+                             const double changed_volume,
+                             CArrayObj* list_new_deals=NULL);
       //--- Return (1) the last trading event on an account, (2) base event object by index and (3) number of new events
        ENUM_TRADE_EVENT  GetLastTradeEvent(void)                const { return this.m_trade_event;                 }
        CEventBaseObj    *GetTradeEventByIndex(const int index)        { return this.GetEvent(index,false);         }
@@ -134,7 +135,8 @@
                                 const int  new_market_pendings,
                                 const int  new_market_positions,
                                 const int  new_deals,
-                                const double changed_volume)
+                                const double changed_volume,
+                                CArrayObj* list_new_deals=NULL)
    {
     //--- Exit if the lists are empty
      if(list_history==NULL || list_market==NULL)
@@ -261,20 +263,29 @@
        #ifdef __MQL5__
          if(new_deals>0)
            {
-            //--- Receive the list of deals only
-            CArrayObj list;
-            if(this.GetListDeals(list_history,list))
+            if(list_new_deals!=NULL && list_new_deals.Total()>0)
               {
-               //--- Sort the new list by deal ticket: deals of the same millisecond keep their order, the last N are the new ones
-               list.Sort(SORT_BY_ORDER_TICKET);
-               //--- Take the number of deals equal to the number of new ones from the end of the list in a loop (the last N events)
-               int total=list.Total(), n=new_deals;
-               for(int i=total-1; i>WRONG_VALUE && n>0; i--,n--)
+               for(int i=0;i<list_new_deals.Total();i++)
                  {
-                  //--- Receive a deal from the list and set a trading event
-                  COrder* order=list.At(i);
+                  COrder* order=list_new_deals.At(i);
                   if(order!=NULL)
                      this.CreateNewEvent(order,list_history,list_market,list_control);
+                 }
+              }
+            else
+              {
+               //--- Fallback when caller did not track newly added deals directly
+               CArrayObj list;
+               if(this.GetListDeals(list_history,list))
+                 {
+                  list.Sort(SORT_BY_ORDER_TICKET);
+                  int total=list.Total(), n=new_deals;
+                  for(int i=total-1; i>WRONG_VALUE && n>0; i--,n--)
+                    {
+                     COrder* order=list.At(i);
+                     if(order!=NULL)
+                        this.CreateNewEvent(order,list_history,list_market,list_control);
+                    }
                  }
               }
            }

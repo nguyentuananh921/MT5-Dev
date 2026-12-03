@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "mt5-tools",
+            "tool": "check_rule_gate",
+            "input": {
+              "transcript_path": "${transcript_path}",
+              "stop_hook_active": "${stop_hook_active}"
+            },
+            "timeout": 30,
+            "statusMessage": "Checking Rule Gate..."
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
+  }
+}

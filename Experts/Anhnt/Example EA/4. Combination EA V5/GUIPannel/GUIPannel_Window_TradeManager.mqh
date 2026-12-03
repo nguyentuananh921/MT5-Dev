@@ -181,12 +181,28 @@
          unknown++;
      }
    ::FileClose(handle);
-   //--- The columns of the table are not the ones the file was written for (one was added, removed or renamed): the order of the table is the default one,
+   //--- The columns of the table are not the ones the file was written for (one removed or renamed): the order of the table is the default one,
    //--- and the file is written again by the next choice of the user
-   if(unknown>0 || ::ArraySize(order)!=total)
+   if(unknown>0)
      {
       ::Print(__FUNCTION__,": the columns of the table are not the ones of ",file,", its default order is used");
       return;
+     }
+   //--- Change 2026-11-28: a column added since (Comment, Source) goes before the first column that comes after it in the default order (the fixed
+   //--- columns at the right, Profit and Detail, stay at the right), shown; the choice of the user stays
+   for(int c=0;c<total;c++)
+     {
+      if(seen[c])
+         continue;
+      const int n=::ArraySize(order);
+      int at=n;
+      for(int p=0;p<n && at==n;p++)
+         if(order[p]>c)
+            at=p;
+      ::ArrayResize(order,n+1);
+      for(int p=n;p>at;p--)
+         order[p]=order[p-1];
+      order[at]=c;
      }
    string places="",flags="";   // the layout of the table: "the column of each place|shown flag of each column"
    for(int i=0;i<total;i++)
@@ -313,9 +329,26 @@
    table.Update(true);
    return true;
   }
+ //--- Create the Trade Manage window and its tables on first open
+ bool CGUIPannel::EnsureTradeManageWindow(void)
+  {
+   if(m_trade_manage_made)
+      return true;
+   m_window_tradeManage.Hide();
+   this.AddChild(&m_window_tradeManage);
+   if(!CreateWindow_TradeManage("Trade Manage",60,60))
+     {
+      ::Print(__FUNCTION__," > Failed to create the Trade Manage window!");
+      return false;
+     }
+   m_trade_manage_made=true;
+   return true;
+  }
  //--- The window opens with the rows of the tables as the history of the account has them now; the Columns button is there when the tab has a table
  void CGUIPannel::OpenWindow_TradeManage(void)
   {
+   if(!this.EnsureTradeManageWindow())
+      return;
    m_window_tradeManage.OpenWindow();
    if(this.TableOfTab_TradeManage(m_tabs_tradeManage.SelectedTab())!=NULL)
       m_btn_table_columns.Show();
@@ -326,7 +359,7 @@
  //--- The tables are read again when the window is open (the EA says the history has a new line)
  void CGUIPannel::RefreshTables_TradeManage(void)
   {
-   if(!m_window_tradeManage.IsVisible())
+   if(!m_trade_manage_made || !m_window_tradeManage.IsVisible())
       return;
    this.FillTable_TradeManagerTabHistory();
    this.FillTable_TradeManagerPosition();
@@ -338,6 +371,8 @@
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Window_TradeManage(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   if(!m_trade_manage_made)
+      return;
    //--- The window changed its width: the Columns button stays at the right end of the header of the tabs
    if(id==CHARTEVENT_CUSTOM+WINDOW_EVENT_CHANGE_XSIZE && lparam==m_window_tradeManage.ObjectID())
      {

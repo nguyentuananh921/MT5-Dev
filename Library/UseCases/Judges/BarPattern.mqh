@@ -778,8 +778,8 @@
       case BAR_INFOR_TYPE_CYPHER:
       case BAR_INFOR_TYPE_SHARK:
       case BAR_INFOR_TYPE_HEAD_SHOULDERS:     return 5;
-      case BAR_INFOR_TYPE_AB_CD:
-      case BAR_INFOR_TYPE_QUASIMODO:          return 4;
+      case BAR_INFOR_TYPE_AB_CD:              return 4;
+      case BAR_INFOR_TYPE_QUASIMODO:          return 4+(int)::fmax(0,this.Param(BAR_PARAM_TREND_PIVOTS));   // 2026-11-28: the pivots of the prior trend behind the shoulder (49. InpTrendPivots)
       case BAR_INFOR_TYPE_THREE_DRIVES:
       case BAR_INFOR_TYPE_FIVE_DRIVES:        return 6;
       case BAR_INFOR_TYPE_DOUBLE_TOP_BOTTOM:  return 3;
@@ -918,7 +918,8 @@
       return SIGNAL_DIRECTION_NO_PATTERN;
    const double ab=dir*(B-A),bc=dir*(B-C),cd=dir*(D-C),ad=dir*(D-A),xc=dir*(X-C);
    const bool beyond_x=(dir*(D-X)>0),inside_x=(dir*(D-X)<0);
-   const double tol=this.Param(BAR_PARAM_TOLERANCE);
+   //--- 2026-11-28: Shark has no tolerance (its ranges ab/bc/cd_min/max): not asked for it (was: "the parameter tolerance is not in Setting_BarSetup" each time)
+   const double tol=(type==BAR_INFOR_TYPE_SHARK ? 0.0 : this.Param(BAR_PARAM_TOLERANCE));
    bool holds=false;
    switch(type)
      {
@@ -934,8 +935,10 @@
       case BAR_INFOR_TYPE_BUTTERFLY:   // B 0.786, BC 0.382-0.886 of XA, CD 1.27-1.618 of XA, beyond X
          holds=(::fabs(ab-0.786*xa)<=tol*xa && bc>=0.382*xa && bc<=0.886*xa && cd>=1.27*xa && cd<=1.618*xa && beyond_x);
          break;
-      case BAR_INFOR_TYPE_CYPHER:      // AB 0.382-0.618 of XA, BC 1.272-1.414 of AB, CD 0.786 of XC, beyond X
-         holds=(ab>=0.382*xa && ab<=0.618*xa && bc>=1.272*ab && bc<=1.414*ab && xc>0 && ::fabs(cd-0.786*xc)<=tol*xc && beyond_x);
+      case BAR_INFOR_TYPE_CYPHER:      // AB 0.382-0.618 of XA, BC 1.272-1.414 of AB, CD 0.786 of XC, inside X
+         //--- Change 2026-11-28: inside X (was beyond_x, as 15. 17865 lines 205 / 225: "D > X" for the bearish one). CD = 0.786 XC puts D between C and X, so D
+         //--- beyond X never holds: no Cypher at all, in the EA of the author too
+         holds=(ab>=0.382*xa && ab<=0.618*xa && bc>=1.272*ab && bc<=1.414*ab && xc>0 && ::fabs(cd-0.786*xc)<=tol*xc && inside_x);
          break;
       case BAR_INFOR_TYPE_SHARK:       // AB of XA, BC of AB, CD of BC in their ranges, D beyond B
          holds=(ab>=this.Param(BAR_PARAM_AB_MIN)*xa && ab<=this.Param(BAR_PARAM_AB_MAX)*xa &&
@@ -1020,8 +1023,8 @@
  //+------------------------------------------------------------------+
  //| Head & Shoulders, Inverse (13. 17618): the head beyond both       |
  //| shoulders, the shoulders and the troughs level within their       |
- //| tolerance (points), the sides MinBarRange-MaxBarRange bars and    |
- //| uniform (BarRangeMultiplier)                                      |
+ //| tolerance (% of the height), the sides MinBarRange-MaxBarRange    |
+ //| bars and uniform (BarRangeMultiplier)                             |
  //+------------------------------------------------------------------+
  ENUM_SIGNAL_DIRECTION CBarPattern::RuleHeadShoulders(const int &index[],const double &price[],const bool &high[]) const
   {
@@ -1029,7 +1032,11 @@
    const double LS=price[0],T1=price[1],H=price[2],T2=price[3],RS=price[4];
    if(!(dir*(H-LS)>0 && dir*(H-RS)>0))
       return SIGNAL_DIRECTION_NO_PATTERN;
-   if(!(::fabs(LS-RS)<this.Param(BAR_PARAM_SHOULDER_TOLERANCE)*this.m_point && ::fabs(T1-T2)<this.Param(BAR_PARAM_TROUGH_TOLERANCE)*this.m_point))
+   //--- Change 2026-11-28: percent of the height (the head over the middle of the troughs), as Double Top / Bottom. Was points (13. 17618): Forex only
+   // if(!(::fabs(LS-RS)<this.Param(BAR_PARAM_SHOULDER_TOLERANCE)*this.m_point && ::fabs(T1-T2)<this.Param(BAR_PARAM_TROUGH_TOLERANCE)*this.m_point))
+   //    return SIGNAL_DIRECTION_NO_PATTERN;
+   const double height=dir*(H-(T1+T2)/2.0);
+   if(height<=0 || ::fabs(LS-RS)>this.Param(BAR_PARAM_SHOULDER_TOLERANCE)/100.0*height || ::fabs(T1-T2)>this.Param(BAR_PARAM_TROUGH_TOLERANCE)/100.0*height)
       return SIGNAL_DIRECTION_NO_PATTERN;
    const int ls_to_head=index[2]-index[0],head_to_rs=index[4]-index[2];
    const int min_bars=(int)this.Param(BAR_PARAM_MIN_BARS),max_bars=(int)this.Param(BAR_PARAM_MAX_BARS);
@@ -1067,15 +1074,22 @@
  //+------------------------------------------------------------------+
  //| Quasimodo (49. 23141): shoulder, leg, head beyond the shoulder,   |
  //| the last pivot beyond the leg (a break of structure). A high      |
- //| shoulder is the bearish QM (Sell)                                 |
+ //| shoulder is the bearish QM (Sell). New 2026-11-28: the prior trend|
+ //| (49. IsPriorTrendConfirmed, InpRequirePriorTrend true): the       |
+ //| trend_pivots pivots behind the shoulder stair-step into it (up    |
+ //| for the bearish QM), each with the one two before it              |
  //+------------------------------------------------------------------+
  ENUM_SIGNAL_DIRECTION CBarPattern::RuleQuasimodo(const double &price[],const bool &high[]) const
   {
-   const double dir=(high[0] ? 1.0 : -1.0);
-   const double S=price[0],L=price[1],H=price[2],B=price[3];
+   const int s=::ArraySize(price)-4;   // the shoulder: the pivots before it are the prior trend
+   const double dir=(high[s] ? 1.0 : -1.0);
+   const double S=price[s],L=price[s+1],H=price[s+2],B=price[s+3];
    if(!(dir*(H-S)>0 && dir*(S-L)>0 && dir*(L-B)>0))
       return SIGNAL_DIRECTION_NO_PATTERN;
-   return (high[0] ? SIGNAL_DIRECTION_SELL : SIGNAL_DIRECTION_BUY);
+   for(int i=0;i+2<=s;i++)
+      if(!(dir*(price[i+2]-price[i])>0))
+         return SIGNAL_DIRECTION_NO_PATTERN;
+   return (high[s] ? SIGNAL_DIRECTION_SELL : SIGNAL_DIRECTION_BUY);
   }
  //+------------------------------------------------------------------+
  //| CONFIRM: the bar at the index confirms the swing of the last pivot|

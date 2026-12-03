@@ -54,7 +54,11 @@
      bool                         m_hover;                   // the cursor is on the badge (Shift down)
      bool                         m_highlight;               // the panel asked for the box (Shift + hover on the candle), the cursor is not on the badge
      bool                         m_covered;
-     int                          m_icon;                    // Arrange() found it: the index in g_bar_marker_icon of the sources shown (0 signals, 1 series, 2 both, 3 a strategy enters, 4 it exits)
+     bool                         m_left;                    // 2026-11-29: the left button was down at the last mouse event
+     bool                         m_pressed;                 // it went down on the badge (m_press_x, m_press_y): up at the same place is a click
+     int                          m_press_x;
+     int                          m_press_y;
+     int                          m_icon;                   // Arrange() found it: the index in g_bar_marker_icon of the sources shown (0 signals, 1 series, 2 both, 3 a strategy enters, 4 it exits)
     //Private method                // a panel window is under the cursor
      bool                      Geometry(int &x_center,int &y_high,int &y_low);
      bool                      BaseGeometry(int &badge_x,int &edge_y,const string sym,const ENUM_TIMEFRAMES tf,const int ref_shift,const int ref_x,const int ref_y,const int scale,const int width,const int height,const double price_max,const double price_min);
@@ -108,7 +112,8 @@
  bool   g_bar_marker_icon_loaded=false;
  //CBarMarker::CBarMarker(void) : m_time(0),m_high(0),m_low(0),m_is_buy(true),m_from_signals(false),m_from_series(false),m_offset(0),
  CBarMarker::CBarMarker(void) : m_time(0),m_high(0),m_low(0),m_is_buy(true),m_offset(0),m_icon(1),
-                                      m_layout_hidden(false),m_on_chart(false),m_badge_x(0),m_badge_y(0),m_hover(false),m_highlight(false),m_covered(false)
+                                      m_layout_hidden(false),m_on_chart(false),m_badge_x(0),m_badge_y(0),m_hover(false),m_highlight(false),m_covered(false),
+                                      m_left(false),m_pressed(false),m_press_x(0),m_press_y(0)
   {
   }
  //--- Born hidden; the candle box is native and shared (ShowBox)
@@ -630,6 +635,26 @@
   {
    if(id!=CHARTEVENT_MOUSE_MOVE || !this.m_visible)
       return;
+   //--- 2026-11-29: down and up on the badge at the same place (not a drag of the chart): BAR_MARKER_EVENT_CLICK, the chart zooms to the candle.
+   //--- The badge is asked only when the left button goes down or up
+   const int x=(int)lparam,y=(int)dparam;
+   const bool left=((((int)::StringToInteger(sparam))&MOUSE_BUTT_KEY_STATE_LEFT)!=0);
+   if(left!=this.m_left)
+     {
+      this.m_left=left;
+      if(left)
+        {
+         this.m_pressed=(!this.m_covered && this.HitTest(x,y));
+         this.m_press_x=x;
+         this.m_press_y=y;
+        }
+      else if(this.m_pressed)
+        {
+         this.m_pressed=false;
+         if(::MathAbs(x-this.m_press_x)<=3 && ::MathAbs(y-this.m_press_y)<=3 && this.HitTest(x,y))
+            ::EventChartCustom(this.ChartID(),BAR_MARKER_EVENT_CLICK,(long)this.m_time,0,"");
+        }
+     }
    //--- Only with Shift down, so passing the mouse over the badges does not pop windows up all day
    bool shift=((((int)::StringToInteger(sparam))&MOUSE_BUTT_KEY_STATE_SHIFT)!=0);
    bool inside=(shift && !this.m_covered && this.HitTest((int)lparam,(int)dparam));

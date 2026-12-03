@@ -36,6 +36,7 @@
    for(int g=0;g<INDICATOR_SECTIONS_TOTAL;g++)
       if(m_sections_indicator.AddSection(m_IndicatorTemplateManager.Read_RAM((ENUM_INDICATOR_GROUP)INDICATOR_SECTION_GROUPS[g]),icons,states,false)==WRONG_VALUE)   // closed at the start
          return false;
+   this.SyncSections_IndicatorTemplateSetting();
    return true;
   }
  //--- The row of a template: [delete][name][show][buy_signal][sell_signal][sound_alert][message_alert]. The value of every control is the id of its template
@@ -84,11 +85,11 @@
      }
    return true;
   }
- //--- The rows of every template (at the start). The sections keep their toggles
- void CGUIPannel::PopulateSections_IndicatorTemplateSetting(void)
+ //--- The rows of one section (built on demand when opened, or rebuilt when a source-dependent row changes)
+ bool CGUIPannel::CreateBody_IndicatorTemplateSetting(const int section)
   {
-   if(m_IndicatorTemplateManager==NULL)
-      return;
+   if(m_IndicatorTemplateManager==NULL || section<0 || section>=INDICATOR_SECTIONS_TOTAL)
+      return false;
    ENUM_INDICATOR types[];
    string params[],display[];
    bool buy[],sell[],sound[],message[],show[];
@@ -108,21 +109,30 @@
       for(int s=0;s<total && source_of[i]!="";s++)
          source_listed[i]=(source_listed[i] || m_IndicatorTemplateManager.SourceText(types[s],params[s])==source_of[i]);
      }
-   for(int g=0;g<INDICATOR_SECTIONS_TOTAL;g++)
+   m_sections_indicator.ClearBody(section);
+   int row=0;
+   const ENUM_INDICATOR_GROUP group=INDICATOR_SECTION_GROUPS[section];
+   for(int i=0;i<total;i++)
      {
-      m_sections_indicator.ClearBody(g);
-      int row=0;
-      for(int i=0;i<total;i++)
-        {
-         if(source_listed[i] || m_IndicatorTemplateManager.Group(types[i],params[i])!=INDICATOR_SECTION_GROUPS[g])
-            continue;   // a template on a template comes under it
-         this.AddRow_IndicatorTemplateSetting(g,row++,this.RowHandle_IndicatorTemplateSetting(types[i],params[i]),display[i],show[i],buy[i],sell[i],sound[i],message[i]);
-         string text=m_IndicatorTemplateManager.SourceText(types[i],params[i]);
-         for(int r=0;r<total;r++)
-            if(source_listed[r] && source_of[r]==text)
-               this.AddRow_IndicatorTemplateSetting(g,row++,this.RowHandle_IndicatorTemplateSetting(types[r],params[r]),display[r],show[r],buy[r],sell[r],sound[r],message[r]);
-        }
+      if(source_listed[i] || m_IndicatorTemplateManager.Group(types[i],params[i])!=group)
+         continue;   // a template on a template comes under it
+      this.AddRow_IndicatorTemplateSetting(section,row++,this.RowHandle_IndicatorTemplateSetting(types[i],params[i]),display[i],show[i],buy[i],sell[i],sound[i],message[i]);
+      string text=m_IndicatorTemplateManager.SourceText(types[i],params[i]);
+      for(int r=0;r<total;r++)
+         if(source_listed[r] && source_of[r]==text)
+            this.AddRow_IndicatorTemplateSetting(section,row++,this.RowHandle_IndicatorTemplateSetting(types[r],params[r]),display[r],show[r],buy[r],sell[r],sound[r],message[r]);
      }
+   this.SyncSections_IndicatorTemplateSetting();
+   return true;
+  }
+ //--- Rebuild only sections whose body is already created
+ void CGUIPannel::PopulateSections_IndicatorTemplateSetting(void)
+  {
+   if(m_IndicatorTemplateManager==NULL)
+      return;
+   for(int g=0;g<INDICATOR_SECTIONS_TOTAL;g++)
+      if(m_sections_indicator.RowsTotal(g)>0)
+         this.CreateBody_IndicatorTemplateSetting(g);
    this.SyncSections_IndicatorTemplateSetting();
    m_sections_indicator.Arrange();
   }
@@ -191,6 +201,13 @@
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Tab_Indicator(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A section opened for the first time: its body is made before the sections are arranged
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON)
+     {
+      int section=m_sections_indicator.SectionOfHeader(lparam);
+      if(section!=WRONG_VALUE && m_sections_indicator.RowsTotal(section)==0)
+         this.CreateBody_IndicatorTemplateSetting(section);
+     }
    //--- The tab was opened, the scroll moved, a window changed its size, a header was clicked: the sections are arranged again
    m_sections_indicator.OnChartEvent(id,lparam,dparam,sparam);
    //--- The window changed its width: the Add button stays at the right of the tab
@@ -215,21 +232,24 @@
          reader_or_source=(m_IndicatorTemplateManager.SourceOf(types[i],params[i],source_type,source_params,applied) &&
                            m_IndicatorTemplateManager.SourceText(source_type,source_params)==m_IndicatorTemplateManager.SourceText(row.TypeEnum(),row.Params()));
       if(reader_or_source)
-         this.PopulateSections_IndicatorTemplateSetting();   // New in V5: a template on a source goes under its source, not at the end: the sections are made again
+         this.PopulateSections_IndicatorTemplateSetting();   // New in V5: a template on a source goes under its source, not at the end: built sections are made again
       else
         {
          for(int g=0;g<INDICATOR_SECTIONS_TOTAL && row!=NULL;g++)
             if(m_IndicatorTemplateManager.Group(row.TypeEnum(),row.Params())==INDICATOR_SECTION_GROUPS[g])
               {
-               m_sections_indicator.RemoveRows(row.ID());   // made already: the tab was built after the template came (OnInit, from the chart)
-               this.AddRow_IndicatorTemplateSetting(g,m_sections_indicator.RowsTotal(g),row.ID(),row.Display(),row.ShowOnChart(),row.BuySignal(),row.SellSignal(),row.SoundAlert(),row.MessageAlert());
+               if(m_sections_indicator.RowsTotal(g)>0)
+                 {
+                  m_sections_indicator.RemoveRows(row.ID());   // made already: the tab was built after the template came (OnInit, from the chart)
+                  this.AddRow_IndicatorTemplateSetting(g,m_sections_indicator.RowsTotal(g),row.ID(),row.Display(),row.ShowOnChart(),row.BuySignal(),row.SellSignal(),row.SoundAlert(),row.MessageAlert());
+                  m_sections_indicator.Arrange();
+                 }
                break;
               }
          this.SyncSections_IndicatorTemplateSetting();
-         m_sections_indicator.Arrange();
         }
       this.SyncTreeView_IndicatorTemplateSetting();   // the blue arrow of a type that has a template
-      if(m_window_addIndicator.IsVisible())
+      if(m_add_indicator_made && m_window_addIndicator.IsVisible())
          m_window_addIndicator.BringToTop();   // the new row was shown after it: the Add form stays above the tab
       ::ChartRedraw(this.m_chart_id);
       return;

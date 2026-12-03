@@ -28,7 +28,6 @@ EA_FLAG_STALE_SECONDS = 10.0         # an older EA flag file is ignored
 WRITE_AGE_SECONDS = 60.0             # gathered rows are written after this long
 WRITE_SLOW_SECONDS = 1.0             # a slower turn is printed
 SPENT = {"rows": 0.0, "marks": 0.0}   # seconds spent writing (report)
-HISTORY_FLAG_NAME = "history_done_{}.flag"         # a History worker of the symbol is asleep
 QUEUE_SECONDS = [0.0]                # seconds waited for the turn (report)
 CACHE_KIB = 32768                    # cache of a worker for the account file
 PARENT_GONE_SECONDS = 60.0           # a worker stops when the parent mark is older
@@ -94,6 +93,20 @@ def setting_int(name):
     return int(setting(name))
 
 
+def history_on():
+    """New 2026-11-28: history_on of Setting_PythonBridge (the user edits it in the DB): 0 stops the History workers. Read again each time; missing: on."""
+    load_settings()
+    return str(_settings.get("history_on", "1")).strip() != "0"
+
+
+def history_oldest():
+    """New 2026-11-28: the oldest bar time the History workers go back to: history_years of Setting_PythonBridge (the user edits it in the DB) back from now,
+    0 = to the first bar. Read again each time: an edit counts at the next step."""
+    load_settings()
+    years = float(_settings.get("history_years", 0) or 0)
+    return int(time.time() - years * 365.25 * 86400) if years > 0 else 0
+
+
 # def setting_float(name):
 #     """V5: a level the EA decided (the levels of the signal rules, IndicatorDefines.mqh)."""
 #     return float(setting(name))
@@ -129,8 +142,9 @@ def strategies():
     link = sqlite3.connect(database_path().as_uri() + "?mode=ro", uri=True, timeout=BUSY_MS / 1000.0)
     link.row_factory = sqlite3.Row
     try:
-        # A strategy has no tf of its own (each slot has its tf). V5: trading_enabled = On in trading, available = every slot has its source (CStrategyManager writes both): Python calculates what is available
-        out = [dict(row) for row in link.execute("SELECT strategy_id, name, reference, trading_enabled, available FROM Setting_Strategy ORDER BY strategy_id")]
+        # A strategy has no tf of its own (each slot has its tf). Change 2026-11-28: strategy_enabled (was trading_enabled) = the first layer of the strategy (the user),
+        # strategy_available (was available) = every slot has its source (CStrategyManager writes both): Python calculates what is enabled and available (CStrategySetting::IsLive)
+        out = [dict(row) for row in link.execute("SELECT strategy_id, name, reference, strategy_enabled, strategy_available, bar0 FROM Setting_Strategy ORDER BY strategy_id")]
         for strategy in out:
             strategy["slots"] = [dict(row) for row in link.execute(   # tf_enum None: no Period set, the pair it is calculated on; params: the strategy's, else the standard of indicators
                 "SELECT s.slot, s.collection, s.source_id, s.tf_enum, i.type_name, COALESCE(s.params, i.params) AS params, i.level_high, i.level_low FROM Setting_StrategyIndicator s "
@@ -174,7 +188,7 @@ def ea_waits():
     global _ea_flag
     try:
         if _ea_flag is None:
-            _ea_flag = database_path().parent / setting("write_flag")
+            _ea_flag = files_path(setting("write_flag"))   # the File channel: the path under MQL5\Files the EA put in the row
         return time.time() - os.path.getmtime(_ea_flag) < EA_FLAG_STALE_SECONDS
     except (OSError, AttributeError, KeyError):
         return False   # no file, or the terminal is not asked yet: the EA is not waiting
@@ -268,65 +282,84 @@ def pair_turn(symbol, tf_enum):
             kernel32.ReleaseMutex(handle)
 
 
-MILESTONE_PREFIX = "file_current_", "file_history_"   # the setting lines of the milestone files Python makes
+#--- 2026-11-30 (UpdatePython.md, Bỏ kênh File): the milestones and the "asleep" of the workers are rows of Setting_PythonBridge (milestone_<name>, done_<id>), not files
+#--- next to the database; a milestone is told to the EA by a line milestone|<name> (hub), the EA reads the rows once when it connects. The jobs come from the EA on the socket
+#--- (jobs|..., main.JobsListen of the parent)
+MILESTONES = ("current_start", "current_chart", "current_symboltf", "current_done", "history_done")
+_state = None   # the connection of this process to the common database for these rows
+
+
+def _state_db():
+    global _state
+    if _state is None:
+        _state = sqlite3.connect(str(database_path()), timeout=BUSY_MS / 1000.0, isolation_level=None)
+        _state.execute(f"PRAGMA busy_timeout={BUSY_MS}")
+    return _state
+
+
+def _state_set(name, value, comment):
+    try:
+        _state_db().execute("INSERT INTO " + TABLE_PYTHON_BRIDGE + " (name, value, comment) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+                            (name, value, comment))
+    except sqlite3.Error:
+        pass   # locked for longer than BUSY_MS: the next state goes
 
 
 def milestone_set(name):
-    """A milestone file (setting line `name`) next to the database: the EA prints it and takes it away."""
-    try:
-        (database_path().parent / setting(name)).write_text("1")
-    except OSError:
-        pass
-
-
-def jobs_changed():
-    """The EA made the jobs file (a template or a pair came or went): it is taken away, True."""
-    try:
-        (database_path().parent / setting("file_jobs")).unlink()
-        return True
-    except OSError:
-        return False   # no file: nothing changed
+    """A milestone (MILESTONES): its row milestone_<name> holds the time (UTC ms), and the EA is told: milestone|<name>."""
+    _state_set("milestone_" + name, int(time.time() * 1000), "Python writes it: the time of this milestone of Current / History (0: not yet in this run); the EA is told milestone|<name>")
+    import hub   # here: hub imports this module
+    hub.send([f"milestone|{name}"])
 
 
 def milestone_clear(name):
-    """A milestone file (setting line `name`) of a run before goes."""
-    try:
-        (database_path().parent / setting(name)).unlink()
-    except OSError:
-        pass
+    """A milestone of a run before is not true any more."""
+    _state_set("milestone_" + name, 0, "Python writes it: the time of this milestone of Current / History (0: not yet in this run); the EA is told milestone|<name>")
 
 
 def history_done_set(symbol, done):
-    """The worker of a symbol tells that its history is all there (it sleeps) or that it works again."""
-    path = database_path().parent / HISTORY_FLAG_NAME.format(symbol)
-    try:
-        if done:
-            path.write_text("1")
-        elif path.exists():
-            path.unlink()
-    except OSError:
-        pass
+    """The worker of a symbol (CURRENT_ID: the Current worker) tells that its work is all there (it sleeps) or that it works again."""
+    _state_set("done_" + str(symbol), 1 if done else 0, "Python writes it: 1 the worker of this symbol (0: the Current worker) is asleep, its work is all there")
 
 
 def history_done_ids():
-    """The symbols whose worker of the history is asleep."""
-    ids = set()
-    for path in database_path().parent.glob(HISTORY_FLAG_NAME.format("*")):
-        found = re.match(r"history_done_(.+)\.flag", path.name)
-        if found:
-            ids.add(found.group(1))
-    return ids
+    """The symbols whose worker of the history is asleep (and "0": Current)."""
+    try:
+        return {row[0] for row in _state_db().execute("SELECT substr(name, 6) FROM " + TABLE_PYTHON_BRIDGE + " WHERE name LIKE 'done\\_%' ESCAPE '\\' AND value = 1")}
+    except sqlite3.Error:
+        return set()
 
 
 def history_done_clear():
     """The parent starts: what an earlier run left is not true any more."""
-    folder = database_path().parent
-    milestones = [folder / value for name, value in _settings.items() if name.startswith(MILESTONE_PREFIX)]
-    for path in list(folder.glob(HISTORY_FLAG_NAME.format("*"))) + milestones:
+    try:
+        _state_db().execute("UPDATE " + TABLE_PYTHON_BRIDGE + " SET value = 0 WHERE name LIKE 'done\\_%' ESCAPE '\\' OR name LIKE 'milestone\\_%' ESCAPE '\\'")
+    except sqlite3.Error:
+        pass
+
+
+_bar_bits = {}   # type_infor -> (column, bit) of BarTimeSeriesCollection, as CBar keeps it (Setting_BarInformation.bit_column / bit, the EA writes them)
+
+
+def bar_bits():
+    """2026-11-28 (WorkingOnRamSaveToDB.md, Format DB như RAM): BarTimeSeriesCollection is one row a bar, the two bitmasks of CBar (candle, smart_money). The
+    column and the bit of each type, from Setting_BarInformation (CBar::InformationGroup of the EA: not calculated here). Read again while a type is missing."""
+    if not _bar_bits:
+        link = sqlite3.connect(database_path().as_uri() + "?mode=ro", uri=True, timeout=BUSY_MS / 1000.0)
         try:
-            path.unlink()
-        except OSError:
-            pass
+            for type_infor, column, bit in link.execute("SELECT type_infor, bit_column, bit FROM Setting_BarInformation WHERE bit >= 0 AND bit_column IN ('candle', 'smart_money')"):
+                _bar_bits[int(type_infor)] = (column, int(bit))
+        except sqlite3.OperationalError:
+            pass   # the EA of before 2026-11-28 has not added the columns: no bit, bar_mask says KeyError
+        finally:
+            link.close()
+    return _bar_bits
+
+
+def bar_mask(type_infor):
+    """(column, the bit of the type, the bit of its Sell) of a type in BarTimeSeriesCollection; KeyError: the EA has not written its bit."""
+    column, bit = bar_bits()[int(type_infor)]
+    return column, 1 << bit, 1 << (bit + setting_int("bar_side_shift"))
 
 
 class Source:
@@ -336,6 +369,7 @@ class Source:
         self.result_table, self.sync_object, self.key_names, self.key_values = result_table, sync_object, tuple(key_names), tuple(key_values)
         self.key_id = key_values[0]
         self.params = key_values[1] if len(key_values) > 1 else ""
+        self.bits = bar_mask(self.key_id) if result_table == TABLE_RESULT else None   # 2026-11-28: a type of information is bits of a row of its bar
 
 
 class LibDatabase:
@@ -481,18 +515,35 @@ class LibDatabase:
                                (int(time.time() * 1000), os.getpid()))
         return done.rowcount == 1
 
+    def done_python_bridge(self, name, text):
+        """A tick worker tells how far it calculated: the value of its row (current_tick_done / history_tick_done, the EA makes the rows)."""
+        self.db.execute("UPDATE " + TABLE_PYTHON_BRIDGE + " SET value = ? WHERE name = ?", (text, name))
+
+    def status_python_bridge(self, name, text):
+        """2026-11-30 (UpdatePython.md: no log text): a worker tells its state in its row worker_<name> (when it started, how far it is), made at its first word."""
+        self.db.execute("INSERT INTO " + TABLE_PYTHON_BRIDGE + " (name, value, comment) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+                        ("worker_" + name, text, "Python writes it: the state of this worker (when it started, how far it is), view only"))
+
     def release_python_bridge(self):
         """This Python leaves: the place is cleared when it is still its own."""
         self.take_place_python_bridge(os.getpid(), 0, 0)
 
     def pairs(self, symbol=None):
-        """What is calculated: every symbol of this account (symbols) on every TF of the table timeframes, by tf_enum (one symbol when `symbol` is given, the pairs of a
-        worker): (symbol, tf_enum, TF name). Setting_SymbolTF only says what the EA shows."""
+        """What is calculated: the pairs of Setting_SymbolTF of this account (Python AGENTS.md, Avoid Bug: the scope), by tf_enum (one symbol when `symbol` is given,
+        the pairs of a worker): (symbol, tf_enum, TF name). 2026-11-30: was every symbol of this account on every TF of the table timeframes (378 pairs for 15 of
+        Setting_SymbolTF: a bug of no Sync Everywhere); the tf of the slots of a strategy ON are pairs of Setting_SymbolTF (CStrategyManager::Create_SymbolTF)."""
         if not self.open_account():
             return []
-        return self.db.execute("SELECT a.name, t.tf_enum, t.name FROM symbols a CROSS JOIN timeframes t "
-                               "WHERE a.account_key = ? AND (? IS NULL OR a.name = ?) ORDER BY t.tf_enum, a.rowid",
+        return self.db.execute("SELECT s.name, s.tf_enum, t.name FROM Setting_SymbolTF s JOIN timeframes t ON t.tf_enum = s.tf_enum "
+                               "WHERE s.account_key = ? AND (? IS NULL OR s.name = ?) ORDER BY s.tf_enum, s.name",
                                (self.login_key, symbol, symbol)).fetchall()
+
+    def library_symbols(self):
+        """2026-11-30: the symbols of Setting_SymbolTF of this account (once each): a History worker for each. symbols() stays the list of the account (the web)."""
+        key = self.current_account()
+        if key is None:
+            return []
+        return [row[0] for row in self.db.execute("SELECT DISTINCT name FROM Setting_SymbolTF WHERE account_key = ? ORDER BY name", (key,))]
 
     def symbols(self):
         """The symbols of this account, a worker for each."""
@@ -509,7 +560,7 @@ class LibDatabase:
         return {(row[0], row[1]) for row in self.db.execute("SELECT name, tf_enum FROM Setting_SymbolTF WHERE account_key = ?", (key,))}
 
     def pairs_in_order(self, chart, library):
-        """pairs(), the pair of the chart first (chart_pair()), then the pairs of Setting_SymbolTF (library_pairs()), then every other pair: the order of Current and Kronos."""
+        """pairs() (the pairs of Setting_SymbolTF), the pair of the chart first (chart_pair()): the order of Current and Kronos."""
         pairs = self.pairs()
         pairs.sort(key=lambda pair: 0 if chart == (pair[0], pair[1]) else 1 if (pair[0], pair[1]) in library else 2)
         return pairs
@@ -592,14 +643,22 @@ class LibDatabase:
 
     def delete_result(self, source, symbol, tf_enum):
         """The rows of a source on a pair go: it has no mark (its parameter changed, or it is new), what the table has of it was judged with something else. Nothing to delete: no write."""
-        where = " WHERE name = ? AND tf_enum = ? AND " + " AND ".join(name + " = ?" for name in source.key_names)
-        values = (symbol, tf_enum, *source.key_values)
+        if source.bits is not None:   # 2026-11-28: a type of information: its bits go from the rows of its bars, a row with no bit left goes
+            column, type_bit, side_bit = source.bits
+            where, values = f" WHERE name = ? AND tf_enum = ? AND ({column} & {type_bit}) != 0", (symbol, tf_enum)
+            statements = [(f"UPDATE {source.result_table} SET {column} = {column} & ~{type_bit | side_bit}" + where, values),
+                          (f"DELETE FROM {source.result_table} WHERE name = ? AND tf_enum = ? AND candle = 0 AND smart_money = 0", values)]
+        else:
+            where = " WHERE name = ? AND tf_enum = ? AND " + " AND ".join(name + " = ?" for name in source.key_names)
+            values = (symbol, tf_enum, *source.key_values)
+            statements = [("DELETE FROM " + source.result_table + where, values)]
         if self.acc.execute("SELECT 1 FROM " + source.result_table + where + " LIMIT 1", values).fetchone() is None:
             return
         with write_turn():
             self.acc.execute("BEGIN IMMEDIATE")
             try:
-                self.acc.execute("DELETE FROM " + source.result_table + where, values)
+                for sql, params in statements:
+                    self.acc.execute(sql, params)
                 self.acc.commit()
             except Exception:
                 self.acc.rollback()
@@ -612,7 +671,14 @@ class LibDatabase:
         `defer`: it is only put in the line: the line is written when batch_rows rows have gathered (or WRITE_AGE_SECONDS have passed: flush_due), not for each job."""
         keys = ", ".join(source.key_names)
         marker = ", ".join("?" for _ in source.key_names)
-        if found:
+        if found and source.bits is not None:
+            #--- 2026-11-28: a type of information sets its bits on the row of the bar (the other types of the bar stay), as CBar::AddPatternType: Sell = type bit + side bit
+            column, type_bit, side_bit = source.bits
+            self.pending_rows.append((f"INSERT INTO {source.result_table} (name, tf_enum, bar_time, {column}) VALUES (?, ?, ?, ?) "
+                                      f"ON CONFLICT(name, tf_enum, bar_time) DO UPDATE SET {column} = ({column} & ~{type_bit | side_bit}) | excluded.{column}",
+                                      [(symbol, tf_enum, bar_time, type_bit | (side_bit if side == "SELL" else 0)) for bar_time, side in found],
+                                      (source.sync_object, source.key_id, source.params)))
+        elif found:
             self.pending_rows.append(("INSERT OR IGNORE INTO " + source.result_table + " (name, tf_enum, " + keys + ", bar_time, signal_direction) VALUES (?, ?, " + marker + ", ?, ?)",
                                       [(symbol, tf_enum, *source.key_values, bar_time, signal_direction(side)) for bar_time, side in found],
                                       (source.sync_object, source.key_id, source.params)))

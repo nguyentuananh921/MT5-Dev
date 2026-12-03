@@ -1,6 +1,37 @@
 # GUIPannel
  Child của [skills\AGENTS.md](../../../../../skills/AGENTS.md); luật chung ở [CodingRule Avoid Bug](../../../../../skills/rules/2.%20CodingRule.md#avoid-bug).
  ## Avoid Bug
-  - **Bảng chỉ ghi giá trị rồi `Update` (vẽ ô đổi), chỉ `Rebuild` khi row đổi:** mẫu `CGUIPannel::UpdateTable_TradeCells`.
+  - **Cửa sổ panel bị marker của layer đè** (2026-12-02, chờ test terminal): panel windows và layer của `CGraphElementsCollection` đều là chart object; terminal vẽ object tạo sau lên trên, nên layer tạo lại (`FitChart` khi chart đổi kích thước, `Create` lúc attach) đè cửa sổ. Panel chỉ được nâng khi terminal tạo object `autotrade` (mũi tên lệnh) — 0 position thì không có. Nay `CGraphElementsCollection` fire `CHART_OBJ_EVENT_OBJECTS_CHANGE` sau `Create` / `FitChart` / `Commit`, `CGUIPannel::OnChartEvent` nghe và `BringToTop` ([Collections](../../../../../Library/Collections/AGENTS.md)).
+  - **Click của panel chậm** (2026-12-02, chờ test terminal): `CGElement::SendEvent` trước dùng `::EventChartCustom` (Chart Channel) nên mỗi cú click tốn thêm lượt callback của terminal — `MOUSE_MOVE` → `CLICK_EVENT_BUTTON` → `TRADE_SETUP_EVENT_SEND`, đo 125 ms một lệnh, ấn 4 lần ra 4 lệnh rải 375 ms. Nay đi Bus Channel, EA drain ngay trong callback đã thấy chuột ([GBases](../../../../../Library/Entities/GBases/AGENTS.md)).
+  - **GUI chậm khi profit đổi** (2026-11-26 / 27, đã sửa). Root cause: mỗi `ACCOUNT_PROP_PROFIT` (nhiều lần một giây) View vẽ lại nhiều hơn phần đổi. Thời gian dao động giữa các lượt chạy là do section / cửa sổ nào đang mở (Action, Trade Manage), không phải máy bận. Sau sửa (5 Position): `ACCOUNT_EVENT_PROPERTY_CHANGED` ~1.2–1.5 ms một event, lớn nhất còn `UpdateCaption_Position` ~1.2–2 ms. Ba chỗ đã sửa:
+   + **Bảng chỉ ghi giá trị rồi `Update` (vẽ ô đổi), chỉ `Rebuild` khi row đổi:** mẫu `CGUIPannel::UpdateTable_TradeCells`; 2 `FillTable_*` 25–43 → 1–3 ms một event.
+   + **Giá trị đổi liên tục là Child label, không vẽ lại cả control** ([Controls](../../../../../Library/Entities/Controls/AGENTS.md)): mẫu `m_label_action_value[5]`, child của từng button Action (`ActionButton(i)`), nửa phải, `LabelRightGap(M_TRADE_ACTION_VALUE_GAP)`. `SyncButtons_Action` chỉ vẽ label đang hiện có số đổi (`m_action_value_drawn`); chữ và màu nhóm của button set một lần lúc tạo. 35–70 → ~1–3.5 ms một event.
+   + **Control ẩn không vẽ** khi mở / đóng Trade Manage ([GBases](../../../../../Library/Entities/GBases/AGENTS.md), `IsLocked`).
  ## Việc chưa làm
-  - [] **MY DEBUG `CGUIPannel::SyncButtons_Action`** (2026-11-27): gỡ sau khi sửa [DRY_CButton.md](../../../../../skills/DRY/DRY_CButton.md).
+  - [] **`SYMBOLTF_MANAGER_EVENT_ADDED` → `m_GUIPannel` 4.0–4.3 s mỗi cặp** (đo 2026-11-30 20:38: bật Signal Pulse tự thêm XAUUSD M5 / M15 / M30, 3 event 14.7 s, EA treo; lúc đó CPU 100% do 18 History worker): rà theo [Avoid Bug › View chỉ làm phần thay đổi và phần đang hiện](../../../../../skills/rules/2.%20CodingRule.md#avoid-bug).
+   + Code 2026-11-30 (chờ test terminal): ADDED / DELETE chỉ đặt cờ `m_pending_symboltf` / `m_pending_symboltf_chart`; `CGUIPannel::SyncPending` (EA gọi cuối `DispatchBusEvents`, mẫu [Collections Avoid Bug](../../../../../Library/Collections/AGENTS.md#avoid-bug)) dựng lại bảng, cây, nút TF, row Strategy một lần. Đo 21:09: `SYMBOLTF_MANAGER_EVENT_ADDED x3` 73.9 ms (`m_GUIPannel` < 1 ms, trước 14.7 s); phần dựng lại trong `SyncPending` chưa đo riêng.
+  - [] **Template event → `m_GUIPannel` chậm** (đo 2026-11-30 21:09, bật 3 Strategy, CPU rảnh): `INDICATOR_TEMPLATE_MANAGER_EVENT_ADDED x7` 3956 ms, `_SHOW_CHANGED x7` 2014 ms (~400–800 ms mỗi event); lúc OnInit `_ADDED x5` 1812 ms. Cùng cách: dồn vào `SyncPending`.
+  - [] **MY DEBUG `CGUIPannel::OnChartEvent ACCOUNT_PROP_PROFIT` / `ACCOUNT_EVENT_PROPERTY_CHANGED`** (`GUIPannel_Lifecycle.mqh`, `DebugProfitStep`): gỡ.
+  - [] **Indicator on Indicator hai tầng trở lên** (Close -> RSI 14 -> MA 9 -> MA 5): panel chưa cho chọn MA 9 làm source.
+  - [] **Buffer khác 0 của Source:** form chưa chọn buffer ([Indicators](../../../../../Library/Entities/Indicators/AGENTS.md)).
+  - [] **Source Overlay:** chưa lấy template overlay làm source ([Chart](../../../../../Library/Entities/Chart/AGENTS.md)).
+  - [] **Role của base theo judge:** GUI còn viết cứng `IND_SAR` / `IND_ATR` ([Trading](../../../../../Library/Trading/AGENTS.md)).
+ ## Implementation
+  - [v] **Strategy flags:** strategy_enabled / strategy_available / show_on_chart (cột `Setting_Strategy` cùng tên property của `CStrategySetting`).
+   + Tab Strategy, toggle Enabled (`strategy_enabled`, tầng 1 của Strategy, xem header `StrategySetting.mqh`): khởi tạo [Strategy](../../../../../skills/Notes/Concepts.md#system-concept-Strategy), tạo template cho các slot (`Create_IndicatorTemplate`); không quyết định vào lệnh.
+   + [v] **TF của Slot:** tab Strategy có combobox TF cho từng slot (`Update_StrategyIndicator_Setting` → `SLOT_CHANGED`).
+   + [v] **Bỏ `tf_enum` của Strategy:** `SaveSlot_Strategy` chỉ lưu slot; tab Strategy không còn nghe `TF_CHANGED`.
+  - [v] **Tab Trading** (`GUIPannel_TabTrading.mqh`): hàng trên Auto, Manual (hai cách Entry), Risk (mọi Position), Trade Manage; mở một thì hai cái kia đóng.
+   + Auto: mỗi Strategy bật (`IsLive`: `strategy_enabled` và `strategy_available`) một row, switch = tham gia Trading (`Setting_Risk.EntryStrategies`, `CTradingControl` dùng); Manual Open không phụ thuộc Auto. Tắt thì id rời `EntryStrategies` (code 2026-11-28, chờ test terminal).
+   + Manual: Buy/Sell + Open, Order Type, SL, TP, MaxLot, Lot (MaxLot → MinLot; Risk không tính được lot thì MinLot), Magic.
+    * Action trong Manual: Buy / Sell / Lose / Profit (Position của EA trên symbol), All (account); mỗi nút kèm lãi/lỗ của nhóm nó đóng (`CTradingControl::FloatingProfit`).
+   + Risk: `Setting_Risk` trên RAM; Lot Size, Stop Loss, Trailing, Adaptive Risk, Broker & Margin Safety, Basket Risk, Portfolio Risk, mỗi lúc mở một.
+    * Header Lot Size, Stop Loss, Trailing có "ON/OFF" + switch (bật/tắt mọi row; Lot Size luôn ON); Adaptive Risk, Basket Risk, Portfolio Risk: switch = `EnableAdaptiveRisk` / `EnableBasketRisk` / `EnablePortfolioRisk`, bật thì mở section.
+    * [v] 2026-11-27: `AllowHedging` (luật của Risk Strategy: vừa Buy vừa Sell hay không, không phải Properties của Server) là header switch riêng, không body; trước nằm trong Broker & Margin Safety.
+    * [v] 2026-11-27: Enable OFF thì control của key đi kèm bị `IsLocked` ([Controls](../../../../../Library/Entities/Controls/AGENTS.md#avoid-bug)): key của Adaptive / Basket / Portfolio theo switch header, `MarginLevelSafe` / `MarginLevelDanger` theo `EnableAdaptiveMarginCap` (`EnableOfKey_TradingRisk`, cả tab Risk Management). Compile 0/0, chưa test terminal.
+  - [v] **Tab Risk:** section theo `grp` (input group của tác giả), control theo `type` (bool switch, ENUM_ combobox chữ của tác giả, int/double spin box); key group V5 ở tab Trading.
+  - [v] **Indicator on Indicator** ([IndicatorConcept.md](../../../../../skills/Notes/IndicatorConcept.md#indicator-defines)): tạo từ panel, vd Close -> RSI 14 -> MA 9 (EMA); Source và Indicator on Indicator cùng subwindow, panel thể hiện quan hệ phụ thuộc; gỡ Source thì gỡ các Indicator on Indicator phụ thuộc.
+  - [v] **Đổi tên judge dữ liệu:** `color` thành `rising`; màu chỉ là cách vẽ.
+  - [v] **Sửa Setting_Risk:** GUI gọi `CRiskSetting::SetValue`, còn `CTradingControl` chỉ ghi DB (Web: [RiskManagement.md](../../../../../skills/Implementation/RiskManagement.md#vướng-mắc)).
+   + Tab Risk Management hiện mọi key lưu DB (cả `RiskMode`, `percentage_risk_per_operation`, `FixedCashRisk`), sửa là ghi DB ngay (`save_now`, `lparam` 1 của `RISK_SETTING_EVENT_CHANGED`).
+   + Tab Trading (Lot Size) làm việc trên RAM, ghi khi OnDeinit; hai tab cùng nghe Event nên hiện một giá trị (`GUIPannel_TabQuickSetting_Risk.mqh`). Chưa test terminal.

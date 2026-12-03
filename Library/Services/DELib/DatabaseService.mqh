@@ -13,8 +13,8 @@
  #define CDATABASESERVICE_MQH_DECLARATION
  #include "..\..\Entities\Bases\BaseObjExt.mqh"
  #define DATABASE_SERVICE_BUSY_TIMEOUT_MS  1000              // the most a write waits for the one writing now
- #define DATABASE_SERVICE_WRITE_FLAG       "EA_Writes.flag"  // the file next to the database that makes the workers of Python step aside
- #define DATABASE_SERVICE_WRITE_QUEUE      "Local\\EA_V4_SQLLite_DatabaseWrite"   // the Windows mutex the workers of Python stand in to write
+ #define DATABASE_SERVICE_WRITE_FLAG       "EA_Writes.flag"  // the file of the File channel (CommunicationNote.md) that makes the workers of Python step aside
+ #define DATABASE_SERVICE_WRITE_QUEUE      ("Local\\"+::MQLInfoString(MQL_PROGRAM_NAME)+"_DatabaseWrite")   // the Windows mutex the workers of Python stand in to write; named after the program so two EAs do not share one
  class CDatabaseService : public CBaseObjExt
   {
    private:
@@ -36,13 +36,14 @@
      void        Delete_WriteFlag(void);
    public:   
 
-    //--- Constructor, destructor
-                      CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts, const string account_key);
+    //--- Constructor, destructor (write_flag_folder: the File channel of the EA; empty: next to the database, as in V4)
+                      CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts, const string account_key, const string write_flag_folder="");
                      ~CDatabaseService(void);
     //--- Lifecycle: 
      bool              OnInitEvent(void);    
      string            GetAccountKey(void) const { return m_account_key; }
      string            GetDatabaseFile(const string target) const;   // the path under MQL5\Files: Python gets it from the EA
+     string            GetWriteFlagFile(void) const { return m_file_write_flag; }   // the path under MQL5\Files: the row `write_flag` of Setting_PythonBridge
     //Helper     
      string            QuoteSQLText(const string text) const; 
      string            InList(const long &values[]) const;   
@@ -63,7 +64,7 @@
  //+------------------------------------------------------------------+
  //| Constructor                                                      |
  //+------------------------------------------------------------------+
- CDatabaseService::CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts,const string account_key) :
+ CDatabaseService::CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts,const string account_key,const string write_flag_folder) :
    m_database_folder(database_folder),
    m_db_common(INVALID_HANDLE),
    m_file_common(::MQLInfoString(MQL_PROGRAM_NAME) + "_Common.sqlite3"),
@@ -73,7 +74,7 @@
    m_account_key(account_key)
   {
     this.SetSubFolderName(database_folder);
-    this.m_file_write_flag = this.GetFolderName() + "\\" + DATABASE_SERVICE_WRITE_FLAG;
+    this.m_file_write_flag = (write_flag_folder == "" ? this.GetFolderName() : write_flag_folder) + "\\" + DATABASE_SERVICE_WRITE_FLAG;
   }
  //+------------------------------------------------------------------+
  //| Destructor                                                       |
@@ -88,6 +89,9 @@
   {
     if(!this.m_first_start)   // the databases stay open across a chart change
      return true;
+    //--- 0. The folder of the File channel (EA_Writes.flag is not under the database folder)
+    if(!this.MakeFolders(this.m_file_write_flag))
+       return false;
     //--- 1. Open Common DB
      string common_path = this.GetDatabaseFile("Common");
      if(!this.MakeFolders(common_path))

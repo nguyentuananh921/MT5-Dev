@@ -78,16 +78,11 @@
    for(int i=0;i<3;i++)
      {
       m_window_main.GetCaptionPointer().AddChild(labels[i]);
-      //--- The icon instead of the word: Buy, Sell, Profit (green: index 0, red: index 1, chosen by the sign in UpdateCaption_Position)
-      labels[i].AddImagesGroup(M_CAPTION_LABEL_PADDING,::MathMax((height-M_CAPTION_LABEL_ICON)/2,0));
-      if(i==0)
-         labels[i].AddImage(0,IMAGE_RESOURCE_BMP16_ORDER_BUY_PNG);
-      else if(i==1)
-         labels[i].AddImage(0,IMAGE_RESOURCE_BMP16_ORDER_SELL_PNG);
-      else
+      //--- The icon instead of the word: Buy and Sell once on their label; Profit keeps its icon in m_label_Profit_icon so profit ticks redraw only the number
+      if(i==0 || i==1)
         {
-         labels[i].AddImage(0,IMAGE_RESOURCE_BMP16_PROFIT_GREEN_PNG);
-         labels[i].AddImage(0,IMAGE_RESOURCE_BMP16_PROFIT_RED_PNG);
+         labels[i].AddImagesGroup(M_CAPTION_LABEL_PADDING,::MathMax((height-M_CAPTION_LABEL_ICON)/2,0));
+         labels[i].AddImage(0,(i==0 ? IMAGE_RESOURCE_BMP16_ORDER_BUY_PNG : IMAGE_RESOURCE_BMP16_ORDER_SELL_PNG));
         }
       labels[i].LabelXGap(M_CAPTION_LABEL_PADDING+M_CAPTION_LABEL_ICON+M_CAPTION_LABEL_ICON_GAP);
       labels[i].FontWeight(FW_BOLD);
@@ -97,6 +92,16 @@
       labels[i].GetBackColorControl().InitColors(M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK);
       labels[i].Hide();
      }
+   m_label_Profit.AddChild(::GetPointer(m_label_Profit_icon));
+   m_label_Profit_icon.AddImagesGroup(0,0);
+   m_label_Profit_icon.AddImage(0,IMAGE_RESOURCE_BMP16_PROFIT_GREEN_PNG);
+   m_label_Profit_icon.AddImage(0,IMAGE_RESOURCE_BMP16_PROFIT_RED_PNG);
+   m_label_Profit_icon.SetText("");
+   m_label_Profit_icon.IsAvailable(false);
+   m_label_Profit_icon.GetBackColorControl().InitColors(M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK,M_COLOR_CAPTION_LABEL_BACK);
+   if(!m_label_Profit_icon.Create(this.m_chart_id,M_SUBWINDOW_MAIN,"CaptionProfitIcon",M_CAPTION_LABEL_PADDING,::MathMax((height-M_CAPTION_LABEL_ICON)/2,0),M_CAPTION_LABEL_ICON,M_CAPTION_LABEL_ICON))
+      return(false);
+   m_label_Profit_icon.Hide();
    this.UpdateCaption_Position();
    return(true);
   }
@@ -123,7 +128,7 @@
    ::TextSetFont(DEF_FONT,-DEF_FONT_SIZE*10,FW_BOLD);   // the font of the labels (CLabel: DEF_FONT, FW_BOLD): the width of each text
    int x=m_window_main.X()+m_window_main.Width()-m_window_main.CaptionRightLimit()-M_SYMBOLTF_COMBO_WIDTH-M_CAPTION_LABEL_GAP;   // the left edge of the combobox
    int y=m_window_main.Y()+M_CAPTION_LABEL_Y;
-   bool changed=false;   // a label shown, hidden or drawn again: the chart is redrawn once (Draw(false) and Hide do not)
+   bool changed=false;   // a label shown, hidden, moved or drawn again: the chart is redrawn once (Draw(false) and Hide do not)
    for(int i=0;i<3;i++)
      {
       if(!shown[i])
@@ -131,6 +136,11 @@
          if(labels[i].IsVisible())
            {
             labels[i].Hide();
+            if(i==0)
+              {
+               m_caption_profit_icon=WRONG_VALUE;
+               m_caption_profit_color=clrNONE;
+              }
             changed=true;
            }
          continue;
@@ -139,19 +149,43 @@
       ::TextGetSize(texts[i],text_w,text_h);
       int w=(int)text_w+M_CAPTION_LABEL_PADDING*2+M_CAPTION_LABEL_ICON+M_CAPTION_LABEL_ICON_GAP+M_CAPTION_LABEL_SLACK;   // CLabel keeps 2 px more at the right (TextMaxWidth): the last digit is not cut
       x-=w+M_CAPTION_LABEL_GAP;
-      bool same=(labels[i].IsVisible() && labels[i].X()==x && labels[i].Y()==y && labels[i].Width()==w && labels[i].Text()==texts[i]);   // the color and the icon go with the text
-      if(same)
-         continue;   // only what changed is drawn again (the profit moves at each tick)
+      const bool was_visible=labels[i].IsVisible();
+      const bool moved=(labels[i].X()!=x || labels[i].Y()!=y);
+      const bool look_changed=(!was_visible || labels[i].Width()!=w || labels[i].Text()!=texts[i] || (i==0 && m_caption_profit_color!=colors[0]));
+      if(look_changed)
+        {
+         if(labels[i].Width()!=w)
+            labels[i].Resize(w,labels[i].Height());
+         if(moved)
+            labels[i].Move(x,y);
+         labels[i].GetForeColorControl().InitColors(colors[i],colors[i],colors[i],colors[i]);
+         labels[i].ColorChange(COLOR_STATE_DEFAULT);
+         labels[i].SetText(texts[i]);
+         if(!was_visible)
+            labels[i].Show();
+         labels[i].Draw(false);
+         if(i==0)
+            m_caption_profit_color=colors[0];
+         changed=true;
+        }
+      else if(moved)
+        {
+         labels[i].Move(x,y);   // shifted by Profit width change: move only, never re-blend icon
+         changed=true;
+        }
       if(i==0)
-         labels[i].ChangeImage(0,profit<0 ? 1 : 0);   // PROFIT_RED for a loss, PROFIT_GREEN otherwise
-      labels[i].Resize(w,labels[i].Height());
-      labels[i].Move(x,y);
-      labels[i].GetForeColorControl().InitColors(colors[i],colors[i],colors[i],colors[i]);
-      labels[i].ColorChange(COLOR_STATE_DEFAULT);
-      labels[i].SetText(texts[i]);
-      labels[i].Show();
-      labels[i].Draw(false);
-      changed=true;
+        {
+         const int profit_icon=(profit<0 ? 1 : 0);
+         if(!was_visible || m_caption_profit_icon!=profit_icon)
+           {
+            m_label_Profit_icon.ChangeImage(0,profit_icon);
+            if(!m_label_Profit_icon.IsVisible())
+               m_label_Profit_icon.Show();
+            m_label_Profit_icon.Draw(false);
+            m_caption_profit_icon=profit_icon;
+            changed=true;
+           }
+        }
      }
    if(changed)
       ::ChartRedraw(this.m_chart_id);
@@ -346,6 +380,10 @@
    const bool used=(account.Margin()>0.0);
    const string text=(used ? ::DoubleToString(level,0)+"%" : "-");
    const color clr=(!used ? clrBlack : level>=risk.MarginLevelSafe() ? M_COLOR_PROFIT : level<=risk.MarginLevelDanger() ? M_COLOR_LOSS : M_COLOR_MARGIN_WARNING);
+   if(m_margin_level_text==text && m_margin_level_color==clr)
+      return;
+   m_margin_level_text=text;
+   m_margin_level_color=clr;
    CLabel *item=GetPointer(m_status_value[STATUS_BAR_MARGIN_LEVEL]);
    item.GetForeColorControl().InitColors(clr,clr,clr,clr);
    item.ColorChange(COLOR_STATE_DEFAULT);
@@ -397,18 +435,25 @@
    CLabel *item=GetPointer(m_status_value[STATUS_BAR_EQUITY]);
    //--- Up, down, gray: gray (black text) when the equity is the balance (no floating profit), the last move of a closed position stays nowhere
    bool flat=(::NormalizeDouble(account.Equity()-account.Balance(),2)==0);
-   if(item.Text()==text && !flat)
-      return;
    int image=(flat ? 2 : side==SIGNAL_DIRECTION_BUY ? 0 : side==SIGNAL_DIRECTION_SELL ? 1 : 2);
-   m_status_equity_icon.ChangeImage(0,image);
+   const bool text_changed=(item.Text()!=text);
+   const bool icon_changed=(m_equity_icon_image!=image);
+   if(!text_changed && !icon_changed)
+      return;
    //--- The text takes the color of the arrow: green up, red down, black for the first text and when flat
    color clr=(image==0 ? M_COLOR_PROFIT : image==1 ? M_COLOR_LOSS : clrBlack);
    item.GetForeColorControl().InitColors(clr,clr,clr,clr);
    item.ColorChange(COLOR_STATE_DEFAULT);
    item.SetText(text);
    item.Draw(false);
-   this.PlaceStatusBar_EquityIcon();   // the number changed its width
-   m_status_equity_icon.Draw(false);
+   if(text_changed)
+      this.PlaceStatusBar_EquityIcon();   // the number changed its width
+   if(icon_changed)
+     {
+      m_status_equity_icon.ChangeImage(0,image);
+      m_status_equity_icon.Draw(false);
+      m_equity_icon_image=image;
+     }
    this.UpdateStatusBar_MarginLevel();   // it moves with the equity
   }
  // For Main Tabs m_tabs_main below the TF switch of Main Window m_window_main

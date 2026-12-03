@@ -26,8 +26,63 @@
    m_window_order_detail.SetObjectType(OBJECT_DE_TYPE_GUICONTROL_WINDOW_DIALOG);
    if(!m_window_order_detail.CreateWindow(this.m_chart_id,M_SUBWINDOW_MAIN,caption_text,x_gap,y_gap,M_WINDOW_ORDERDETAIL_WIDTH,M_WINDOW_ORDERDETAIL_HEIGHT))
       return false;
-   return CreateTable_Trade(m_table_order_detail,"TableOrderDetail",WRONG_VALUE,COLUMNS_ORDER_DETAIL_TOTAL,ORDER_DETAIL_CAPTION,ORDER_DETAIL_WIDTH,ORDER_DETAIL_NUMBER_COLUMNS,
-                            COL_O_DIRECTION,ORDER_DETAIL_SPREAD_COLUMNS,WRONG_VALUE);
+   if(!CreateTable_Trade(m_table_order_detail,"TableOrderDetail",WRONG_VALUE,COLUMNS_ORDER_DETAIL_TOTAL,ORDER_DETAIL_CAPTION,ORDER_DETAIL_WIDTH,ORDER_DETAIL_NUMBER_COLUMNS,
+                         COL_O_DIRECTION,ORDER_DETAIL_SPREAD_COLUMNS,WRONG_VALUE))
+      return false;
+   this.LoadLayout_Table(m_table_order_detail,this.LayoutFile_OrderDetail());
+   //--- New 2026-11-28: the Columns button on the caption, left of its buttons (as m_btn_table_columns of the Trade Manage window, the same window of the columns of CTable)
+   m_btn_order_detail_columns.SetText("Columns...");
+   m_btn_order_detail_columns.IconFile(IMAGE_RESOURCE_BMP16_ARROWRIGHT_BLUE_BMP);
+   m_btn_order_detail_columns.IconFilePressed(IMAGE_RESOURCE_BMP16_ARROWDOWN_BLUE_BMP);
+   m_window_order_detail.GetCaptionPointer().AddChild(&m_btn_order_detail_columns);
+   return m_btn_order_detail_columns.Create(this.m_chart_id,M_SUBWINDOW_MAIN,"BtnOrderDetailColumns",
+                                            m_window_order_detail.Width()-m_window_order_detail.CaptionRightLimit()-M_BUTTON_TRADEMANAGE_WIDTH,0,M_BUTTON_TRADEMANAGE_WIDTH,M_CONTROL_HEIGHT);
+  }
+ //--- New 2026-11-28: the file of the columns the user chose for the table of the window
+ string CGUIPannel::LayoutFile_OrderDetail(void) const
+  {
+   return EA_LAYOUT_FOLDER+"\\OrderDetail_column.txt";
+  }
+ //+------------------------------------------------------------------+
+ //| New 2026-11-28: the Columns button of the window: ON the window  |
+ //| of the columns of its table (CTable::ShowColumns), OFF it closes; |
+ //| the choice of the user is kept (SaveLayout_Table)                 |
+ //+------------------------------------------------------------------+
+ void CGUIPannel::OnEvent_Window_OrderDetail(const int id,const long &lparam,const double &dparam,const string &sparam)
+  {
+   //--- The window changed its width: the button stays left of the buttons of the caption
+   if(id==CHARTEVENT_CUSTOM+WINDOW_EVENT_CHANGE_XSIZE && lparam==m_window_order_detail.ObjectID())
+     {
+      m_btn_order_detail_columns.Move(m_window_order_detail.X()+m_window_order_detail.Width()-m_window_order_detail.CaptionRightLimit()-M_BUTTON_TRADEMANAGE_WIDTH,m_window_order_detail.Y());
+      return;
+     }
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON && lparam==m_btn_order_detail_columns.ObjectID())
+     {
+      if(dparam==0)
+        {
+         CGElement *columns_off=m_table_order_detail.ColumnsWindow();
+         if(columns_off!=NULL)
+            columns_off.Hide();
+         ::ChartRedraw(this.m_chart_id);
+         return;
+        }
+      m_table_order_detail.ShowColumns();
+      CGElement *columns=m_table_order_detail.ColumnsWindow();
+      if(columns!=NULL)
+         columns.BringToTop();   // its window is made on the first call: on top, or the window of the table covers it
+      return;
+     }
+   //--- The window of the columns was closed (its X button): the arrow of the button goes back to the right
+   if(id==CHARTEVENT_CUSTOM+WINDOW_EVENT_CLOSE_DIALOG_BOX && m_btn_order_detail_columns.State())
+     {
+      CGElement *columns_open=m_table_order_detail.ColumnsWindow();
+      if(columns_open==NULL || !columns_open.IsVisible())
+         m_btn_order_detail_columns.SetState(false);
+      return;
+     }
+   //--- The user chose the columns: the layout is kept
+   if(id==CHARTEVENT_CUSTOM+CHANGE_EVENT_TABLE_COLUMNS && lparam==m_table_order_detail.ObjectID())
+      this.SaveLayout_Table(m_table_order_detail,this.LayoutFile_OrderDetail());
   }
  //--- The Detail button of a row: the table is filled, then the window opens
  void CGUIPannel::OpenWindow_OrderDetail(const long position_id)
@@ -46,7 +101,8 @@
       return;
    long change_time[],change_event[];
    double change_sl[],change_tp[];
-   const int changes=(m_TradingControl!=NULL ? m_TradingControl.Read_RAM(position_id,change_time,change_event,change_sl,change_tp) : 0);
+   string change_source[];   // New 2026-11-28: who changed the SL / TP (TradingOrderDetail.source)
+   const int changes=(m_TradingControl!=NULL ? m_TradingControl.Read_RAM(position_id,change_time,change_event,change_sl,change_tp,change_source) : 0);
    long keys[][2];   // the time, the index in the list (a change of the SL / TP: -1 - its index)
    int found=0;
    string symbol="",direction="";
@@ -105,6 +161,8 @@
          cells[c++]="";
          cells[c++]="";
          cells[c++]="";
+         cells[c++]=change_source[j];
+         cells[c++]="";
          continue;
         }
       COrder *order=list.At((int)keys[row][1]);
@@ -123,6 +181,8 @@
       cells[c++]=(deal && bid>0 ? ::DoubleToString(bid,digits) : "");
       cells[c++]=(deal && ask>0 ? ::DoubleToString(ask,digits) : "");
       cells[c++]=(deal && bid>0 && ask>0 ? ::DoubleToString(ask-bid,8) : "");
+      cells[c++]=(deal && m_TradingControl!=NULL ? m_TradingControl.ActionSource(order) : "");   // New 2026-11-28: who made the deal
+      cells[c++]=order.GetProperty(ORDER_PROP_COMMENT);
      }
    this.FillTable_Trade(m_table_order_detail,cells,rows,COLUMNS_ORDER_DETAIL_TOTAL,COL_O_SYMBOL,ORDER_DETAIL_SPREAD_COLUMNS,WRONG_VALUE,WRONG_VALUE,WRONG_VALUE,WRONG_VALUE);
    this.FormatTradeRows(m_table_order_detail,rows,COL_O_SYMBOL,COL_O_DIRECTION,WRONG_VALUE,WRONG_VALUE);

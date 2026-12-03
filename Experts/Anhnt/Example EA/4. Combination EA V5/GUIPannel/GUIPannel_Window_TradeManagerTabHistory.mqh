@@ -51,11 +51,12 @@
       if(i==0 || ids[i]!=ids[i-1])
          ids[total++]=ids[i];
    ::ArrayResize(ids,total);
-   string symbols[];
+   string symbols[],comments[];   // New 2026-11-28: the comment of the first deal in of each position
    long types[],t_open[],t_close[],reasons[];
    double vol_in[],vol_out[],value_in[],value_out[],commission[],swap[],profit[],s_in[],s_out[];
    int n_in[],n_out[];
    ::ArrayResize(symbols,total);
+   ::ArrayResize(comments,total);
    ::ArrayResize(types,total);
    ::ArrayResize(t_open,total);
    ::ArrayResize(t_close,total);
@@ -106,7 +107,10 @@
       if(deal.GetProperty(ORDER_PROP_DEAL_ENTRY)==DEAL_ENTRY_IN)
         {
          if(t_open[k]==0 || time<t_open[k])
+           {
             t_open[k]=time;
+            comments[k]=deal.GetProperty(ORDER_PROP_COMMENT);
+           }
          if(types[k]<0 || deal.GetProperty(ORDER_PROP_TYPE)<types[k])
             types[k]=deal.GetProperty(ORDER_PROP_TYPE);
          vol_in[k]+=volume;
@@ -176,6 +180,7 @@
       cells[c++]=(vol_in[k]>0 ? ::DoubleToString(value_in[k]/vol_in[k],digits) : "");
       cells[c++]=(vol_out[k]>0 ? ::DoubleToString(value_out[k]/vol_out[k],digits) : "");
       cells[c++]=(n_in[k]>0 && n_out[k]>0 ? ::DoubleToString(s_in[k]/n_in[k]/2+s_out[k]/n_out[k]/2,8) : "");
+      cells[c++]=comments[k];
       cells[c++]=(profit[k]!=0 ? ::DoubleToString(profit[k],2) : "");
       cells[c++]="";
      }

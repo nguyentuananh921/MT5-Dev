@@ -271,6 +271,7 @@ PATTERNS = {
     "Three Inside Up": three_inside_up, "Three Inside Down": three_inside_down, "Three stars": three_stars,
 }
 
+PPR_NAME = "Pivot Point Reversal"   # its type marks the FOUND of the pivot patterns (pivot_patterns.founds)
 CONTEXT = 3   # the bars before a bar the rules look at: prev(x, 2) at most, one more for safety
 
 _last = (None, None)   # the Candles of the last bars asked: the 30 rules of a pass share them

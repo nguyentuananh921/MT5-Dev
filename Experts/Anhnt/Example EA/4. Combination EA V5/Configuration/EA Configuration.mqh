@@ -6,7 +6,8 @@
 #define __EACONFIGURATION_MQH__
  //Setting folder and file
   #define EA_LAYOUT_FOLDER       (::MQLInfoString(MQL_PROGRAM_NAME)+"\\Layout")   // the columns the user chose for each table of the panel (a file for each)
-  #define EA_DEBUG_FOLDER        "EA V4 SQLLite\\Debug"   // MY DEBUG: where the EA writes the step it is in (Breadcrumb)
+  #define EA_DEBUG_FOLDER        (::MQLInfoString(MQL_PROGRAM_NAME)+"\\Debug")    // MY DEBUG: where the EA writes the step it is in (Breadcrumb); the same folder Python writes (libdb.debug_path: MQL5\Files\<program>\Debug)
+  #define EA_FILE_FOLDER         (::MQLInfoString(MQL_PROGRAM_NAME)+"\\File")     // the File channel (CommunicationNote.md): its only file is EA_Writes.flag, the EA's turn to write; the EA gives this folder to CDatabaseService
  //Seting for timer
   #define EA_TIMER_MS            (16)
   #define EA_SERIES_REFRESH_MS   (250)   // OnTimer: the series of the symbols other than the chart's are read again at this pace (the chart's follow its ticks)

@@ -49,7 +49,26 @@
       ::ArrayResize(m_risk_groups,total+1);
       m_risk_groups[total]=group;
      }
-   this.PopulateSections_RiskSetting();
+   return true;
+  }
+ //--- Body of one Risk Management group, built on demand on first header click
+ bool CGUIPannel::CreateBody_RiskSetting(const int section)
+  {
+   CRiskSetting *risk=(m_TradingControl!=NULL ? m_TradingControl.RiskSetting() : NULL);
+   if(risk==NULL || section<0 || section>=::ArraySize(m_risk_groups))
+      return false;
+   m_sections_risk.ClearBody(section);
+   int row=0;
+   const string target_group=m_risk_groups[section];
+   for(int k=0;k<risk.PropertiesTotal();k++)
+     {
+      const int p=risk.PropertyOfRow(k);
+      if(!this.KeyShown_RiskSetting(risk,p) || risk.PropertyGroup(p)!=target_group)
+         continue;
+      if(!this.AddKeyRow_RiskSetting(m_tabs_quickSetting,TAB_QUICK_SETTING_RISK_MANAGEMENT,m_sections_risk,section,row++,p,M_RISK_LABEL_WIDTH,RISK_COLUMN_VALUE,"RiskKey"))
+         return false;
+     }
+   this.SyncSections_RiskSetting();
    return true;
   }
  //--- A row for each key shown: its name (the name of the input), the control of its type
@@ -124,6 +143,13 @@
  //+------------------------------------------------------------------+
  void CGUIPannel::OnEvent_Tab_Risk(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A section opened for the first time: its body is made before the sections are arranged
+   if(id==CHARTEVENT_CUSTOM+CLICK_EVENT_BUTTON)
+     {
+      int section=m_sections_risk.SectionOfHeader(lparam);
+      if(section!=WRONG_VALUE && m_sections_risk.RowsTotal(section)==0)
+         this.CreateBody_RiskSetting(section);
+     }
    //--- The sections: arranged again when the tab opens, scrolls, the window changes its size
    m_sections_risk.OnChartEvent(id,lparam,dparam,sparam);
    if(m_TradingControl==NULL)

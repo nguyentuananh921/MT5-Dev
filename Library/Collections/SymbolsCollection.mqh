@@ -61,6 +61,8 @@
     void              MarketWatchEventsControl(const bool send_events=true);
    //--- Checks the Market Watch window once a second (V3)
     void              OnTimerEvent(void);
+   //--- The clock events of the program (SYSTEM_EVENT_*): the parent fires, this object does its own work
+    void              OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam);
   };
 #endif // CSYMBOLSCOLLECTION_MQH_DECLARATION
 #ifndef CSYMBOLSCOLLECTION_MQH_IMPLEMENTATION
@@ -296,6 +298,20 @@
       return;
    this.m_check_ms=::GetTickCount64();
    this.MarketWatchEventsControl();
+  }
+ //+------------------------------------------------------------------+
+ //| The clock of the program: the symbol owns its tick               |
+ //+------------------------------------------------------------------+
+ void CSymbolsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
+  {
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
+      this.OnTimerEvent();
+   else if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TICK)
+     {
+      CSymbol *symbol=this.GetSymbolObjByName(sparam);
+      if(symbol!=NULL)
+         symbol.RefreshTick();
+     }
   }
 #endif // CSYMBOLSCOLLECTION_MQH_IMPLEMENTATION
 #endif // __SYMBOLSCOLLECTION_MQH__

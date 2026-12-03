@@ -13,8 +13,10 @@
  //+------------------------------------------------------------------+
  bool CGUIPannel::MouseOverAnyWindow(const int px,const int py)
   {
-   return (m_window_main.ContainsPoint(px,py) || m_window_addIndicator.ContainsPoint(px,py) || m_window_tradeManage.ContainsPoint(px,py) ||
-           m_window_order_detail.ContainsPoint(px,py) || m_window_candle_infomation.ContainsPoint(px,py));
+   return (m_window_main.ContainsPoint(px,py) ||
+           (m_add_indicator_made && m_window_addIndicator.ContainsPoint(px,py)) ||
+           (m_trade_manage_made && m_window_tradeManage.ContainsPoint(px,py)) ||
+           m_window_order_detail.ContainsPoint(px,py) || m_window_candle_infomation.ContainsPoint(px,py) || m_window_trading_infomation.ContainsPoint(px,py));
   }
  //+------------------------------------------------------------------+
  //| Popup: 4 columns Time | Source (icon) | TF | Information (+ arrow) |
@@ -71,14 +73,16 @@
    return (shift<0 ? 0 : ::iTime(::Symbol(),timeframe,shift));
   }
  //+------------------------------------------------------------------+
- //| The x of the column of the shown candle and the width of its slot |
+ //| The x of the column of a candle and the width of its slot (the     |
+ //| popups of a candle: Candle and Trading information)              |
  //+------------------------------------------------------------------+
- bool CGUIPannel::ShownBarColumn_CandleInfo(int &left,int &right)
+ bool CGUIPannel::ShownBarColumn(const datetime bar_time,int &left,int &right)
   {
    int bar_x=0,bar_y=0;
-   if(m_candle_info_shown_bar==0 || !::ChartTimePriceToXY(this.m_chart_id,M_SUBWINDOW_MAIN,m_candle_info_shown_bar,0,bar_x,bar_y))
+   if(bar_time==0 || !::ChartTimePriceToXY(this.m_chart_id,M_SUBWINDOW_MAIN,bar_time,0,bar_x,bar_y))
       return false;
-   int slot_w=(int)(1<<(int)::ChartGetInteger(this.m_chart_id,CHART_SCALE));
+   int scale=(m_ChartObj!=NULL ? m_ChartObj.Scale() : (int)::ChartGetInteger(this.m_chart_id,CHART_SCALE));
+   int slot_w=(int)(1<<scale);
    left=bar_x-slot_w/2;
    right=bar_x+slot_w/2;
    return true;
@@ -87,14 +91,14 @@
  //| Popup beside the candle column under the cursor, clear of its    |
  //| marker, flipped to the left side when it would leave the chart   |
  //+------------------------------------------------------------------+
- void CGUIPannel::MoveWindow_CandleInfo(const int cursor_x,const int cursor_y)
+ void CGUIPannel::MoveWindowBesideCandle(CWindow &window,const datetime bar_time,const int cursor_x,const int cursor_y)
   {
-   int chart_w=(int)::ChartGetInteger(this.m_chart_id,CHART_WIDTH_IN_PIXELS);
-   int chart_h=(int)::ChartGetInteger(this.m_chart_id,CHART_HEIGHT_IN_PIXELS);
-   int window_w=m_window_candle_infomation.Width();
-   int window_h=m_window_candle_infomation.Height();
+   int chart_w=(m_ChartObj!=NULL ? m_ChartObj.WidthInPixels() : (int)::ChartGetInteger(this.m_chart_id,CHART_WIDTH_IN_PIXELS));
+   int chart_h=(m_ChartObj!=NULL ? m_ChartObj.HeightInPixels() : (int)::ChartGetInteger(this.m_chart_id,CHART_HEIGHT_IN_PIXELS));
+   int window_w=window.Width();
+   int window_h=window.Height();
    int left=cursor_x,right=cursor_x;
-   this.ShownBarColumn_CandleInfo(left,right);
+   this.ShownBarColumn(bar_time,left,right);
    int x=right+CANDLE_INFO_CANDLE_GAP;
    if(x+window_w>chart_w)
       x=left-window_w-CANDLE_INFO_CANDLE_GAP;
@@ -103,7 +107,7 @@
    int y=cursor_y-CANDLE_INFO_CURSOR_INSET;
    int max_y=::fmax(chart_h-window_h,0);
    y=(int)::fmin(::fmax(y,0),max_y);
-   m_window_candle_infomation.Move(x,y);
+   window.Move(x,y);
   }
  //+------------------------------------------------------------------+
  //| The rows of the candle go into the table: the signals of the     |
@@ -135,17 +139,7 @@
    int count=0;
    SBarMarkerRow rows[];
    const int total=m_BarMarkerCollection.Read_RAM(::Symbol(),asked_tfs,bar_time,until-1,rows);   // until is the next candle: it is out
-   //--- The entries and exits of the strategies first: they are what trades (the name: CStrategyManager, params: the role)
-   for(int i=0;i<total && m_StrategyManager!=NULL;i++)
-     {
-      if(rows[i].collection!=COLLECTION_STRATEGY_ID)
-         continue;
-      CStrategySetting *strategy=m_StrategyManager.Read_RAM(rows[i].type);
-      if(strategy==NULL)
-         continue;
-      this.AddRow_CandleInfo(count,strategy.Name()+" "+rows[i].params,CANDLE_INFO_SOURCE_STRATEGY,(ENUM_TIMEFRAMES)rows[i].tf,(ENUM_SIGNAL_DIRECTION)rows[i].side,(datetime)rows[i].time,
-                             row_label,row_tf,row_source,row_side,row_time);
-     }
+   //--- Change 2026-11-29: the entries and exits of the strategies are in the Trading information window (Tab), not here: a signal is not a Trading Action
    for(int i=0;i<total;i++)
      {
       if(rows[i].collection!=COLLECTION_SIGNALS_ID)
@@ -223,19 +217,44 @@
   }
  //+------------------------------------------------------------------+
  //| The popup opens for a candle: it has nothing to show, it stays   |
- //| closed                                                           |
+ //| closed (false)                                                    |
  //+------------------------------------------------------------------+
- void CGUIPannel::OpenWindow_CandleInfo(const int cursor_x,const int cursor_y,const datetime bar_time,const bool by_marker)
+ bool CGUIPannel::OpenWindow_CandleInfo(const int cursor_x,const int cursor_y,const datetime bar_time,const bool by_marker)
   {
    if(this.PopulateTable_CandleInfo(bar_time)==0)
-      return;
+      return false;
    m_candle_info_shown_bar=bar_time;
    m_candle_info_by_marker=by_marker;
-   this.MoveWindow_CandleInfo(cursor_x,cursor_y);
+   this.MoveWindowBesideCandle(m_window_candle_infomation,bar_time,cursor_x,cursor_y);
    m_window_candle_infomation.Show();
    if(!by_marker)
       CBarMarker::HighlightCandle(m_GraphElementsCollection,bar_time);   // the marker route has its box already
    ::ChartRedraw(this.m_chart_id);
+   return true;
+  }
+ //+------------------------------------------------------------------+
+ //| A popup of a candle stays while the cursor is on it, on its       |
+ //| candle, on the way between them, or its key is held away from the |
+ //| windows (Candle: Shift, Trading: Tab)                             |
+ //+------------------------------------------------------------------+
+ bool CGUIPannel::KeepBesideCandle(CWindow &window,const datetime bar_time,const bool key_held,const int x,const int y)
+  {
+   if(window.ContainsPoint(x,y))
+      return true;
+   int left=0,right=0;
+   const bool over_window=this.MouseOverAnyWindow(x,y);
+   if(!over_window && this.ShownBarColumn(bar_time,left,right))
+     {
+      if(x>=left && x<=right)
+         return true;
+      //--- On the way from the candle (its marker) to the popup: the room between them, at the height of the popup
+      const int window_left=window.X();
+      const int window_right=window_left+window.Width();
+      const bool on_way_x=(window_left>=right ? (x>right && x<window_left) : (x>window_right && x<left));
+      if(on_way_x && y>=window.Y() && y<=window.Y()+window.Height())
+         return true;
+     }
+   return (!over_window && key_held);
   }
  void CGUIPannel::HideWindow_CandleInfo(void)
   {
@@ -256,7 +275,9 @@
   {
    if(id==CHARTEVENT_CUSTOM+BAR_MARKER_EVENT_ENTER)
      {
-      this.OpenWindow_CandleInfo(0,(int)dparam,(datetime)lparam,true);
+      //--- 2026-11-29: a marker of the entries of a strategy only (no signal, no type in its candle): the Trading information window
+      if(!this.OpenWindow_CandleInfo(0,(int)dparam,(datetime)lparam,true))
+         this.OpenWindow_TradingInfo(0,(int)dparam,(datetime)lparam,true);
       return;
      }
    if(id==CHARTEVENT_CUSTOM+BAR_MARKER_EVENT_LEAVE)
@@ -268,7 +289,7 @@
      {
       if(m_candle_info_shown_bar!=0)
         {
-         this.MoveWindow_CandleInfo(m_window_candle_infomation.X(),m_window_candle_infomation.Y()+CANDLE_INFO_CURSOR_INSET);
+         this.MoveWindowBesideCandle(m_window_candle_infomation,m_candle_info_shown_bar,m_window_candle_infomation.X(),m_window_candle_infomation.Y()+CANDLE_INFO_CURSOR_INSET);
          ::ChartRedraw(this.m_chart_id);
         }
       return;
@@ -280,22 +301,7 @@
    bool shift=((((int)::StringToInteger(sparam))&MOUSE_BUTT_KEY_STATE_SHIFT)!=0);
    if(m_candle_info_shown_bar!=0)
      {
-      if(m_window_candle_infomation.ContainsPoint(x,y) || m_candle_info_by_marker)
-         return;
-      int left=0,right=0;
-      bool over_window=this.MouseOverAnyWindow(x,y);
-      if(!over_window && this.ShownBarColumn_CandleInfo(left,right))
-        {
-         if(x>=left && x<=right)
-            return;
-         //--- On the way from the candle (its marker) to the popup: the room between them, at the height of the popup
-         int window_left=m_window_candle_infomation.X();
-         int window_right=window_left+m_window_candle_infomation.Width();
-         bool on_way_x=(window_left>=right ? (x>right && x<window_left) : (x>window_right && x<left));
-         if(on_way_x && y>=m_window_candle_infomation.Y() && y<=m_window_candle_infomation.Y()+m_window_candle_infomation.Height())
-            return;
-        }
-      if(!over_window && shift)
+      if(m_candle_info_by_marker || this.KeepBesideCandle(m_window_candle_infomation,m_candle_info_shown_bar,shift,x,y))
          return;
       this.HideWindow_CandleInfo();
       return;

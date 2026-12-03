@@ -301,6 +301,22 @@
  //+------------------------------------------------------------------+
  void CAccountsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
+   //--- A beat of the timer: the account owns its money, it asks the terminal and fires ACCOUNT_EVENT_PROPERTY_CHANGED (no object is asked by the EA)
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
+     {
+      CAccount *account=this.GetCurrentAccount();
+      if(account!=NULL && ::PositionsTotal()>0)
+         account.RefreshMoney();
+      return;
+     }
+   if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TRADE)
+     {
+      //--- A trade or a deposit: the balance, the terms, the money (the profit of the last position closed)
+      CAccount *account=this.GetCurrentAccount();
+      if(account!=NULL)
+         account.RefreshAccount();
+      return;
+     }
    if(id!=CHARTEVENT_CUSTOM+ACCOUNT_EVENT_PROPERTY_CHANGED)
       return;
    datetime time;

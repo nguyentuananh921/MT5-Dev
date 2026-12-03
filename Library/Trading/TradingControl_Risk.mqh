@@ -238,8 +238,11 @@
    if(ok)
       return true;
    const ENUM_SIGNAL_DIRECTION side=(type==ORDER_TYPE_BUY ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL);   // the Event tells the side of the signal
-   ::PrintFormat("%s > %s strategy %I64d %s: not opened: the margin cannot carry lot %.2f",__FUNCTION__,(symbol!=NULL ? symbol.Name() : ""),strategy_id,::EnumToString(type),plan.lotSize);
-   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,strategy_id,side,true),0.0,(symbol!=NULL ? symbol.Name() : ""));
+   //--- Change in V5: not printed; the reason goes with the event (sparam = symbol;reason), the View shows it (CGUIPannel: a tooltip)
+   string text=(symbol!=NULL ? symbol.Name() : "");
+   text+=";";
+   text+=::StringFormat("strategy %I64d %s: not opened: the margin cannot carry lot %.2f",strategy_id,::EnumToString(type),plan.lotSize);
+   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,strategy_id,side,true),0.0,text);
    return false;
   }
  //====================================================================
@@ -372,32 +375,38 @@
  //| ceiling (MaxBasketPositions: one strategy, no stacking; here many |
  //| strategies add to the basket, its risk is the loss, the margin,   |
  //| the hold bars); AllowHedging off: no basket on the side opposite  |
- //| to an open one of the symbol                                      |
+ //| to an open one of the symbol. Change 2026-11-27: AllowHedging is  |
+ //| a rule of its own (Buy and Sell at once or not), checked before   |
+ //| EnableBasketRisk: was skipped with the Basket off                 |
  //+------------------------------------------------------------------+
- bool CTradingControl::BasketAcceptsNewTrade(const STradePlan &plan,const long magic_id)
+ bool CTradingControl::BasketAcceptsNewTrade(const STradePlan &plan,const long magic_id,string &reason)
   {
-   if(!this.m_risk_setting.BasketEnabled())
-      return true;
+   reason="";   // Change in V5: why it refuses, told by CheckBasketRisk with RISK_EVENT_ENTRY_BLOCKED (was printed)
    const ENUM_ORDER_TYPE opposite=(plan.orderType==ORDER_TYPE_BUY ? ORDER_TYPE_SELL : ORDER_TYPE_BUY);
    SBasketState basket_state;
    if(!this.m_risk_setting.AllowHedging() && this.m_market.BasketState(plan.symbol,opposite,magic_id,this.m_account,basket_state))
      {
-      ::PrintFormat("%s > %s %s: the %s basket is open and AllowHedging is off",__FUNCTION__,plan.symbol,::EnumToString(plan.orderType),::EnumToString(opposite));
+      reason=::StringFormat("%s: the %s basket is open and AllowHedging is off",::EnumToString(plan.orderType),::EnumToString(opposite));
       return false;
      }
+   if(!this.m_risk_setting.BasketEnabled())
+      return true;
    const bool has_basket=this.m_market.BasketState(plan.symbol,plan.orderType,magic_id,this.m_account,basket_state);
    //--- Aggregate margin ceiling of the basket
    if(this.m_risk_setting.BasketMaxMarginPercent()>0)
      {
       const double new_leg_margin=this.m_account.MarginForAction(plan.orderType,plan.symbol,plan.lotSize,plan.entryPrice);
       if(new_leg_margin==EMPTY_VALUE)
+        {
+         reason="the margin of the new leg is unknown";
          return false;
+        }
       const double projected=(has_basket ? basket_state.usedMargin : 0.0)+new_leg_margin;
       const double ceiling=this.m_account.Equity()*(this.m_risk_setting.BasketMaxMarginPercent()/100.0);
       if(this.m_account.Equity()>0 && projected>ceiling)
         {
-         ::PrintFormat("%s > %s %s basket margin ceiling: %.2f of %.2f allowed (%.1f%% of equity)",__FUNCTION__,plan.symbol,::EnumToString(plan.orderType),
-                       projected,ceiling,this.m_risk_setting.BasketMaxMarginPercent());
+         reason=::StringFormat("%s basket margin ceiling: %.2f of %.2f allowed (%.1f%% of equity)",::EnumToString(plan.orderType),
+                               projected,ceiling,this.m_risk_setting.BasketMaxMarginPercent());
          return false;
         }
      }
@@ -409,9 +418,13 @@
  //+------------------------------------------------------------------+
  bool CTradingControl::CheckBasketRisk(const STradePlan &plan,const long magic_id,const datetime bar_time)
   {
-   if(this.BasketAcceptsNewTrade(plan,magic_id))
+   string reason="";
+   if(this.BasketAcceptsNewTrade(plan,magic_id,reason))
       return true;
-   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,plan.strategy_id,(plan.orderType==ORDER_TYPE_BUY ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL),true),1.0,plan.symbol);
+   string text=plan.symbol;   // sparam = symbol;reason (the View shows it)
+   text+=";";
+   text+=reason;
+   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,plan.strategy_id,(plan.orderType==ORDER_TYPE_BUY ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL),true),1.0,text);
    return false;
   }
  //====================================================================
@@ -676,8 +689,10 @@
    string reason="";
    if(this.PortfolioCanOpenPosition(plan.symbol,plan.orderType,plan.lotSize,plan.entryPrice,reason))
       return true;
-   ::PrintFormat("%s > portfolio limit: %s. Trade skipped",__FUNCTION__,reason);
-   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,plan.strategy_id,(plan.orderType==ORDER_TYPE_BUY ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL),true),2.0,plan.symbol);
+   string text=plan.symbol;   // Change in V5: not printed; sparam = symbol;reason (the View shows it)
+   text+=";portfolio limit: ";
+   text+=reason;
+   this.EventSend((ushort)RISK_EVENT_ENTRY_BLOCKED,this.EventPack(bar_time,plan.strategy_id,(plan.orderType==ORDER_TYPE_BUY ? SIGNAL_DIRECTION_BUY : SIGNAL_DIRECTION_SELL),true),2.0,text);
    return false;
   }
  //+------------------------------------------------------------------+

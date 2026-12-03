@@ -65,8 +65,8 @@
       cells[c++]=::DoubleToString(::SymbolInfoDouble(symbols[b],(buy ? SYMBOL_BID : SYMBOL_ASK)),digits);
       cells[c++]=(state.usedMargin!=0 ? ::DoubleToString(state.usedMargin,2) : "");
       cells[c++]=(state.floatingPL!=0 ? ::DoubleToString(state.floatingPL,2) : "");
-      cells[c++]="";   // Manage, Close: buttons, a picture each
-      cells[c++]="";
+      cells[c++]="Manage";   // Manage, Close: buttons, the icon then the word (CTableCellView draws the text after the image)
+      cells[c++]="Close";
       rows++;
      }
    //--- The same baskets as shown: only the cells that changed are drawn (Price, Margin, Profit...), not the whole table

@@ -13,6 +13,7 @@
   {
    public:
     virtual string    Rule(void) const { return "ma_cross"; }
+    virtual bool      IsEvent(void) const { return true; }   // 2026-11-29: an Event, not a state (CConditionJudge::IsEvent)
     virtual bool      Direction(CStrategySlots *slots,const string slot,const string symbol,const ENUM_TIMEFRAMES timeframe,const int shift,ENUM_SIGNAL_DIRECTION &side) const;
   };
  bool CConditionMACross::Direction(CStrategySlots *slots,const string slot,const string symbol,const ENUM_TIMEFRAMES timeframe,const int shift,ENUM_SIGNAL_DIRECTION &side) const

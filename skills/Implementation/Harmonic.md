@@ -1,56 +1,47 @@
-# Implementation Harmonic Note
 
-> [!NOTE] Draft — chưa ổn định, sẽ dần được move sang `Notes/` khi đã chốt.
+> [!NOTE] Draft xong sẽ chuyển concept sang Note sau
+# Implementation Harmonic Note
 
 
 ## Concept
- - Harmonic Pattern là một loại object. Thêm nhóm BAR_INFORMATION_HARMONIC, các type từ 401 trở đi, mỗi bài của tác giả là một type: Gartley, Bat, Butterfly, Crab, Cypher, Shark, AB=CD, Three Drives.
- - Cả 8 bài dùng chung swing 5/5 và Tolerance 0.10. Chỗ khác nhau chỉ là các tỷ lệ Fibonacci. Vì vậy dùng một judge CHarmonicPattern : CJudge (HarmonicPattern.mqh, file mới), tổ chức giống CBarPattern:
- - IsFound(type), SetJudge(list, names[], values[]), Param(name).
- Find(type, index) switch sang FindGartley, FindCypher…
- Tỷ lệ và tolerance của từng type nằm trong Setting_BarSetup, default lấy theo tác giả.
+ - Harmonic Pattern là một loại object. Có 9 Harmonic Pattern × 2 (Bearish + Bullish), group `BAR_INFORMATION_HARMONIC`, mỗi bài của tác giả là một type:
+  + 403 Butterfly: `08. 17223 Butterfly_Pattern_EA.mq5`
+  + 405 Cypher: `15. 17865 Cypher_Harmonic_Pattern_EA.mq5`
+    * CD = 0.786 XC đặt D vào giữa C và X, nhưng tác giả lại đòi bearish phải có D > X (dòng 205, 225). Hai điều kiện mâu thuẫn, nên EA của tác giả cũng không bao giờ ra Cypher. Cypher chuẩn thì D nằm trong X. 
+
+  + 404 Crab: `27. 19099 Crab_Pattern_EA.mq5`
+  + 402 Bat: `28. 19105 Bat_Pattern_EA.mq5` 
+  + 401 Gartley: `29. 19111 Gartley_Pattern_EA.mq5`
+  + 407 AB=CD (reversal zones): `30. 19442 ABdCD_Pattern_EA.mq5` 
+  + 408 3 Drives: `31. 19449 Drives_Pattern_EA.mq5`
+  + 409 5 Drives: `32. 19463 Drives_Pattern_EA.mq5`  
+  + 406 Shark: `33. 19479 Shark_Pattern_EA.mq5` 
+ - Chart Pattern, group `BAR_INFORMATION_CHART_PATTERN`:
+  + 501 Head & Shoulders (cả Inverse): 
+    * **Error** `13. 17618 Head_f_Shoulders_Pattern.mq5`
+    * Tolerance tính bằng point tuyệt đối (15 / 30)
+
+  + 502 Double Top / Bottom: 
+   * `53. 23576 Double_Top_and_Double_Bottom.mq5`
+   * 
+  + 503 Quasimodo (QML): `49. 23141 Quasimodo_fQMl_Pattern_EA.mq5`
+ - Reference: `D:\MT5-Dev\Experts\Allan Munene Mutiiria\Automating Trading Strategies\`.
+ - Cả 9 bài Harmonic dùng chung swing 5/5 và Tolerance 0.10 (trừ Shark: khoảng tỷ lệ). Chỗ khác nhau chỉ là các tỷ lệ Fibonacci. Vì vậy Harmonic và Chart Pattern dùng luôn judge `CBarPattern` (`RuleXABCD`, `RuleABCD`, `RuleThreeDrives`… theo [Vướng mắc](#library)), không thêm class.
+  + Tolerance của từng type nằm trong `Setting_BarSetup` (Shark: khoảng `ab/bc/cd_min/max`), default lấy theo tác giả; tỷ lệ Fibonacci của các type khác viết cứng trong `CBarPattern::RuleXABCD`…
+ - Tất cả các bài này đã được modify khi implement vào System ở điểm cuối D (X, A, B, C vẫn là swing đã xác nhận), D tìm theo 2 cách:
+  + **FOUND:** phát hiện sớm bằng Pivot Point Reversal (1 nến bên phải), `CBarPattern::FindEarly`; chỉ live (RAM + Event), không vào DB.
+  + **CONFIRM:** xác nhận bằng swing (đủ `swing_strength` nến), `CBarPattern::FindPivot`; row trong DB do Python ghi. 
+  + **FOUND trong lịch sử (cho XGBoost):**
+   * FOUND rồi CONFIRM: lấy được từ DB, row CONFIRM ở D và row PPR ở nến D+1.
+   * FOUND rồi INVALID: không có row nào trong DB, nhưng tính lại được từ nến. Lúc live EA vẫn vào lệnh ở FOUND này, nên `pivot_patterns.founds` tính cả hai loại để XGBoost học cả FOUND sai (chạy thử BTCUSD M5: khoảng một nửa FOUND bị INVALID).
+   * Sau này làm UI sẽ On/Off được việc vào lệnh ở FOUND.
  - Swing không có param riêng cho harmonic: đọc rows của Swing High / Swing Low, như BOS đang làm.
-## Working with Event
-### Ai sở hữu và fire:
- - Rows swing là bit trên CBar, chủ sở hữu là CBarControl của cặp. CBarSwing báo SERIES_EVENTS_SWING khi có swing mới.
- - Harmonic chỉ đổi khi có swing mới (chính là D). Vì vậy CBarControl của đúng symbol/TF nghe SERIES_EVENTS_SWING rồi judge các type harmonic tại swing đó. Không quét lại mỗi nến.
- - Có pattern thì StoreRow rồi fire SERIES_EVENTS_HARMONIC. Đây là ID mới, contract giống SERIES_EVENTS_PATTERN: EventPack(time, type, side, is_new), dparam = TF, sparam = symbol.
-## No Duplicate:
- - CHarmonicPattern đọc rows swing đã có trên bar (InformationSide(SWING_HIGH/LOW)) để lấy 5 swing xen kẽ X-A-B-C-D gần nhất. Không tính lại swing (BOS hiện đang tính lại qua CBarSwing).
- - Các điểm X..D không lưu thêm. Rows swing đã có, nên CHarmonicPattern cho thêm một method lấy điểm (time/price) từ rows. View (vẽ XABCD) và Trading (SL/TP) cùng dùng method này, đúng như BarDefines ghi: "the View builds them in RAM from these rows".
- - Listener có sẵn tự nhận:
- - CBarMarkerCollection và GUIPannel_SoundAndMessageAlerts thêm SERIES_EVENTS_HARMONIC vào danh sách ID đang lọc.
-Strategy đọc rows qua slot Bar information. Việc này cũng giải quyết mục treo "Slot Bar information".
-## Sync Everywhere
-### Library:
-BarDefines: thêm group, các type, param names và default.
-CBar::InformationGroup thêm nhóm mới.
-CBarControl::Judge / Prepare nhận CHarmonicPattern.
-EventDefines thêm SERIES_EVENTS_HARMONIC.
-Database: Setting_BarInformation thêm các type mới, Setting_BarSetup thêm param. Rows đi vào bảng BarTimeSeriesCollection như hiện tại.
-### Python Library
- viết harmonic.py, dùng swing.py find_swings để tính lịch sử. Sau đó đo parity với EA.
-### EA Module:### 
- - tab Candle thêm switch cho group thứ 4 (BAR_INFORMATION_GROUP_TOTAL từ 3 thành 4). Marker vẽ tại D.
-### EA Web: ###  để sau.
-## Thứ tự làm: ##
- - Phát hiện pattern + Event + Python + marker, đo parity với log phát hiện của từng EA gốc.
- - Strategy cho từng harmonic (mỗi bài của tác giả một Strategy), với SL/TP lấy từ các điểm X..D. Đây là mục treo "Params của event Entry", tớ sẽ trao đổi riêng khi tới bước này.
-## Cần cậu chốt## 
- - Bit của row: nhóm Candle đã dùng 30/32 bit.
- - Khuyến nghị: thêm property BAR_PROP_INFORMATION_HARMONIC, mỗi group một property giống Smart Money.
-Cách còn lại là nhét vào các bit trống của Smart Money.
-Row đặt ở bar nào:
- - Khuyến nghị: bar của pivot D, giống swing (Shift = swing_strength). Event mang time của D, marker vẽ đúng tại D.
-Lock một nến của tác giả (thấy pattern rồi chờ nến sau mới vào lệnh):
- - Swing của System chỉ có khi đã được xác nhận, nên pattern không repaint.
- - Khuyến nghị: bỏ lock. Đây là thay đổi hành vi so với tác giả, nên tớ ghi vào phần parity để backtest chứng minh (gate 0).
-
-## Đã code đợt 1 (2026-11-23): phát hiện 9 Harmonic + 3 Chart Pattern
-
-EA compile 0/0; Python chạy test tổng hợp (Gartley, Bat, QM, Double Top) đúng; chưa chạy trên terminal.
+## Implementation 1 (2026-11-23): phát hiện 9 Harmonic + 3 Chart Pattern
+EA compile 0/0; Python chạy test tổng hợp (Gartley, Bat, QM, Double Top) đúng
 - [v] **Library:**
-  - `BarDefines.mqh`: group `BAR_INFORMATION_HARMONIC`, `BAR_INFORMATION_CHART_PATTERN` (trước `SIGNAL`, `GROUP_TOTAL` 5); type 401–409, 501–503, `BAR_INFOR_TYPE_LAST`; param + default theo input của từng EA.
+  - `BarDefines.mqh`: 
+   + group `BAR_INFORMATION_HARMONIC`, 
+   + `BAR_INFORMATION_CHART_PATTERN` (trước `SIGNAL`, `GROUP_TOTAL` 5); type 401–409, 501–503, `BAR_INFOR_TYPE_LAST`; param + default theo input của từng EA.
   - `Bar.mqh`: `InformationGroup` đưa type mới vào bit trống của `BAR_PROP_INFORMATION_SMART_MONEY` (bit 5–16).
   - `Judge.mqh`: `Shift()` → `Shift(type, index)`; `BarSwing.mqh`: `Strength()`, `IsWick()`.
   - `BarPattern.mqh`: `Pivots` (zigzag từ bit swing), `RuleXABCD` / `RuleABCD` / `RuleThreeDrives` / `RuleFiveDrives` / `RuleHeadShoulders` / `RuleDoubleTopBottom` / `RuleQuasimodo`, `FindPivot` (CONFIRM), `FindEarly` (FOUND), `Points`, `IsBeyond`.
@@ -68,18 +59,18 @@ EA compile 0/0; Python chạy test tổng hợp (Gartley, Bat, QM, Double Top) �
 
 ## Vướng mắc
 
-Xếp theo thành phần của [Workspace access policy](../AGENTS.md#workspace-access-policy). Mục chưa chốt ghi kèm khuyến nghị.
-
+ Xếp theo thành phần của. Mục chưa chốt ghi kèm khuyến nghị.
+ - [] BackTest không test được với Event SERIES_EVENTS_PATTERN_FOUND, sẽ tìm cách làm sau.
+ - [] tradeResult = obj_Trade.Buy(LotSize, _Symbol, entryPriceTrade, stopLoss, takeProfit, "Butterfly Signal"); Lưu ý là có CMessage
 ### Library
- -
- - [v] **Event của Harmonic đã đổi so với mục Working with Event ở trên:** X, A, B, C là swing đã xác nhận; D phát hiện sớm →  `SERIES_EVENTS_HARMONIC_FOUND`, swing xác nhận D →  `SERIES_EVENTS_HARMONIC_CONFIRM` (thay cho một `SERIES_EVENTS_HARMONIC`).
+ - [v] **Event của Harmonic:** X, A, B, C là swing đã xác nhận; D phát hiện sớm → `SERIES_EVENTS_PATTERN_FOUND`, swing xác nhận D → `SERIES_EVENTS_PATTERN` (CONFIRM).
   - **Library\Python:** số liệu cũ chỉ tính CONFIRM (có hay không) rồi ghi DB; không tính FOUND, không có Event.
   - Live: **Library** (`CBarControl`) chủ động tính FOUND / CONFIRM trên RAM rồi SendEvent; DB do Python ghi.
 
 - [v] **Nguồn D sớm:** PPR (1 nến phải, `SERIES_EVENTS_PATTERN` fire mỗi row, cùng chủ `CBarControl`); không dùng Fractal (`SERIES_EVENTS_SIGNAL` chỉ fire khi lật phía, cần template).
   - [] Đo sau, khi đã có Strategy: tỷ lệ FOUND → CONFIRM, tỷ lệ CONFIRM không có FOUND (PPR lọt D vì `protrude_min`) trong Strategy Tester.
 - [v] **Giá D giữa FOUND và CONFIRM:** PPR chỉ cho biết nến D; giá mọi điểm X..D (cả D lúc FOUND) lấy theo `price_basis` của swing (default wick, như tác giả) → FOUND và CONFIRM cùng giá, không tính lại tỷ lệ.
-- [v] **FOUND không thành CONFIRM:** `SERIES_EVENTS_HARMONIC_INVALID`, như FOUND chỉ live (RAM + Event, không vào DB). FOUND đang mở = bit FOUND trên `CBar` của D trong `swing_strength` nến gần nhất (không giữ list riêng); mỗi `SERIES_EVENTS_NEW_BAR`, nến vượt D → `CBarControl` xoá bit (`AddPatternType(type, SIGNAL_DIRECTION_NO_PATTERN)`) và fire INVALID.
+- [v] **FOUND không thành CONFIRM:** `SERIES_EVENTS_PATTERN_INVALID`, như FOUND chỉ live (RAM + Event, không vào DB). FOUND đang mở = bit FOUND trên `CBar` của D trong `swing_strength` nến gần nhất (không giữ list riêng); mỗi `SERIES_EVENTS_NEW_BAR`, nến vượt D → `CBarControl` xoá bit (`AddPatternType(type, SIGNAL_DIRECTION_NO_PATTERN)`) và fire INVALID.
 - [v] **Lưu FOUND / CONFIRM:** CONFIRM là type của harmonic (401–409), row trong DB do Python ghi; FOUND chỉ có trên RAM + Event (live), không vào DB. FOUND và CONFIRM là **cùng một bit** của type trên `CBar` của D: bit có trong `swing_strength` nến sau D = FOUND; tới nến xác nhận mà bit còn = CONFIRM; không thành swing thì xoá bit = INVALID. Bit nằm trong `BAR_PROP_INFORMATION_SMART_MONEY` có sẵn; DB giữ schema.
   - Hệ quả: Strategy vào lệnh ở FOUND không backtest được từ DB; cần thì Python tính thêm FOUND sau (gate 0).
 - [] **Harmonic và Chart Pattern dùng luôn `CBarPattern`, không thêm class judge mới** (No Duplicate).
@@ -93,9 +84,9 @@ Xếp theo thành phần của [Workspace access policy](../AGENTS.md#workspace-
   - Phải đổi để dùng chung:
     - `CJudge::Shift()` → `Shift(type)` (virtual): nến thì 0, pivot pattern thì `swing_strength` (row CONFIRM ở nến D). `CJudge::Calculate` và `CBarSwing` gọi theo chữ ký mới.
     - `CBarControl::Prepare`: type pivot pattern lấy param của type + param Swing High / Low (như BOS / CHoCH).
-  - Event: CONFIRM là row do `CJudge::Calculate` tìm → dùng luôn `SERIES_EVENTS_PATTERN` (key = type), listener sẵn có (`CBarMarkerCollection`, alert) tự nhận. Chỉ thêm ID cho phần ngoài row: `SERIES_EVENTS_PATTERN_FOUND`, `_INVALID`, `_BREAK`, `_RETEST`; thay tên `SERIES_EVENTS_HARMONIC_*` ở trên.
+  - Event: CONFIRM là row do `CJudge::Calculate` tìm → dùng luôn `SERIES_EVENTS_PATTERN` (key = type), listener sẵn có (`CBarMarkerCollection`, alert) tự nhận. Chỉ thêm ID cho phần ngoài row: `SERIES_EVENTS_PATTERN_FOUND`, `_INVALID`, `_BREAK`, `_RETEST`.
   - Lifecycle do `CBarControl` chạy: FOUND (live, nghe PPR) → CONFIRM (row) / INVALID (live, xoá bit FOUND); type có `Neckline` thêm BREAK → RETEST (luật kiểm "mức đang mở" chung với BOS/CHoCH/Sweep).
-  - Bit: hai group (Harmonic, Chart Pattern) dùng bit trống của `BAR_PROP_INFORMATION_SMART_MONEY` (5 + 9 harmonic + 3 chart = 17/32, còn chỗ cho Sweep); không thêm property (thay khuyến nghị `BAR_PROP_INFORMATION_HARMONIC` ở mục Cần cậu chốt phía trên).
+  - Bit: hai group (Harmonic, Chart Pattern) dùng bit trống của `BAR_PROP_INFORMATION_SMART_MONEY` (5 + 9 harmonic + 3 chart = 17/32, còn chỗ cho Sweep); không thêm property `BAR_PROP_INFORMATION_HARMONIC`.
   - Library\Python: luật đặt cạnh `patterns.py` (cùng chỗ với nến), chuỗi pivot từ `swing.find_swings`.
 - [] **Strategy đợt đầu vào lệnh ở CONFIRM:** engine Strategy judge theo rows tại `SERIES_EVENTS_NEW_BAR`, FOUND không phải row. CONFIRM cũng đúng concept tác giả (swing 5/5 + lock một nến), Python backtest được. Vào lệnh ở FOUND để sau (`CStrategyCollection` nghe `..._FOUND`).
 - [v] **Swing:** dùng swing của System (`CBarSwing`), làm đúng concept của Reference; không chép chi tiết so `>` / `>=` của từng bài.
@@ -111,13 +102,45 @@ Xếp theo thành phần của [Workspace access policy](../AGENTS.md#workspace-
 - [] **Strategy đọc Bar information:** `CStrategySlots` mới có `Indicator` / `Signal`; slot `COLLECTION_SERIES_ID` chưa đọc được (mục treo "Slot Bar information"; `CStrategyManager::SlotAvailable` đã nhận slot này).
   - Đề xuất: rule chung `bar_info` (`CConditionBarInfo`) đọc `InformationSide(type)` trên bar, lùi thêm `Shift()` của type (row CONFIRM ở nến D, nến vừa đóng là nến xác nhận); dùng cho mọi type Bar information (Pin Bar, BOS, Sweep…). `engine.py` có rule tương ứng.
 - [] **SL/TP làm hai bước:** (a) Entry trước với SL/TP hiện có của Trading (base SL, `TakeProfitRatio`) để đo phát hiện + Entry; (b) sau đó `CTradingControl` nhận `STRATEGY_EVENT_ENTRY`, lấy điểm từ `CBarControl` (`CPivotPattern::Points`), luật SL/TP từng type theo tác giả.
-- [] CBarPattern::Param > the parameter tolerance is not in Setting_BarSetup
+- [v] **Tolerance trong `Setting_BarSetup`:** `CBarPattern::Param(BAR_PARAM_TOLERANCE)` đọc đúng row của type (401–405, 407–409: 0.1; 502: 10 %; 501: `shoulder/trough_tolerance` % chiều cao), `pivot_patterns.py` đọc cùng key.
+- [] **Sửa 3 luật (2026-11-28, chờ test terminal; EA `BarPattern.mqh` và Python `pivot_patterns.py` cùng sửa):** đếm trên DB 3 năm thì Cypher 0 ở mọi cặp, H&S chỉ có trên Forex, Quasimodo quá nhiều.
+  + **405 Cypher:** `inside_x`. Bài gốc 15. 17865 (dòng 205, 225) đòi D vượt X, nhưng CD = 0.786 XC đặt D giữa C và X: không bao giờ ra pattern, EA của tác giả cũng vậy.
+  + **501 H&S:** `shoulder_tolerance` / `trough_tolerance` là % chiều cao (Head tới giữa hai đáy), mặc định 10 / 20, như 502. Bài gốc 13. 17618 dùng point: 15 point của XAUUSD / BTCUSD là 0.15 USD.
+  + **503 Quasimodo:** thêm `trend_pivots` (mặc định 2, 0 = tắt) như `InpRequirePriorTrend` / `InpTrendPivots` của 49. 23141: các pivot trước vai trái bậc thang vào vai. Không port `InpSkipSharedShoulder` (trạng thái giữa các lần arm; System mỗi D một row).
+  + **502 Double Top / Bottom:** luật khớp tác giả; tác giả chỉ arm rồi chờ phá neckline trong 50 nến mới vào lệnh: phần đó là Strategy của Chart Pattern (chưa có).
+  + Chạy thử Python 20000 nến (XAUUSD M1 / BTCUSD M5 / EURUSD M1): Cypher 3 / 5 / 1, H&S 33 / 38 / 18, Quasimodo 140 / 145 / 126 (tắt trend: 341 / 367 / 271).
+  + Đã xoá mark của 405, 501, 503 và Strategy 405 trong `Setting_Sync`: Python xoá bit cũ và tính lại. `history_on` = 0 cho tới khi test xong.
 - [] **View vẽ pattern (`CBarMarkerCollection`)**, theo [Avoid Bug](../rules/2.%20CodingRule.md#avoid-bug):
   - [v] `SyncPivotPatterns` giữ / xoá / tạo như `SyncMarkers` (tên `type_time_side`); trước đó xoá rồi tạo lại mọi shape mỗi lần (29 shape: EA treo 2–14 s). Đo 2026-11-26: sang nến giữ shape, 0–1 ms (trước 2–14 s); zoom out chỉ tạo shape mới vào view (16 shape 778 ms ≈ 49 ms một shape → cần mục bỏ chờ chart bên dưới).
   - [v] `SyncTrades` giữ / xoá / tạo như `SyncMarkers` (tên `strategy_entry_exit`); `SyncTrades`, `SyncPivotPatterns` nhận symbol / TF từ `SyncMarkers`; `CChartObj::VisibleRange` hỏi symbol / TF một lần. Compile 0/0, chờ đo.
   - [v] `CGStdBaseObj::CreateObject` / `CGStd*Obj::Create` không hỏi chart: subwindow = tham số của `ObjectCreate`, Digits của `::Symbol()`, property mặc định không đọc lại (`Trend`, `Triangle`, `Rectangle`). Trace: 8 Composite dùng, không chỗ nào đọc lại các property đó. Compile 0/0, chờ đo.
     + `CGStdRectangleLabelObj` vẫn đọc lại: mặc định chưa chắc, ít object (box của `CBarMarker`, `CTradingLevelBubble`).
   - [] Zoom out ~1.1 s một lần (`Read_RAM` 580 ms đọc DB vùng trước RAM, `SyncTrades` 246 ms, `Arrange` 200 ms, tạo shape) và init `PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE` 5–7 s: đo lại sau hai mục trên.
+  - [] **Note tạm 2026-11-28, chờ test terminal** (compile 0/0):
+    + **Một hình cho mỗi X:** 2 Butterfly chung X A B C, khác D (D1 rồi D2 cao hơn, không có swing low giữa) thành 2 shape chồng nhau (tên theo D); tam giác X A B trùng nhau mất màu (fill object sau nến trộn màu), 2 tên đè nhau. Nay `SyncPivotPatterns` đặt tên `type_X_side_D`, cùng `type_X_side` chỉ vẽ D mới nhất (như 08. 17223 đặt tên theo `X.time`). X của row lấy qua `PivotPoints` một lần (cache `PivotX` theo cặp; `BAR_INFORMATION_MANAGER_EVENT_SETUP_CHANGED` xoá cache).
+    + Tên giữa hình của Harmonic thêm hướng: "Bearish Butterfly" (như tác giả).
+    + **Click vào hình thì zoom** (như click đường Position của Strategy): `CBarMarkerCollection::OnMouse` (nhấn và nhả trái cùng chỗ trên một cạnh, ≤ `PIVOT_SHAPE_HIT_PIXELS` 4 px; kéo chart không tính) → `PatternAt` (`CPivotPatternShape::HitTest`, một điểm tham chiếu của chart như `CStrategyTrade::Arrange`, chỉ hỏi chart lúc nhấn / nhả) → `BAR_MARKER_EVENT_PATTERN_CLICK` (lparam `EventPack(X, type, side)`, dparam D, sparam symbol) → `CChartObj::ShowRange(X, D)`.
+    + Cần xem khi test: click lên panel ngay trên một cạnh của hình cũng zoom (chưa lọc vùng panel che).
+- [] **Strategy của Pivot Pattern (đang bàn 2026-11-28):** Entry ở FOUND và CONFIRM (Anhnt: vào cả hai, On / Off bằng `EntryStrategies`); SL là việc của Risk (`StopLossTemplates`), không lấy SL × 3 của tác giả.
+  - Tác giả (08. 17223): TP3 = C, TP1 / TP2 = 1/3, 2/3 từ Entry tới C; một lệnh TP = TP2, SL = Entry ± 3 × (Entry − TP2); TP1 / TP3 chỉ vẽ; chờ 1 nến, một lệnh mỗi X, không vào khi symbol đã có Position.
+  - Không port lock theo X (`g_lockedPatternX`) và "symbol đã có Position": System mỗi Entry là một Event, như không port `canOpenTrade` ([Trading](../../Library/Trading/AGENTS.md#implementation)).
+  - **Điểm 1, dùng chung:** cách xác định D giống nhau ở cả 12 type (`FindEarly`: PPR → FOUND, `FindPivot`: swing → CONFIRM; chỉ `RulePivot` khác: tỷ lệ / hình học); type là nguồn của slot `COLLECTION_SERIES_ID`. TP mỗi type khác nhau (Butterfly / Cypher: theo C; H&S, Double: theo neckline) nên TP phải biết type của Entry.
+    + [] **Đã code 2026-11-28, chờ test terminal** (compile 0/0), 9 Harmonic, mỗi type một Strategy (`strategy_id` = type, TP biết type của Entry):
+      * `CSetting_PivotPattern(type, name, reference)` (`Setting_PivotPattern.mqh`): slot `Pattern` (`COLLECTION_SERIES_ID`, type), entry BUY / SELL rule `pivot_pattern`, không có exit; 9 dòng trong `CStrategyManager::Catalog`.
+      * Một rule `pivot_pattern` cho cả FOUND và CONFIRM (`ConditionPivotPattern.mqh`): engine AND các row cùng role / side, nên hai row FOUND / CONFIRM riêng sẽ không bao giờ cùng đúng. Thay cho đề xuất `pattern_found` + `bar_info` ở trên.
+      * `CBarControl::PatternEntry(type, closed, side)`: CONFIRM = nến `closed` lùi `SwingStrength` là swing và còn bit của type; FOUND = nến `closed` có PPR, nến trước có bit; chờ (`false`) khi `CalculatePivotPatterns` chưa xét nến đó.
+      * `CStrategySlots::Bars(slot, type)` (forward declare `CBarControl`), `CStrategyPairSlots` lấy series của cặp từ `CBarTimeSeriesCollection`.
+      * [] Python ([Sync Everywhere](../AGENTS.md#sync-everywhere), 2026-11-28, chờ test terminal): `engine.py` rule `_pivot_pattern` (`SERIES_RULES`), FOUND và CONFIRM như `PatternEntry` (CONFIRM thắng trên cùng nến). FOUND là [Calculation Data](../Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data) (tính lại được từ nến), Python tính cả lịch sử, không cần EA ghi.
+        - `pivot_patterns.confirms` (`calculate` dùng chung) và `pivot_patterns.founds` (port `FindEarly`: nến có PPR, D = nến trước; pivot trước D chỉ lấy swing đã confirm tới nến đó, không nhìn trước). FOUND chỉ là row `entry` của Strategy, không ghi row của type (row đó ở D, trùng CONFIRM).
+        - `main.build_jobs` gắn `slot["pattern"]` (type, params, params Swing High / Low, params PPR hoặc None) cho slot `collection_series`; không có type PPR thì không có FOUND, như EA.
+        - Chạy thử BTCUSD M5 5000 nến: CONFIRM = số row CONFIRM của type, entry = D + 5 nến; FOUND khoảng một nửa thành CONFIRM trên cùng D (vd Gartley FOUND 12 / CONFIRM 9 / chung 5, AB=CD 23 / 34 / 14). Chưa đối chiếu FOUND với EA trên terminal.
+        - XGBoost tự phân biệt FOUND / CONFIRM qua feature (ở CONFIRM đã thấy row của type tại D), label đo cả FOUND bị INVALID.
+      * Chưa có: TP của pattern (đang dùng `TakeProfitRatio`); 3 Chart Pattern.
+      * [v] `Test\Strategy Parity Engine.mq5` (Profitunity) chạy lại 2026-11-28 sau khi engine có rule mới: BTCUSD M5 1000 nến, 8 / 8 khớp, 0 lệch.
+  - **Điểm 2, TP là một Strategy:** role TP On / Off như SL ([Trading Setting](../Notes/Concepts.md#trading): On / Off từng role lấy từ Strategy nào), vd thêm danh sách TP như `StopLossTemplates`; Pivot Pattern là một nguồn TP, không có thì `TakeProfitRatio`.
+    + Nhiều nguồn TP cùng On (Anhnt 2026-11-28): plan dùng [XGBoost](InterGratedXGBoost.md) predict cả TP; chưa có thì TP nào giá chạm trước được áp dụng. Plan [CTradeSetupBox](TradeSetupBox.md) manage cả Basket: các TP hiện trong box, kéo lên / xuống ở Live.
+    + Một request một `tp`: TP giá chạm trước = TP gần giá vào nhất; ghép như role khác ([Ghép role](../Notes/Concepts.md#trading), cạnh "`sl` gần giá vào nhất"). Ổn định thì ghi vào Concepts.md.
+    + Plan: Trailing TP (dời TP khi lệnh đang chạy, như Trailing của SL).
 
 ### Library\Python
 - [] Luật Harmonic / Chart Pattern cạnh `patterns.py`, Sweep trong `structure.py`: dùng `swing.find_swings`; cùng luật với EA (Sync Everywhere).
@@ -133,7 +156,6 @@ Xếp theo thành phần của [Workspace access policy](../AGENTS.md#workspace-
 - Để sau.
 
 ### Reference-only
-- [] Harmonic có **9** bài, không phải 8 như mục Concept: thêm 32. 19463 **5 Drives**. Danh sách: 08 Butterfly, 15 Cypher, 27 Crab, 28 Bat, 29 Gartley, 30 AB=CD, 31 3 Drives, 32 5 Drives, 33 Shark.
-- [] Chart Pattern: 13 H&S, 49 Quasimodo (QML), 53 Double Top / Bottom.
+- [v] Danh sách Harmonic (9 bài, thêm 32. 19463 **5 Drives**) và Chart Pattern: ở mục [Concept](#concept).
 - [] Sweep: 46 Liquidity Sweep, 50 Turtle Soup.
 - [] Mức theo range phiên (chưa đọc code): 09 Asian Breakout, 24 London Breakout, 41 CRT, 42 ORB.

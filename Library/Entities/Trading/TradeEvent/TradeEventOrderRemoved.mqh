@@ -32,6 +32,8 @@
     //--- (1) Display a brief message about the event in the journal, (2) Send the event to the chart
      virtual void      PrintShort(void);
      virtual void      SendEvent(void);
+    //--- New in V5: the short message (as the other events): PrintShort prints it, SendEvent sends it
+     string            EventsMessage(void);
   };
  #endif // CTRADEEVENTORDERREMOVED_MQH_DECLARATION
  #ifndef CTRADEEVENTORDERREMOVED_MQH_IMPLEMENTATION
@@ -63,6 +65,13 @@
  //+------------------------------------------------------------------+
  void CTradeEventOrderRemoved::PrintShort(void)
   {
+   ::Print(this.EventsMessage());
+  }
+ //+------------------------------------------------------------------+
+ //| New in V5: the short message (was built in PrintShort)           |
+ //+------------------------------------------------------------------+
+ string CTradeEventOrderRemoved::EventsMessage(void)
+  {
    string head="- "+this.TypeEventDescription()+": "+TimeMSCtoString(this.TimePosition())+" -\n";
    string sl=(this.PriceStopLoss()>0 ? ", sl "+::DoubleToString(this.PriceStopLoss(),this.m_digits) : "");
    string tp=(this.PriceTakeProfit()>0 ? ", tp "+::DoubleToString(this.PriceTakeProfit(),this.m_digits) : "");
@@ -74,16 +83,18 @@
    string magic=(this.Magic()!=0 ? ", "+CMessage::Text(MSG_ORD_MAGIC)+" "+(string)this.Magic()+magic_id+group_id1+group_id2+pend_req_id : "");
    string type=this.TypeOrderFirstDescription()+" #"+(string)this.TicketOrderEvent();
    string price=" "+CMessage::Text(MSG_LIB_TEXT_AT_PRICE)+" "+::DoubleToString(this.PriceOpen(),this.m_digits);
-   string txt=head+this.Symbol()+" "+CMessage::Text(MSG_LIB_TEXT_DELETED)+" "+vol+" "+type+price+sl+tp+magic;
-   ::Print(txt);
+   return head+this.Symbol()+" "+CMessage::Text(MSG_LIB_TEXT_DELETED)+" "+vol+" "+type+price+sl+tp+magic;
   }
 //+------------------------------------------------------------------+
 //| Send the event to the chart                                      |
 //+------------------------------------------------------------------+
 void CTradeEventOrderRemoved::SendEvent(void)
   {
-   this.PrintShort();
-   this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.PriceOpen(),this.Symbol());
+   //--- Change in V5: not printed; the message goes with the event (sparam = symbol;message), the View shows it (CGUIPannel: a tooltip)
+   string text=this.Symbol();
+   text+=";";
+   text+=this.EventsMessage();
+   this.EventSend((ushort)this.m_trade_event,this.TicketOrderEvent(),this.PriceOpen(),text);
   }
  #endif // CTRADEEVENTORDERREMOVED_MQH_IMPLEMENTATION
 #endif // CTRADEEVENTORDERREMOVED_MQH

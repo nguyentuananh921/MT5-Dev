@@ -1,17 +1,19 @@
 """pivot_patterns.py: the pivot patterns (Harmonic, Chart Pattern) of Setting_BarInformation. A pattern is N alternating pivots, the pivots are the swings of
 swing.py with the parameters of Swing High / Swing Low; two of a kind in a row keep the more extreme (49. 23141 QM, AddPivotToZigZag), a bar with both swings
 is a high. Its row is on the bar of the last pivot, known when the swing of that pivot is confirmed (CONFIRM): `since` is compared with that bar. FOUND
-(the last pivot a Pivot Point Reversal, live) is the EA's only, it is not saved.
+(the last pivot a Pivot Point Reversal, founds) is not a row of the type (the EA keeps it on RAM): only the Entry of the strategy (Strategy\\engine.py).
 MQL: CBarPattern::Pivots, RuleXABCD, RuleABCD, RuleThreeDrives, RuleFiveDrives, RuleHeadShoulders, RuleDoubleTopBottom, RuleQuasimodo say the same.
 Reference: Allan Munene Mutiiria\\Automating Trading Strategies (the rule of each EA)."""
 import bisect
 
+import patterns
 import structure
 import swing
 
 # the param names of Setting_BarSetup (BarDefines.mqh BAR_PARAM_*)
 TOLERANCE, AB_MIN, AB_MAX, BC_MIN, BC_MAX, CD_MIN, CD_MAX = "tolerance", "ab_min", "ab_max", "bc_min", "bc_max", "cd_min", "cd_max"
-SHOULDER_TOLERANCE, TROUGH_TOLERANCE = "shoulder_tolerance_points", "trough_tolerance_points"
+SHOULDER_TOLERANCE, TROUGH_TOLERANCE = "shoulder_tolerance", "trough_tolerance"   # 2026-11-28: percent of the height (was "..._points")
+TREND_PIVOTS = "trend_pivots"   # 2026-11-28: Quasimodo, the prior trend (49. InpTrendPivots)
 MIN_BARS, MAX_BARS, BARS_MULTIPLIER, LEG_BALANCE = "min_bars", "max_bars", "bars_multiplier", "leg_balance"
 
 
@@ -33,8 +35,8 @@ def _xabcd(name, p, hi, params, point):
         holds = abs(ab - 0.618 * xa) <= tol * xa and ab > 0 and 0.382 * ab <= bc <= 0.886 * ab and abs(ad - 1.618 * xa) <= tol * xa and beyond_x
     elif name == "Butterfly":
         holds = abs(ab - 0.786 * xa) <= tol * xa and 0.382 * xa <= bc <= 0.886 * xa and 1.27 * xa <= cd <= 1.618 * xa and beyond_x
-    elif name == "Cypher":
-        holds = 0.382 * xa <= ab <= 0.618 * xa and 1.272 * ab <= bc <= 1.414 * ab and xc > 0 and abs(cd - 0.786 * xc) <= tol * xc and beyond_x
+    elif name == "Cypher":   # 2026-11-28: inside X (was beyond_x, as 15. 17865: CD = 0.786 XC puts D between C and X, so it never held)
+        holds = 0.382 * xa <= ab <= 0.618 * xa and 1.272 * ab <= bc <= 1.414 * ab and xc > 0 and abs(cd - 0.786 * xc) <= tol * xc and inside_x
     elif name == "Shark":
         holds = (params[AB_MIN] * xa <= ab <= params[AB_MAX] * xa and params[BC_MIN] * ab <= bc <= params[BC_MAX] * ab
                  and params[CD_MIN] * bc <= cd <= params[CD_MAX] * bc and d * (dd - b) > 0)
@@ -90,13 +92,14 @@ def _five_drives(p, hi, params):
 
 
 def _head_shoulders(idx, p, hi, params, point):
-    """Head & Shoulders, Inverse (13. 17618): the head beyond both shoulders, shoulders and troughs level within their tolerance (points),
-    the sides min_bars-max_bars bars and uniform (bars_multiplier)."""
+    """Head & Shoulders, Inverse (13. 17618): the head beyond both shoulders, shoulders and troughs level within their tolerance (percent of the height:
+    the head over the middle of the troughs, 2026-11-28, was points: Forex only), the sides min_bars-max_bars bars and uniform (bars_multiplier)."""
     d = 1.0 if hi[0] else -1.0
     ls, t1, h, t2, rs = p
     if not (d * (h - ls) > 0 and d * (h - rs) > 0):
         return None
-    if not (abs(ls - rs) < params[SHOULDER_TOLERANCE] * point and abs(t1 - t2) < params[TROUGH_TOLERANCE] * point):
+    height = d * (h - (t1 + t2) / 2.0)
+    if height <= 0 or abs(ls - rs) > params[SHOULDER_TOLERANCE] / 100.0 * height or abs(t1 - t2) > params[TROUGH_TOLERANCE] / 100.0 * height:
         return None
     ls_to_head, head_to_rs = idx[2] - idx[0], idx[4] - idx[2]
     lo, hi_bars = int(params[MIN_BARS]), int(params[MAX_BARS])
@@ -127,12 +130,17 @@ def _double_top_bottom(idx, p, hi, params):
 
 
 def _quasimodo(p, hi):
-    """Quasimodo (49. 23141): shoulder, leg, head beyond the shoulder, the last pivot beyond the leg. A high shoulder: the bearish QM (Sell)."""
-    d = 1.0 if hi[0] else -1.0
-    s, l, h, b = p
-    if d * (h - s) > 0 and d * (s - l) > 0 and d * (l - b) > 0:
-        return "SELL" if hi[0] else "BUY"
-    return None
+    """Quasimodo (49. 23141): shoulder, leg, head beyond the shoulder, the last pivot beyond the leg. A high shoulder: the bearish QM (Sell).
+    New 2026-11-28: the prior trend (49. IsPriorTrendConfirmed): the pivots before the shoulder (trend_pivots of them) stair-step into it, each with the one
+    two before it (up for the bearish QM)."""
+    first = len(p) - 4   # the shoulder
+    d = 1.0 if hi[first] else -1.0
+    s, l, h, b = p[first:]
+    if not (d * (h - s) > 0 and d * (s - l) > 0 and d * (l - b) > 0):
+        return None
+    if any(not d * (p[i + 2] - p[i]) > 0 for i in range(first - 1)):
+        return None
+    return "SELL" if hi[first] else "BUY"
 
 
 # name (Setting_BarInformation) -> pivots of the pattern, its rule(idx, prices, highs, params, point)
@@ -148,8 +156,14 @@ RULES = {
     "5 Drives": (6, lambda i, p, h, pr, pt: _five_drives(p, h, pr)),
     "Head & Shoulders": (5, lambda i, p, h, pr, pt: _head_shoulders(i, p, h, pr, pt)),
     "Double Top / Bottom": (3, lambda i, p, h, pr, pt: _double_top_bottom(i, p, h, pr)),
-    "Quasimodo": (4, lambda i, p, h, pr, pt: _quasimodo(p, h)),
+    "Quasimodo": (lambda pr: 4 + max(0, int(pr.get(TREND_PIVOTS, 0))), lambda i, p, h, pr, pt: _quasimodo(p, h)),   # 2026-11-28: + the prior trend
 }
+
+
+def _count(name, params):
+    """The pivots of the pattern (CBarPattern::PivotCount): a number, or a function of its params."""
+    count = RULES[name][0]
+    return count(params) if callable(count) else count
 
 
 def context(high_params, low_params):
@@ -173,16 +187,19 @@ def _swings(bars, high_params, low_params):
     return high_at, low_at, strength_high, strength_low
 
 
-def _pivots(d_index, d_high, d_price, count, order, kinds, prices, lookback):
+def _pivots(d_index, d_high, d_price, count, order, kind_at, lookback):
     """The `count` alternating pivots ending at the last one (the oldest first), as CBarPattern::Pivots: None when there are not enough, or a pivot
-    of the same kind right before it is more extreme."""
+    of the same kind right before it is more extreme. kind_at(index): (is_high, price) of the swing of that bar the pattern sees, None: none."""
     r_idx, r_price, r_high = [d_index], [d_price], [d_high]
     pos = bisect.bisect_left(order, d_index) - 1
     oldest = d_index - lookback
     while pos >= 0 and order[pos] >= oldest and len(r_idx) <= count:
         i = order[pos]
-        kind, value = kinds[i], prices[i]
         pos -= 1
+        seen = kind_at(i)
+        if seen is None:
+            continue
+        kind, value = seen
         if kind == r_high[-1]:
             if (value > r_price[-1]) if kind else (value < r_price[-1]):
                 if len(r_idx) == 1:
@@ -198,10 +215,10 @@ def _pivots(d_index, d_high, d_price, count, order, kinds, prices, lookback):
     return r_idx, r_price, r_high
 
 
-def calculate(name, bars, params, high_params, low_params, since=0, until=None):
-    """The CONFIRM rows of a pivot pattern: a list of (bar time of the last pivot, side), the bar that confirms it after since (its pivot before
-    until when it is given). At a confirming bar a high last pivot is tried first, as CBarPattern::FindPivot."""
-    count, rule = RULES[name]
+def confirms(name, bars, params, high_params, low_params, since=0):
+    """The CONFIRM of a pivot pattern: a list of (index of the confirming bar, index of the last pivot, side), the bar after since. At a confirming bar
+    a high last pivot is tried first, as CBarPattern::FindPivot."""
+    count, rule = _count(name, params), RULES[name][1]
     times = bars["time"].to_numpy()
     point = float(bars.attrs.get("point") or 0.0)
     high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params)
@@ -212,9 +229,9 @@ def calculate(name, bars, params, high_params, low_params, since=0, until=None):
         kinds[i], prices[i] = True, p
     order = sorted(kinds)
     lookback = structure.lookback()
-    confirms = sorted({d + strength_high for d in high_at} | {d + strength_low for d in low_at})
-    rows = {}
-    for c in confirms:
+    kind_at = lambda j: (kinds[j], prices[j])
+    out = []
+    for c in sorted({d + strength_high for d in high_at} | {d + strength_low for d in low_at}):
         if c >= len(times) or int(times[c]) <= since:
             continue
         for high in (True, False):
@@ -222,13 +239,58 @@ def calculate(name, bars, params, high_params, low_params, since=0, until=None):
             at = high_at if high else low_at
             if d not in at:
                 continue
-            chain = _pivots(d, high, at[d], count, order, kinds, prices, lookback)
+            chain = _pivots(d, high, at[d], count, order, kind_at, lookback)
             if chain is None:
                 continue
             side = rule(chain[0], chain[1], chain[2], params, point)
             if side is None:
                 continue
-            if until is None or int(times[d]) < until:
-                rows.setdefault(int(times[d]), side)
+            out.append((c, d, side))
             break
+    return out
+
+
+def founds(name, bars, params, high_params, low_params, ppr_params, since=0):
+    """The FOUND of a pivot pattern, as CBarPattern::FindEarly: a list of (index of the bar, index of the last pivot, side), the bar after since. The bar
+    completes a Pivot Point Reversal (patterns.py, ppr_params of its type), its middle bar (the one before) is the last pivot D: a high when it sticks out
+    up. The pivots before D are the swings confirmed by the bar (on the RAM of the EA then): no bar after it is looked at. Not saved as a row of the type
+    (its row is on D, as the CONFIRM one), only the Entry of the strategy (Strategy\\engine.py)."""
+    count, rule = _count(name, params), RULES[name][1]
+    times = bars["time"].to_numpy()
+    point = float(bars.attrs.get("point") or 0.0)
+    high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params)
+    order = sorted(set(high_at) | set(low_at))
+    lookback = structure.lookback()
+    ppr = patterns.pivot_point_reversal(patterns.candles_of(bars), ppr_params)
+    top_high, top_low = swing.swing_prices(bars, swing.use_wick(high_params))[0].to_numpy(dtype=float), \
+        swing.swing_prices(bars, swing.use_wick(low_params))[1].to_numpy(dtype=float)   # CBarPattern::PivotPrice of D, not a swing yet
+    out = []
+    for i in range(2, len(times)):
+        if ppr[i] == patterns.NONE or int(times[i]) <= since:
+            continue
+        d, high = i - 1, ppr[i] == patterns.BEARISH   # the middle bar sticks out up: a high
+
+        def kind_at(j, i=i):
+            if j in high_at and j + strength_high <= i:   # a bar with both: the high
+                return True, high_at[j]
+            if j in low_at and j + strength_low <= i:
+                return False, low_at[j]
+            return None
+        chain = _pivots(d, high, top_high[d] if high else top_low[d], count, order, kind_at, lookback)
+        if chain is None:
+            continue
+        side = rule(chain[0], chain[1], chain[2], params, point)
+        if side is not None:
+            out.append((i, d, side))
+    return out
+
+
+def calculate(name, bars, params, high_params, low_params, since=0, until=None):
+    """The CONFIRM rows of a pivot pattern: a list of (bar time of the last pivot, side), the bar that confirms it after since (its pivot before
+    until when it is given)."""
+    times = bars["time"].to_numpy()
+    rows = {}
+    for _, d, side in confirms(name, bars, params, high_params, low_params, since):
+        if until is None or int(times[d]) < until:
+            rows.setdefault(int(times[d]), side)
     return sorted(rows.items())

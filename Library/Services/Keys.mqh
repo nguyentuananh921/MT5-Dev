@@ -19,6 +19,8 @@
       string            KeySymbol(const long key_code);
      // --- Returns the state of the Ctrl key
       bool              KeyCtrlState(void);
+     // --- 2026-11-29: the state of the Tab key (CHARTEVENT_MOUSE_MOVE tells Shift / Ctrl in sparam, not Tab)
+      bool              KeyTabState(void)  { return(::TerminalInfoInteger(TERMINAL_KEYSTATE_TAB)<0); }
    };
  #ifndef CKEYS_MQH_IMPLEMENTATION
  #define CKEYS_MQH_IMPLEMENTATION
