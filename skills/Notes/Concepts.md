@@ -4,7 +4,6 @@
   **Concept** theo [bài 1 của DoEasy](https://www.mql5.com/en/articles/5654#concept):
   - Một Data Object biểu diễn một thực thể dữ liệu; các object cùng loại có cùng tập property.
   - Class định nghĩa tập property của object và các thao tác tối thiểu để lưu trữ, sắp xếp, hiển thị và truy xuất dữ liệu.
-
   **Ví dụ trong bài:** `COrder` biểu diễn dữ liệu order, deal hoặc position; `ENUM_ORDER_STATUS` cho biết object đang đại diện cho loại nào.
 
   **Implementation:** xem [Update.md — Library](Update.md#library) và AGENTS.md của thư mục code, không ghi ở đây.
