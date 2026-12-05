@@ -466,7 +466,6 @@
   {
    if(parent==NULL || chart==NULL || pairs==NULL || information==NULL || templates==NULL)
       return;
-   const ulong debug_t0=::GetMicrosecondCount();
    const long chart_id=chart.ID();
    const string sym=chart.Symbol();
    const ENUM_TIMEFRAMES tf=chart.Timeframe();
@@ -480,14 +479,11 @@
    const int newest=first_visible_bar-visible_bars+1-BAR_MARKER_ARRANGE_MARGIN;
    datetime t_older=::iTime(sym,tf,first_visible_bar+BAR_MARKER_ARRANGE_MARGIN);
    datetime t_newer=::iTime(sym,tf,newest>0 ? newest : 0);
-   const ulong debug_t1=::GetMicrosecondCount();
    //--- One chart query a pass: the first visible bar at the top price, every badge is placed from it
    int ref_x=0,ref_y=0;
    const datetime ref_time=::iTime(sym,tf,first_visible_bar);
    if(ref_time==0 || !::ChartTimePriceToXY(chart_id,0,ref_time,price_max,ref_x,ref_y))
       return;   // the chart has not this bar yet
-   const ulong debug_t2=::GetMicrosecondCount();
-   int debug_shown=0,debug_hidden=0;
    CBarMarker *list[];
    int n=0;
    int  px[],py[];
@@ -537,12 +533,10 @@
       if(shown && !m.m_visible)
         {
          m.Show();
-         debug_shown++;
         }
       else if(!shown && m.m_visible)
         {
          m.Hide();
-         debug_hidden++;
         }
       if(!m.m_visible || m.m_time<t_older || m.m_time>t_newer)
          continue;
@@ -553,7 +547,6 @@
       n++;
      }
    ::ArraySort(order);
-   const ulong debug_t3=::GetMicrosecondCount();
    CBarMarker *sorted[];   // oldest candle first: the badges are placed from the left
    ::ArrayResize(sorted,n);
    for(int i=0; i<n; i++)
@@ -611,21 +604,11 @@
       pbuy[placed]=m.m_is_buy;
       placed++;
      }
-   const ulong debug_t4=::GetMicrosecondCount();
    if(m_bar_marker_box_owner!=NULL)
       m_bar_marker_box_owner.PlaceBox();
    else if(m_box_time!=0)
       CBarMarker::PlaceBoxOnCandle(m_box_time);
    CGLayerItem::Invalidate();
-   const ulong debug_t5=::GetMicrosecondCount();
-   string debug_from="every candle";
-   if(from_time>0)
-      debug_from="from "+::TimeToString(from_time);
-   string debug_text="MY DEBUG CBarMarker::Arrange "+sym+" "+::EnumToString(tf)+" "+debug_from+": "+(string)(parent.ChildrenTotal())+" children, "+(string)fixed+
-                     " kept before, "+(string)n+" placed of the view ("+(string)debug_shown+" shown, "+(string)debug_hidden+" hidden). chart getters "+
-                     (string)((debug_t1-debug_t0)/1000)+" ms, ChartTimePriceToXY "+(string)((debug_t2-debug_t1)/1000)+" ms, sources "+(string)((debug_t3-debug_t2)/1000)+
-                     " ms, place "+(string)((debug_t4-debug_t3)/1000)+" ms, box "+(string)((debug_t5-debug_t4)/1000)+" ms";
-   ::Print(debug_text);
   }
  //+------------------------------------------------------------------+
  //| Shift + the cursor on the badge: the box on the candle and the   |

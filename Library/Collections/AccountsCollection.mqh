@@ -301,7 +301,7 @@
  //+------------------------------------------------------------------+
  void CAccountsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: the account owns its money, it asks the terminal and fires ACCOUNT_EVENT_PROPERTY_CHANGED (no object is asked by the EA)
+   //--- A SYSTEM_EVENT_TIMER event: the account owns its money, it asks the terminal and fires ACCOUNT_EVENT_PROPERTY_CHANGED (no object is asked by the EA)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
       CAccount *account=this.GetCurrentAccount();

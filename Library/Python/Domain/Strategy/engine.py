@@ -1,6 +1,6 @@
 """One engine for every strategy (Concept.md: a strategy is how its events are combined), as the EA's CStrategyEngine (UseCases\\Strategies\\StrategyEngine.mqh).
 The EA (CStrategyManager) writes the strategy: its slots with the params of their indicators (Setting_StrategyIndicator) and its conditions (Setting_StrategyCondition),
-read by libdb.strategies(). Each condition row asks the rule of its slot for the event on each bar (RULES, one per CConditionJudge):
+read through the IStrategyRepository port implemented by Infrastructure. Each condition row asks the rule of its slot for the event on each bar (RULES, one per CConditionJudge):
   signal           the basic signal of the slot: the flips of signals.directions (the rows of SignalsCollection the EA reads from its CSignal)
   last_fractal     the newest fractal, known 2 bars after its middle, looked back FRACTAL_BACK bars: down = BUY, up = SELL, a down one of the same bar wins
                    (from shift 3, not 2 as the source EA of Profitunity: why at CSetting_Profitunity, condition last_fractal)
@@ -17,9 +17,8 @@ A bar with a value of a row not there (the warm-up) is not judged, as the EA (WR
 Exit: the other side is open (the entry of the bar counted) and every exit row of a side holds (an AO SELL closes every BUY)."""
 import numpy as np
 
-import data
 import indicators
-import libdb
+from Domain.ports import IMarketDataRepository
 import pivot_patterns
 import signals
 
@@ -53,15 +52,15 @@ def _signal(slot, buffers, bars, buffers_of=None):
 def _last_fractal(slot, buffers, bars, buffers_of=None):
     upper, lower = _known(np.asarray(buffers[0], dtype=float)), _known(np.asarray(buffers[1], dtype=float))
     total = len(upper)
-    side, newest, newest_side = np.zeros(total, dtype=np.int8), -1, signals.NONE
-    for i in range(2, total):
-        middle = i - 2
-        if lower[middle]:
-            newest, newest_side = middle, signals.BUY    # FRACTAL_DOWN
-        elif upper[middle]:
-            newest, newest_side = middle, signals.SELL   # FRACTAL_UP
-        if newest >= 0 and middle - newest < FRACTAL_BACK:
-            side[i] = newest_side
+    side = np.zeros(total, dtype=np.int8)
+    if total < 3:
+        return side, np.ones(total, dtype=bool)
+    # the fractal of each middle bar (lower first, as before), and the newest middle bar at or before each middle (vectorised: no per-bar loop)
+    cand = np.where(lower, signals.BUY, np.where(upper, signals.SELL, signals.NONE)).astype(np.int8)
+    last = np.maximum.accumulate(np.where(cand != signals.NONE, np.arange(total), -1))
+    middle = np.arange(total - 2)
+    newest = last[middle]
+    side[2:] = np.where((newest >= 0) & (middle - newest < FRACTAL_BACK), cand[np.maximum(newest, 0)], signals.NONE)
     return side, np.ones(total, dtype=bool)
 
 
@@ -136,13 +135,15 @@ RULES = {"level": _level, "signal": _signal, "last_fractal": _last_fractal, "clo
          "band_touch": _band_touch, "kumo_breakout": _kumo_breakout}   # Setting_StrategyCondition.rule
 
 
-def _pivot_pattern(slot, bars):
+def _pivot_pattern(slot, bars, structure_lookback, price_basis_wick):
     """CConditionPivotPattern (CBarControl::PatternEntry): the side of the pattern of the slot at the bar that confirms the swing of its last pivot D
     (CONFIRM, first) or completes the Pivot Point Reversal of D (FOUND, the bar after D; none when the type Pivot Point Reversal is not there, as the EA)."""
     name, params, high_params, low_params, ppr_params = slot["pattern"]
     side = np.zeros(len(bars), dtype=np.int8)
-    found = pivot_patterns.founds(name, bars, params, high_params, low_params, ppr_params) if ppr_params is not None else []
-    for i, _, text in found + pivot_patterns.confirms(name, bars, params, high_params, low_params):   # CONFIRM last: it wins on its bar
+    found = pivot_patterns.founds(name, bars, params, high_params, low_params, ppr_params,
+                                  structure_lookback, price_basis_wick) if ppr_params is not None else []
+    for i, _, text in found + pivot_patterns.confirms(name, bars, params, high_params, low_params,
+                                                       structure_lookback, price_basis_wick):   # CONFIRM last: it wins on its bar
         side[i] = signals.BUY if text == "BUY" else signals.SELL
     return side, np.ones(len(bars), dtype=bool)
 
@@ -160,12 +161,12 @@ def _buffers(slot, bars):
     return [np.asarray(b, dtype=float) for b in buffers]
 
 
-def context(strategy):
+def context(strategy, structure_lookback):
     """The bars before a bar the strategy needs: its indicators warm up, a fractal is looked back FRACTAL_BACK bars, a position opened before the bars judged can still close in them."""
     out = FRACTAL_BACK
     for slot in strategy["slots"]:
         if slot.get("pattern") is not None:
-            out = max(out, pivot_patterns.context(slot["pattern"][2], slot["pattern"][3]))
+            out = max(out, pivot_patterns.context(slot["pattern"][2], slot["pattern"][3], structure_lookback))
             continue
         keys = indicators.PARAM_KEYS.get(slot["type_name"] or "")
         template = indicators.from_template(slot["type_name"], len(keys), slot["params"] or "") if keys else None
@@ -177,46 +178,46 @@ def context(strategy):
 EVENT_RULES = {"signal", "ma_cross", "close_cross_jaw", "pivot_pattern"}   # 2026-11-29: Events (CConditionJudge::IsEvent), the others are states
 
 
-def event_tf(strategy):
+def event_tf(strategy, timeframes, tf_seconds):
     """2026-11-29 (Concepts.md, Strategy: the Events of the Objects of its slots, on their tf), as CStrategySetting::EventTimeframe: every slot on a tf of its
     own -> the smallest of them (one list of entries for the symbol, calculated on that tf only); a slot with no tf -> None (every Period its own)."""
-    names = {value: name for name, value in libdb.timeframes().items()}
+    names = {value: name for name, value in timeframes.items()}
     out = None
     for slot in strategy["slots"]:
         if not slot.get("tf_enum"):
             return None
         tf = names.get(int(slot["tf_enum"]))
-        if tf is not None and (out is None or data.tf_seconds(tf) < data.tf_seconds(out)):
+        if tf is not None and (out is None or tf_seconds(tf) < tf_seconds(out)):
             out = tf
     return out
 
 
-def _slot_tf(slot, bars):
+def _slot_tf(slot, bars, timeframes):
     """New 2026-11-28 (Concepts.md, TF của Slot): the tf (text) of a slot that has its own, other than the tf of the bars; None: the bars of the pair."""
     tf_enum = slot.get("tf_enum")
     if not tf_enum or "tf" not in bars.attrs:
         return None
-    names = {value: name for name, value in libdb.timeframes().items()}
+    names = {value: name for name, value in timeframes.items()}
     tf = names.get(int(tf_enum))
     return tf if tf is not None and tf != bars.attrs["tf"] else None
 
 
-def _slot_bars(tf, bars, warmup):
+def _slot_bars(tf, bars, warmup, market_data):
     """The closed bars of the tf of a slot over the bars of the pair (warmup bars before them), the ones closed when the newest bar of the pair closes."""
-    seconds = data.tf_seconds(tf)
-    out = data.fetch_closed_bars_since(bars.attrs["symbol"], tf, int(bars["time"].iloc[0]) - warmup * seconds)
-    end = int(bars["time"].iloc[-1]) + data.tf_seconds(bars.attrs["tf"])
+    seconds = market_data.tf_seconds(tf)
+    out = market_data.fetch_closed_bars_since(bars.attrs["symbol"], tf, int(bars["time"].iloc[0]) - warmup * seconds)
+    end = int(bars["time"].iloc[-1]) + market_data.tf_seconds(bars.attrs["tf"])
     kept = out[out["time"].astype(np.int64) + seconds <= end].reset_index(drop=True)
     kept.attrs.update(out.attrs)
     return kept
 
 
-def _align(side, ready, slot_bars, tf, bars, event=False):
+def _align(side, ready, slot_bars, tf, bars, tf_seconds, event=False):
     """The value of a slot on its tf onto the bars of the pair, as CStrategyEngine::Calculate: at each bar of the pair, the newest bar of the slot closed
     when that bar closes (no look-ahead); none yet: not judged. 2026-11-29: an Event (EVENT_RULES) only at the bar of the pair that closes with the bar of
     the slot, once (was: at each bar of the pair while that bar of the slot was the newest: an M5 cross 5 entries on M1); a state holds."""
-    closed = bars["time"].to_numpy(dtype=np.int64) + data.tf_seconds(bars.attrs["tf"])
-    slot_closed = slot_bars["time"].to_numpy(dtype=np.int64) + data.tf_seconds(tf)
+    closed = bars["time"].to_numpy(dtype=np.int64) + tf_seconds(bars.attrs["tf"])
+    slot_closed = slot_bars["time"].to_numpy(dtype=np.int64) + tf_seconds(tf)
     j = np.searchsorted(slot_closed, closed, side="right") - 1
     there = j >= 0
     out_side, out_ready = np.zeros(len(bars), dtype=np.int8), np.zeros(len(bars), dtype=bool)
@@ -226,25 +227,25 @@ def _align(side, ready, slot_bars, tf, bars, event=False):
     return out_side, out_ready
 
 
-def calculate(strategy, bars, since=0, until=None):
+def calculate(strategy, bars, since=0, until=None, *, market_data: IMarketDataRepository, timeframes, structure_lookback, price_basis_wick):
     """The entries and exits on the bars, a list of (bar time, "entry" or "exit", "BUY" or "SELL": the side opened or closed), of the bars with
     since < time (< until when it is given). The bars are closed: the newest one is shift 1. Change 2026-11-28: a slot with its own tf is judged on the
     bars of its tf, then aligned to the bars of the pair (_align). Was: every slot on the bars of the pair (Python AGENTS.md, Việc chưa làm)."""
     slots = {slot["slot"]: slot for slot in strategy["slots"]}
     total = len(bars)
     buffers, rows, own = {}, [], {}
-    warmup = context(strategy)
+    warmup = context(strategy, structure_lookback)
 
     def bars_of(name):
         """(the bars a slot is judged on, its tf or None: the bars of the pair)."""
         if name not in own:
-            tf = _slot_tf(slots[name], bars)
-            own[name] = (_slot_bars(tf, bars, warmup), tf) if tf else (bars, None)
+            tf = _slot_tf(slots[name], bars, timeframes)
+            own[name] = (_slot_bars(tf, bars, warmup, market_data), tf) if tf else (bars, None)
         return own[name]
 
     def judged(name, side, ready, rule_name):
         slot_bars, tf = bars_of(name)
-        return _align(side, ready, slot_bars, tf, bars, rule_name in EVENT_RULES) if tf else (side, ready)
+        return _align(side, ready, slot_bars, tf, bars, market_data.tf_seconds, rule_name in EVENT_RULES) if tf else (side, ready)
 
     def buffers_of(name, on=None):
         """The buffers of another slot of the strategy (a rule on two slots, as ma_cross) on the bars of the row, None when it has none."""
@@ -257,7 +258,7 @@ def calculate(strategy, bars, since=0, until=None):
         rule, slot = RULES.get(row["rule"]), slots.get(row["slot"])
         series_rule = SERIES_RULES.get(row["rule"])
         if series_rule is not None and slot is not None and slot.get("pattern") is not None:
-            side, ready = series_rule(slot, bars_of(row["slot"])[0])
+            side, ready = _pivot_pattern(slot, bars_of(row["slot"])[0], structure_lookback, price_basis_wick)
             rows.append((row, *judged(row["slot"], side, ready, row["rule"])))
             continue
         if rule is None or slot is None or slot["type_name"] is None:

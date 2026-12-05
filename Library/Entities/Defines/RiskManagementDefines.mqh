@@ -115,6 +115,7 @@ enum ENUM_RISK_PROP_INTEGER
    RISK_PROP_RISK_BASE,                                     // RiskBase (ENUM_RISK_BASE)
    RISK_PROP_ALLOW_MIN_LOT_OVER_RISK,                       // AllowMinLotOverRisk
    RISK_PROP_ALLOW_HEDGING,                                 // AllowHedging
+   RISK_PROP_TAKE_PROFIT_ON,                                // TakeProfitOn: the TP of the trade, the basket and the portfolio (the switch of the Take Profit section)
    RISK_PROP_ENABLE_ADAPTIVE_RISK,                          // EnableAdaptiveRisk
    RISK_PROP_ENABLE_ADAPTIVE_MARGIN_CAP,                    // EnableAdaptiveMarginCap
    RISK_PROP_ENABLE_BASKET_RISK,                            // EnableBasketRisk

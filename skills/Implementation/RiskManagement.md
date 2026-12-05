@@ -86,12 +86,12 @@ Vướng mắc còn treo khi implement Risk, xếp theo thành phần của [Wor
     - E: SL = ATR × 1.5, Exit = MA cắt ngược, không TP.
   - Entry đã code ngày 2026-11-16; EA compile 0/0 (2026-11-21), chưa test trên terminal.
     - MT5 Library: `ConditionMACross.mqh` (`CConditionMACross`, `ma_cross`) và `Setting_MACrossover.mqh` (id 2, slot FastMA/SlowMA, Entry BUY/SELL) đã thêm vào catalog.
-    - Python Library: `Strategy\engine.py` có rule `_ma_cross`; rule nhận `buffers_of(slot)`; `ast.parse` đã pass.
+    - Python Library: `Domain\Strategy\engine.py` có rule `_ma_cross`; rule nhận `buffers_of(slot)`; `ast.parse` đã pass.
     - EA Web: chưa làm; `STANDARD` trong `src\indicators\index.ts` chưa có MA phù hợp và `conditions.ts` chỉ nhận buffer của một slot.
     - Test: compile, bật Strategy, so EA với `StrategyCollection` của Python và EA gốc Part 7 trong Strategy Tester; parity test hiện viết cứng 4 slot Profitunity.
 - [] **Strategy có slot là indicator trên indicator:** ví dụ `MA 9,0,EMA,RSI(14,CLOSE)`.
   - MT5 Library: `CStrategyManager::Create_IndicatorTemplate`, `CIndicatorsCollection`, `RefreshAvailable`, `CStrategyPairSlots::Indicator`.
-  - Python Library: `Strategy\engine.py` qua `indicators.compute`.
+  - Python Library: `Domain\Strategy\engine.py` qua `indicators.compute`.
   - EA Module: parity test cần thêm slot có nguồn thay vì giữ handle cứng cho slot Profitunity.
   - EA Web: `STANDARD` trong `src\indicators\index.ts` chưa có MA đủ để backtest/vẽ slot có nguồn.
   Lỗi gốc mà Basket mắc phải:

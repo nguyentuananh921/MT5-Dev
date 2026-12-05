@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //|                                                 PythonBridge.mqh |
-//| CRUD table Setting_PythonBridge in Common Database               |
 //| TCP-Socket bridge between CPythonBridge and server.py.           |
 //| CDatabaseService provides SQLite access for process state and    |
 //| bridge settings; the socket carries watched pairs, milestones,   |
 //| forecasts, and calculated rows to the EA-owned RAM collections.  |
+//| CRUD table Setting_PythonBridge in Common Database               |
 //+------------------------------------------------------------------+
 #ifndef __PYTHONBRIDGE_MQH__
 #define __PYTHONBRIDGE_MQH__
@@ -31,7 +31,8 @@
  #define PYTHON_PORT                (8765)        // one port for the EA and the web View: server.py tells them apart by the first bytes
  #define PYTHON_CONNECT_TIMEOUT_MS  (100)         // V3
  #define PYTHON_RETRY_MS            (500)         // V3: no connection, tried again this much later (server.py starts with Python, a while after the EA)
- #define PYTHON_STARTUP_MS          (120000)      // after Launch, server.py may not listen yet (69 s seen): no port is no news until then
+ #define PYTHON_STARTUP_RETRY_MS    (5000)        // 2026-12-04: while server.py starts, tried this often (each try blocks the EA up to PYTHON_CONNECT_TIMEOUT_MS)
+#define PYTHON_STARTUP_MS          (120000)      // after Launch, server.py may not listen yet (69 s seen): no port is no news until then
  #define SEND_RETRY_MS              (300)         // V3: a message that does not go at once is sent again for this long at most
  enum ENUM_PYTHON_STATE   // V3
   {
@@ -75,7 +76,8 @@
    //--- V5 (V3): the socket of server.py, the lines it pushes (the forecasts of Kronos)
     CKronosForecastCollection *m_KronosForecastCollection;   // The EA holds it: the lines of the forecast of the chart pair go to it
     int               m_socket;
-    string            m_rx;                  // what was read and is not a whole line yet
+    long              m_port;                // socket_port of Setting_PythonBridge, read once in OnInit (0: not read)
+    string            m_rx;                 // what was read and is not a whole line yet
     ENUM_PYTHON_STATE m_state;
     ulong             m_last_try_ms;
     int               m_connect_error;
@@ -107,13 +109,18 @@
    //--- 2026-11-30: one read of the table (was IsAlive, then IsBusy: two reads). Python runs: its mark is fresh (PYTHON_ALIVE_MS), or older but its process still runs and
    //--- is not hung (PYTHON_HUNG_MS): busy (the history is loading), not gone, and a new one is not started. Read only when the socket of server.py is not connected
     bool              IsRunning(void) const;
+   //--- 2026-12-04: Python is live when its socket to server.py is connected (PYTHON_STATE_READY): the EA then takes the strategy rows from it
    //--- 2026-11-30 (was a file next to the database): a milestone of Python (milestone|<name> on the socket): told in the journal, its event goes to the Bus
     void              OnMilestone(const string name);
    //--- the rows milestone_<name> of Setting_PythonBridge, read once when the socket connects (WorkingOnRamSaveToDB.md: a read at the start): what Python reached before
     void              ReadMilestones(void);
+   //--- the port of server.py: socket_port of Setting_PythonBridge (the Database is the source of truth; Python reads the same row)
+                      bool ReadPort(long &port) const;
    public:
+   //--- 2026-12-04: Python is live when its socket to server.py is connected: the EA then takes the strategy rows from it
+    bool              IsLive(void) const { return this.m_state==PYTHON_STATE_READY; }
                       CPythonBridge(void) : m_CDatabaseService(NULL),m_launch_ms(0),m_check_ms(0),m_symboltf_told(false),m_KronosForecastCollection(NULL),
-                                            m_socket(INVALID_HANDLE),m_rx(""),m_state(PYTHON_STATE_DISCONNECTED),m_last_try_ms(0),m_connect_error(0),m_SymbolTFManager(NULL),m_chart_pair(""),
+                                            m_socket(INVALID_HANDLE),m_port(0),m_rx(""),m_state(PYTHON_STATE_DISCONNECTED),m_last_try_ms(0),m_connect_error(0),m_SymbolTFManager(NULL),m_chart_pair(""),
                                             m_BarTimeSeriesCollection(NULL),m_SignalsCollection(NULL),m_StrategyCollection(NULL),
                                             m_received_since_ms(0),m_received_count(0),m_received_ms(0),m_received_max_ms(0) { }
    void              SetDatabaseService(CDatabaseService *databaseService) { this.m_CDatabaseService=databaseService; }
@@ -204,6 +211,7 @@
          return false;
       this.m_first_start=false;
      }
+   this.ReadPort(this.m_port);   // the Database is the source of truth: read at OnInit (Working on RAM Rule), not at each connect
    if(this.m_state!=PYTHON_STATE_READY && !this.IsRunning())   // a chart change keeps the socket: Python runs
       this.Launch();   // what an earlier Python reported (rows milestone_<name>) is cleared by the new one at its start (libdb.history_done_clear)
    if(this.m_state==PYTHON_STATE_READY)
@@ -299,9 +307,12 @@
  void CPythonBridge::OnTimerEvent(void)
   {
    //--- The socket of server.py: connected again when not. 2026-11-29: it is read in OnChartEvent (each event the EA handles), no more here (V3 Poll at every
-   //--- beat: the beat of the EA calls this every EA_SERIES_REFRESH_MS, 250 ms, a line waited ~125 ms on average)
+   //--- timer event: the timer event of the EA calls this every EA_SERIES_REFRESH_MS, 250 ms, a line waited ~125 ms on average)
+   //--- 2026-12-04 (lag): a try blocks the EA up to PYTHON_CONNECT_TIMEOUT_MS. While server.py is starting after Launch it is tried
+   //--- only every PYTHON_STARTUP_RETRY_MS, so the events behind the timer event wait less; afterwards every PYTHON_RETRY_MS as before
+   const ulong retry_ms=(this.m_launch_ms!=0 && ::GetTickCount64()-this.m_launch_ms<PYTHON_STARTUP_MS ? PYTHON_STARTUP_RETRY_MS : PYTHON_RETRY_MS);
    if(this.m_state!=PYTHON_STATE_READY)
-      if(::GetTickCount64()-this.m_last_try_ms>=PYTHON_RETRY_MS)
+      if(::GetTickCount64()-this.m_last_try_ms>=retry_ms)
         {
          this.m_last_try_ms=::GetTickCount64();
          this.TryConnect();
@@ -349,7 +360,7 @@
   }
  void CPythonBridge::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: Python that is not connected is tried again (its own PYTHON_RETRY_MS / PYTHON_CHECK_MS gate)
+   //--- A SYSTEM_EVENT_TIMER event: Python that is not connected is tried again (its own PYTHON_RETRY_MS / PYTHON_CHECK_MS gate)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
       this.OnTimerEvent();
@@ -386,19 +397,32 @@
  //| V5 (V3 CPythonBridge::TryConnect): the socket of server.py. It     |
  //| starts with Python, a while after the EA: not there yet is no news|
  //+------------------------------------------------------------------+
+ bool CPythonBridge::ReadPort(long &port) const
+  {
+   port=0;
+   SPythonBridgeRow rows[];
+   if(this.m_CDatabaseService==NULL || !this.m_CDatabaseService.Read("Common","SELECT name, value FROM Setting_PythonBridge WHERE name = 'socket_port'",rows))
+      return false;
+   if(::ArraySize(rows)==0 || rows[0].value<=0)
+      return false;
+   port=rows[0].value;
+   return true;
+  }
  bool CPythonBridge::TryConnect(void)
   {
+   if(this.m_port<=0)   // no socket_port read at OnInit (the table or the row is missing): nothing to connect to
+      return false;
    this.m_socket=::SocketCreate();
    if(this.m_socket==INVALID_HANDLE)
       return false;
-   if(!::SocketConnect(this.m_socket,PYTHON_HOST,PYTHON_PORT,PYTHON_CONNECT_TIMEOUT_MS))
+   if(!::SocketConnect(this.m_socket,PYTHON_HOST,(int)this.m_port,PYTHON_CONNECT_TIMEOUT_MS))
      {
       const int error=::GetLastError();
       const bool starting=(error==ERR_NETSOCKET_CANNOT_CONNECT && this.m_launch_ms!=0 && ::GetTickCount64()-this.m_launch_ms<PYTHON_STARTUP_MS);
       if(!starting)   // still starting: not told and not kept, so it is told once the time is over
         {
          if(error!=this.m_connect_error)   // told once a kind: 4014 = the address is not in Tools > Options > Expert Advisors (allow WebRequest for the listed URL)
-            ::Print(__FUNCTION__," > server.py not reachable on ",PYTHON_HOST,":",PYTHON_PORT,", error ",error);
+            ::Print(__FUNCTION__," > server.py not reachable on ",PYTHON_HOST,":",this.m_port,", error ",error);
          this.m_connect_error=error;
         }
       ::SocketClose(this.m_socket);
@@ -407,7 +431,7 @@
      }
    this.m_connect_error=0;
    this.m_state=PYTHON_STATE_READY;
-   ::Print(__FUNCTION__," > connected to server.py on ",PYTHON_HOST,":",PYTHON_PORT);
+   ::Print(__FUNCTION__," > connected to server.py on ",PYTHON_HOST,":",this.m_port);
    this.SendWatch();
    this.ReadMilestones();   // 2026-11-30: what Python reached before this EA connected (rows of Setting_PythonBridge, once)
    return true;
@@ -464,7 +488,7 @@
          watch+="|"+pair;
      }
    if(!this.Send(watch+"\n"))
-      this.Stop();   // gone: connected again at the next beats
+      this.Stop();   // gone: connected again at the next timer events
   }
  //+------------------------------------------------------------------+
  //| V3 Poll: what server.py sent, line by line                         |
@@ -540,8 +564,8 @@
  //| BarTimeSeriesCollection|<name>|<tf_enum>|<type_infor>|<bar_time>| |
  //| <signal_direction>|<is_new> and SignalsCollection|<name>|<tf_enum>|
  //| <type_enum>|<params>|<bar_time>|<signal_direction>|<is_new>       |
- //| (hub.py): the child of the collection of the table (CBarControl of |
- //| the series, CSignal) stores it and tells it (Working with Event)   |
+ //| Python server client sends these rows; the collection child       |
+ //| (CBarControl of the series, CSignal) stores them and fires Event  |
  //+------------------------------------------------------------------+
  void CPythonBridge::MeasureReceived(const string symbol,const datetime bar_time,const ENUM_TIMEFRAMES timeframe)
   {
@@ -556,8 +580,6 @@
    this.m_received_max_ms=::MathMax(this.m_received_max_ms,delay);
    if(::GetTickCount64()-this.m_received_since_ms<30000)
       return;
-   ::Print("MY DEBUG CPythonBridge StrategyCollection of Python: ",this.m_received_count," new rows in ",(::GetTickCount64()-this.m_received_since_ms)/1000,
-           " s, close of the bar -> received here ",::DoubleToString(this.m_received_ms/this.m_received_count,0)," ms avg, ",::DoubleToString(this.m_received_max_ms,0)," ms max");
    this.m_received_since_ms=::GetTickCount64();
    this.m_received_count=0;
    this.m_received_ms=0;
@@ -583,8 +605,6 @@
       //--- Change 2026-11-29 (a strategy has no tf, one series a symbol): a row of the tf its rows on RAM are of (JudgedTimeframe: the chart Period for a slot
       //--- on the Default, as Concepts.md TF của Slot); the rows of the other Periods stay in the table
       const long strategy_id=::StringToInteger(part[3]);
-      if(is_new)
-         this.MeasureReceived(symbol,time,timeframe);   // MY DEBUG 2026-11-30 (newCommunication.md): the close of the bar -> this row at the EA
       CStrategyBase *series=(this.m_StrategyCollection!=NULL ? this.m_StrategyCollection.GetSeries(strategy_id,symbol) : NULL);
       if(series!=NULL && timeframe==this.m_StrategyCollection.JudgedTimeframe(strategy_id,::Period()))
          series.StoreRow(time,part[4],side,is_new,timeframe);

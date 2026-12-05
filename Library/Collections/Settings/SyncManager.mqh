@@ -33,11 +33,12 @@
       CDatabaseService *m_CDatabaseService;       // The EA holds it
        CArrayObj       m_list_Table_Setting_Sync; // RAM: the rows of this account in Setting_Sync (CSyncMark, ReadDataFromDB), what is asked on every bar (no query of the database on a tick)
        CArrayObj       m_list_marks;              // the marks of the library (CSyncMark, Update_Sync_Setting): RAM only, never written (V5 Calculation Rule: only Python saves)
-       bool            m_python_done;             // the Current worker of Python wrote the pairs of Setting_SymbolTF (PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE): the library reads and judges from now on
+       bool            m_python_live;             // 2026-12-04: Python is connected (CPythonBridge::IsLive): the strategy rows come from it, the EA judges none
+      bool            m_python_done;             // the Current worker of Python wrote the pairs of Setting_SymbolTF (PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE): the library reads and judges from now on
        bool            DropMark(const long sync_object,const long key,const string params="");   // every pair, the marks waiting in RAM too
        string          Key(void) const { return this.m_CDatabaseService.QuoteSQLText(this.m_CDatabaseService.GetAccountKey()); }
      public:
-                     CSyncManager(void) : m_CDatabaseService(NULL),m_python_done(false) {}
+                     CSyncManager(void) : m_CDatabaseService(NULL),m_python_live(false),m_python_done(false) {}
       void            SetDatabaseService(CDatabaseService *databaseService) { this.m_CDatabaseService=databaseService; }
                     ~CSyncManager(void) {}
       //--- Lifecycle - same convention as the other managers: opens the database and makes the table (its rows go to RAM after Python: OnChartEvent)
@@ -46,6 +47,8 @@
        bool                OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam);
       //--- Python has done its part of the pairs of Setting_SymbolTF: the library reads and judges them (Readme: every hand of the library starts after Python)
        bool                IsPythonDone(void)                         const { return m_python_done; }
+       bool                IsPythonLive(void)                         const { return m_python_live; }
+       void                SetPythonLive(const bool live)                   { m_python_live=live; }
       //--- The rows of this account in Setting_Sync go to RAM (once at OnInit, then when Python tells it wrote more); the marks of the library stay
        bool                ReadDataFromDB(void);
       //--- The newest bar synced (last_update) of every key (type_infor) of a pair for an object (its m_type): the keys that have a row only.

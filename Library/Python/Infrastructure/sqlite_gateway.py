@@ -1,4 +1,4 @@
-"""The database of the library: ONE SQLite file for what the EA and Python share.
+"""SQLite persistence adapter for the library database: ONE file for what the EA and Python share.
 
 The tables follow the classes of the library (accounts = CAccountsCollection, ...). What the terminal already has is not saved: the EA asks
 the terminal by the key. Python makes the tables and writes the big data when it starts; the EA writes the small data when an event happens
@@ -11,9 +11,9 @@ import os
 import re
 import sqlite3
 import time
+from contextlib import contextmanager
 from pathlib import Path
-
-import MetaTrader5 as mt5
+from typing import Iterator
 
 # TABLE_BARS = "BarSeriesDE"   # Removed in V5: no bar is kept in the DB, they are taken from the terminal
 TABLE_RESULT = "BarTimeSeriesCollection"
@@ -41,12 +41,23 @@ def safe(text):
 
 
 _database_path = None   # the EA tells it: the data folder of the terminal does not change while this process lives
+_files_root = None
+
+
+def configure_files_root(path):
+    """Set the terminal's MQL5\\Files root, supplied by the MT5 adapter."""
+    global _files_root
+    _files_root = Path(path)
 
 
 def files_path(path):
     """A path the EA gave: under MQL5\\Files (CDatabaseService::GetDatabaseFile), or a full path set by hand to run Python alone."""
     path = Path(path)
-    return path if path.is_absolute() else Path(mt5.terminal_info().data_path) / "MQL5" / "Files" / path
+    if path.is_absolute():
+        return path
+    if _files_root is None:
+        raise RuntimeError("the terminal's MQL5\\Files root is not configured; connect through mt5_gateway first")
+    return _files_root / path
 
 
 def database_path():
@@ -64,6 +75,16 @@ def debug_path(name):
     folder = database_path().parent.parent / "Debug"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / name
+
+
+@contextmanager
+def read_connection() -> Iterator[sqlite3.Connection]:
+    """A short-lived read-only connection for Infrastructure repository adapters."""
+    link = sqlite3.connect(database_path().as_uri() + "?mode=ro", uri=True, timeout=BUSY_MS / 1000.0)
+    try:
+        yield link
+    finally:
+        link.close()
 
 
 _settings = {}   # what the EA decided, read once from the table Setting_PythonBridge (the lines that are not the place of Python)
@@ -132,28 +153,6 @@ def timeframes():
         finally:
             link.close()
     return _timeframes
-
-
-def strategies():
-    """The strategies of the EA (CStrategyManager makes the tables): the rows of Setting_Strategy (its tf), each with its rows of Setting_StrategyIndicator (an indicator slot
-    with its row of indicators: type_name, params of the strategy or of indicators, level_high, level_low) and of Setting_StrategyCondition. Read at each call: the user may change them."""
-    signals = setting_int("collection_signals")
-    sides = {signal_direction("BUY"): "BUY", signal_direction("SELL"): "SELL"}
-    link = sqlite3.connect(database_path().as_uri() + "?mode=ro", uri=True, timeout=BUSY_MS / 1000.0)
-    link.row_factory = sqlite3.Row
-    try:
-        # A strategy has no tf of its own (each slot has its tf). Change 2026-11-28: strategy_enabled (was trading_enabled) = the first layer of the strategy (the user),
-        # strategy_available (was available) = every slot has its source (CStrategyManager writes both): Python calculates what is enabled and available (CStrategySetting::IsLive)
-        out = [dict(row) for row in link.execute("SELECT strategy_id, name, reference, strategy_enabled, strategy_available, bar0 FROM Setting_Strategy ORDER BY strategy_id")]
-        for strategy in out:
-            strategy["slots"] = [dict(row) for row in link.execute(   # tf_enum None: no Period set, the pair it is calculated on; params: the strategy's, else the standard of indicators
-                "SELECT s.slot, s.collection, s.source_id, s.tf_enum, i.type_name, COALESCE(s.params, i.params) AS params, i.level_high, i.level_low FROM Setting_StrategyIndicator s "
-                "LEFT JOIN indicators i ON s.collection = ? AND i.type_enum = s.source_id WHERE s.strategy_id = ?", (signals, strategy["strategy_id"]))]
-            strategy["conditions"] = [dict(row, signal_direction=sides.get(row["signal_direction"], "NONE")) for row in link.execute(
-                "SELECT role, signal_direction, slot, rule FROM Setting_StrategyCondition WHERE strategy_id = ?", (strategy["strategy_id"],))]
-    finally:
-        link.close()
-    return out
 
 
 def settings_ready():
@@ -283,8 +282,8 @@ def pair_turn(symbol, tf_enum):
 
 
 #--- 2026-11-30 (UpdatePython.md, Bỏ kênh File): the milestones and the "asleep" of the workers are rows of Setting_PythonBridge (milestone_<name>, done_<id>), not files
-#--- next to the database; a milestone is told to the EA by a line milestone|<name> (hub), the EA reads the rows once when it connects. The jobs come from the EA on the socket
-#--- (jobs|..., main.JobsListen of the parent)
+#--- next to the database; the application tells the EA by a line milestone|<name>, and the EA reads the rows once when it connects. The jobs come from the EA on the socket
+#--- (jobs|..., jobs_listener.JobsListen of the parent)
 MILESTONES = ("current_start", "current_chart", "current_symboltf", "current_done", "history_done")
 _state = None   # the connection of this process to the common database for these rows
 
@@ -306,10 +305,8 @@ def _state_set(name, value, comment):
 
 
 def milestone_set(name):
-    """A milestone (MILESTONES): its row milestone_<name> holds the time (UTC ms), and the EA is told: milestone|<name>."""
+    """Persist the UTC-millisecond milestone row; the application sends its socket event."""
     _state_set("milestone_" + name, int(time.time() * 1000), "Python writes it: the time of this milestone of Current / History (0: not yet in this run); the EA is told milestone|<name>")
-    import hub   # here: hub imports this module
-    hub.send([f"milestone|{name}"])
 
 
 def milestone_clear(name):
@@ -585,7 +582,7 @@ class LibDatabase:
             out.setdefault(type_infor, {})[param] = value
         return out
 
-    # Removed in V5: no bar is kept in the DB, they are taken from the terminal (data.fetch_bars_after)
+    # Removed in V5: no bar is kept in the DB, they are taken from the terminal (mt5_gateway.fetch_bars_after)
     # def bars_after(self, symbol, tf_enum, from_time, count):
     #     """The `count` bars of the pair from the bar `from_time` on, the oldest first, from the table of the bars (a DataFrame of the columns of the terminal)."""
     #     import pandas as pd

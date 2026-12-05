@@ -59,7 +59,6 @@
       return 0;
    SBarMarkerRow rows[];
    const int total=m_BarMarkerCollection.ReadStrategies_RAM(::Symbol(),bar_time,bar_time,rows);
-   ::Print("MY DEBUG TradingInfo: ReadStrategies_RAM ",::TimeToString(bar_time)," -> ",total," rows");   // MY DEBUG 2026-11-29
    if(total==0)
       return 0;
    //--- The order of the rows by their time (a few in a candle)
@@ -167,7 +166,6 @@
    if(bar_time==0 || bar_time==m_trading_info_last_bar)
       return;
    m_trading_info_last_bar=bar_time;
-   const bool debug_open=this.OpenWindow_TradingInfo(x,y,bar_time,false);
-   ::Print("MY DEBUG TradingInfo: Tab on the candle ",::TimeToString(bar_time),": ",(debug_open ? "opened" : "no row of a strategy in it"));   // MY DEBUG 2026-11-29: Tab showed nothing on 12:46 M1
+   this.OpenWindow_TradingInfo(x,y,bar_time,false);
   }
 #endif // CGUIPANNEL_WINDOW_TRADINGINFO_MQH

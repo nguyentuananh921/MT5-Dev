@@ -21,6 +21,8 @@
     string m_database_folder;
     int    m_db_common;
     string m_file_common;
+    string m_fixed_folder;   // "" = auto (the program folder); set = hardcoded root (Test: the EA's Database folder)
+    string m_fixed_common;   // "" = auto file name; set = hardcoded Common file name
     string m_folder_accounts;
     string m_file_accounts; 
     int    m_db_account;
@@ -37,7 +39,7 @@
    public:   
 
     //--- Constructor, destructor (write_flag_folder: the File channel of the EA; empty: next to the database, as in V4)
-                      CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts, const string account_key, const string write_flag_folder="");
+                      CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts, const string account_key, const string write_flag_folder="",const string fixed_folder="",const string fixed_common="");
                      ~CDatabaseService(void);
     //--- Lifecycle: 
      bool              OnInitEvent(void);    
@@ -64,10 +66,12 @@
  //+------------------------------------------------------------------+
  //| Constructor                                                      |
  //+------------------------------------------------------------------+
- CDatabaseService::CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts,const string account_key,const string write_flag_folder) :
+ CDatabaseService::CDatabaseService(const string database_folder,const string folder_accounts,const string file_accounts,const string account_key,const string write_flag_folder,const string fixed_folder,const string fixed_common) :
    m_database_folder(database_folder),
    m_db_common(INVALID_HANDLE),
    m_file_common(::MQLInfoString(MQL_PROGRAM_NAME) + "_Common.sqlite3"),
+   m_fixed_folder(fixed_folder),
+   m_fixed_common(fixed_common),
    m_folder_accounts(folder_accounts),
    m_file_accounts(file_accounts),
    m_db_account(INVALID_HANDLE),
@@ -168,10 +172,11 @@
   }
  string CDatabaseService::GetDatabaseFile(const string target) const
   {
+   const string root=(this.m_fixed_folder=="" ? this.GetFolderName() : this.m_fixed_folder);
    if(target == "Common")
-      return this.GetFolderName() + "\\" + this.m_file_common;
+      return root + "\\" + (this.m_fixed_common=="" ? this.m_file_common : this.m_fixed_common);
    if(target == "Account")
-      return this.GetFolderName() + "\\" + this.m_folder_accounts + "\\" + this.m_file_accounts;
+      return root + "\\" + this.m_folder_accounts + "\\" + this.m_file_accounts;
 
    ::Print(__FUNCTION__, " > unknown database target: ", target);
    return "";

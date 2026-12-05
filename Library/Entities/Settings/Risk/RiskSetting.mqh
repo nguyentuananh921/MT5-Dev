@@ -1,20 +1,15 @@
 //+------------------------------------------------------------------+
 //|                                                  RiskSetting.mqh |
 //|                                     Copyright 2026, Anhnt        |
-//| 1 instance = Setting_Risk on RAM. Change in V5 (2026-11-25): the |
-//| properties as DoEasy declares them (CBar): integer / real /      |
-//| string arrays indexed by ENUM_RISK_PROP_* (RiskManagementDefines),|
-//| GetProperty / SetProperty. risk_property_list is the catalog, as |
-//| standard_indicator_list of the indicators: a row for each input  |
-//| of FixedMACrossover_Part7.mq5 (Solomon Anietie Sunday\Risk       |
-//| Management\7. 24477) that is a risk setting, as the author       |
-//| declared it (its input group, its type, its name, its default,   |
-//| its comment), in its order = Setting_Risk.ord. CTradingControl   |
-//| writes and reads the table from it. Not ported: the MA / ATR     |
-//| periods (slots of the Strategy), Order Execution (the Strategy   |
-//| decides the order type), inpMagicNumber (the input of the EA),   |
-//| MaxSpreadPips (a filter of the example EA, not of the risk). New |
-//| in V5: the group "V5" (EntryStrategies, StopLossTemplates,       |
+
+//| 1 instance = Setting_Risk on RAM.                                |
+//| - 02. 16657 Kumo_Breakout_EA                                     |
+//|  + Author: Solomon Anietie Sunday                                |
+//|  + Serries: Risk Management                                      |
+//|  + 7. 24477 Consolidating the Risk Framework                     |
+//+------------------------------------------------------------------+
+//|  + The properties as DoEasy declares them                        |
+//|  +ENUM_RISK_PROP_* (RiskManagementDefines)                       |
 //| TrailingTemplates)                                               |
 //+------------------------------------------------------------------+
 #ifndef __RISKSETTING_MQH__
@@ -46,6 +41,7 @@
    {RISK_PROP_ATR_MULTIPLIER,                  "Stops and Targets",            "double",              "ATRMultiplier",                 1.5,                    "ATR multiplier for stop distance"},
    {RISK_PROP_TAKE_PROFIT_RATIO,               "Stops and Targets",            "double",              "TakeProfitRatio",               2.0,                    "Take profit ratio"},
    {RISK_PROP_ALLOW_HEDGING,                   "Stops and Targets",            "bool",                "AllowHedging",                  0,                      "Allow opposing position"},
+   {RISK_PROP_TAKE_PROFIT_ON,                  "Stops and Targets",            "bool",                "TakeProfitOn",                  1,                      "Take profit on: the TP of the trade, the basket and the portfolio"},
    {RISK_PROP_ENABLE_ADAPTIVE_RISK,            "Adaptive Risk (Drawdown)",     "bool",                "EnableAdaptiveRisk",            0,                      "Reduce risk during drawdowns"},
    {RISK_PROP_DROP_DOWN_LEVEL,                 "Adaptive Risk (Drawdown)",     "double",              "DropDownLevel",                 3.0,                    "Drawdown % that triggers reduced risk"},
    {RISK_PROP_RISK_REDUCTION_FACTOR,           "Adaptive Risk (Drawdown)",     "double",              "RiskReductionFactor",           0.5,                    "Risk multiplier when triggered"},
@@ -123,6 +119,7 @@
       double                     DrawdownFactor(void)                  const { return this.GetProperty(RISK_PROP_RISK_REDUCTION_FACTOR);                  }
       double                     StopATRMultiplier(void)               const { return this.GetProperty(RISK_PROP_ATR_MULTIPLIER);                         }
       double                     TPRatio(void)                         const { return this.GetProperty(RISK_PROP_TAKE_PROFIT_RATIO);                      }
+      bool                       TakeProfitOn(void)                    const { return this.GetProperty(RISK_PROP_TAKE_PROFIT_ON)!=0;                      }
       double                     MaxMarginUsagePercent(void)           const { return this.GetProperty(RISK_PROP_MAX_MARGIN_USAGE_PERCENT);               }
       bool                       EnableAdaptiveMarginCap(void)         const { return this.GetProperty(RISK_PROP_ENABLE_ADAPTIVE_MARGIN_CAP)!=0;          }
       double                     MarginLevelSafe(void)                 const { return this.GetProperty(RISK_PROP_MARGIN_LEVEL_SAFE);                      }

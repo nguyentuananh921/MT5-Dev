@@ -1,11 +1,11 @@
 //+------------------------------------------------------------------+
-//|                                       Setting_KumoBreakout.mqh  |
+//|                                       Setting_KumoBreakout.mqh   |
 //|                                     Copyright 2026, Anhnt        |
 //| The strategy Kumo Breakout: Entry and Exit, as its source EA     |
-//| - 02. 16657 Kumo_Breakout_EA                                    |
+//| - 02. 16657 Kumo_Breakout_EA                                     |
 //|  + Author: Allan Munene Mutiiria                                 |
 //|  + Series: Automating Trading Strategies                         |
-//|  + https://www.mql5.com/en/articles/16657                         |
+//|  + https://www.mql5.com/en/articles/16657                        |
 //| BUY : the AO crosses up zero, the Kumo is bearish (Senkou A < B) |
 //|       and the close is above both spans (the bar just closed)    |
 //| SELL: the other way; an AO cross the other way closes the trade  |

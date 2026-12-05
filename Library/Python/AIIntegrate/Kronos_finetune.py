@@ -1,4 +1,4 @@
-"""Kronos_finetune.py: finetune Kronos (tokenizer, then predictor) on the bars of MT5 (data.py), with the finetune_csv pipeline of Library\\Kronos as it is
+"""Kronos_finetune.py: finetune Kronos (tokenizer, then predictor) on the bars of MT5 (Infrastructure/mt5_gateway.py), with the finetune_csv pipeline of Library\\Kronos as it is
 (train_tokenizer, train_model, CustomKlineDataset): only the CSV read of its dataset is replaced by the bars of the terminal. Kronos is not edited.
 The models go to MQL5\\Files\\<program>\\Kronos\\<symbol>_<tf> (next to the Debug folder of the EA); Kronos_forecast.py does not use them yet.
 Trial (from Library\\Python): python -m AIIntegrate.Kronos_finetune --database "EA V5 SQLLite\\Database\\EA V5 SQLLite_Common.sqlite3" --symbol XAUUSD --tf M15 --bars 3000 --epochs 1"""
@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import pandas as pd
 import torch
 
-import data
-import libdb
+from Infrastructure import mt5_gateway
+from Infrastructure import sqlite_gateway
 from AIIntegrate import Kronos_forecast   # first: its load_kronos takes the package `model` of Kronos in and out again, the names of the models are its own
 
 KRONOS_FOLDER = Path(__file__).resolve().parents[2] / "Kronos"
@@ -52,7 +52,7 @@ def evaluate(symbol, tf_text, windows, save):
     """How right Kronos is, the model of Hugging Face against the finetuned one, on bars already known: for each window, MAX_CONTEXT closed bars in,
     FORECAST_BARS foretold, set against the bars that came. Naive: the last close held (no forecast). Direction: the side of the last bar foretold is the side it went."""
     targets = 600   # the newest bars the forecasts are checked on: the validation part of a trial on 3000 bars, and what came after it
-    bars = data.fetch_closed_bars(symbol, tf_text, Kronos_forecast.MAX_CONTEXT + targets).reset_index(drop=True)
+    bars = mt5_gateway.fetch_closed_bars(symbol, tf_text, Kronos_forecast.MAX_CONTEXT + targets).reset_index(drop=True)
     n = Kronos_forecast.FORECAST_BARS
     first, last = Kronos_forecast.MAX_CONTEXT, len(bars) - n
     starts = sorted({first + (last - first) * k // max(1, windows - 1) for k in range(windows)})
@@ -101,13 +101,13 @@ def main():
     if args.database:
         os.environ["LIBDB_FILE"] = args.database
     torch.set_num_threads(args.threads)
-    data.connect(args.terminal)
+    mt5_gateway.connect(args.terminal)
     try:
-        save = libdb.database_path().parent.parent / "Kronos" / f"{args.symbol}_{args.tf}"
+        save = sqlite_gateway.database_path().parent.parent / "Kronos" / f"{args.symbol}_{args.tf}"
         if args.evaluate:
             evaluate(args.symbol, args.tf, args.windows, save)
             return
-        _bars = data.fetch_closed_bars(args.symbol, args.tf, args.bars)
+        _bars = mt5_gateway.fetch_closed_bars(args.symbol, args.tf, args.bars)
         config = SimpleNamespace(
             data_path="MT5", lookback_window=Kronos_forecast.MAX_CONTEXT, predict_window=Kronos_forecast.FORECAST_BARS, clip=5.0, seed=42,
             train_ratio=1.0 - args.val, val_ratio=args.val, test_ratio=0.0, batch_size=args.batch, num_workers=0, log_interval=10,
@@ -130,7 +130,7 @@ def main():
         print(f"Kronos_finetune.py: predictor of {args.symbol} {args.tf} done in {(time.perf_counter() - tokenizer_done) / 60:.1f} min, validation loss {loss:.4f}; "
               f"{args.bars} bars, {args.epochs} epoch(s), {args.threads} threads; models in {save}", flush=True)
     finally:
-        data.disconnect()
+        mt5_gateway.disconnect()
 
 
 if __name__ == "__main__":

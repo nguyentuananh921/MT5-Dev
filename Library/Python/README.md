@@ -2,8 +2,10 @@
 
 # Library\Python
 
-Entry points and database boundary:
+Entry points and infrastructure adapters:
 
 - **Worker lifecycle** (`Library/Python/main.py`): `run_current`, `run_live`, `run_parent`, `run_worker`
-- **EA/Web server** (`Library/Python/server.py`): `EAHandler`, `Handler`, `main`, `run_kronos`, `Server`
-- **Database access** (`Library/Python/libdb.py`): `database_path`, `LibDatabase`, `load_settings`, `settings_ready`
+- **HTTP/TCP/WebSocket communication server** (`Library/Python/Infrastructure/communication_server.py`): `EAHandler`, `Handler`, `main`, `run_kronos`, `Server`
+- **Python-to-server TCP client** (`Library/Python/Infrastructure/python_server_client.py`): `configure`, `measurement_enabled`, `send`, `uptime_ms`
+- **Database access** (`Library/Python/Infrastructure/sqlite_gateway.py`): `database_path`, `LibDatabase`, `load_settings`, `settings_ready`
+- **MT5 gateway** (`Library/Python/Infrastructure/mt5_gateway.py`): `connect`, `disconnect`, `fetch_closed_bars`, `fetch_last_closed_time`, `fetch_last_tick`

@@ -16,6 +16,7 @@
   - [] **Buffer khác 0 của Source:** form chưa chọn buffer ([Indicators](../../../../../Library/Entities/Indicators/AGENTS.md)).
   - [] **Source Overlay:** chưa lấy template overlay làm source ([Chart](../../../../../Library/Entities/Chart/AGENTS.md)).
   - [] **Role của base theo judge:** GUI còn viết cứng `IND_SAR` / `IND_ATR` ([Trading](../../../../../Library/Trading/AGENTS.md)).
+  - [] **Lag khi dispatch** (2026-12-03, ảnh 21:19): nhóm Action đã mở và số hiện (0.00 khi không có position). Đo log bản debug: `ACCOUNT_EVENT_PROPERTY_CHANGED` x41 58 ms (`m_GUIPannel` 56 ms); `TRADE_EVENT_POSITION_CLOSED` x2 96 ms (`m_TradingControl` 79 ms); `custom 210` x31 47 ms. Cần tìm nhánh chậm trong `m_GUIPannel` và `m_TradingControl`.
  ## Implementation
   - [v] **Strategy flags:** strategy_enabled / strategy_available / show_on_chart (cột `Setting_Strategy` cùng tên property của `CStrategySetting`).
    + Tab Strategy, toggle Enabled (`strategy_enabled`, tầng 1 của Strategy, xem header `StrategySetting.mqh`): khởi tạo [Strategy](../../../../../skills/Notes/Concepts.md#system-concept-Strategy), tạo template cho các slot (`Create_IndicatorTemplate`); không quyết định vào lệnh.

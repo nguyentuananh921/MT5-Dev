@@ -26,7 +26,7 @@
   {
    private:
     CGLayer           m_layer;                   // shared canvas of the CGLayerItem children
-    bool              m_fit_pending;             // the chart changed: the size of the layer is checked at the next timer beat that is GRAPH_ELEMENTS_FIT_INTERVAL_MS after the last check
+    bool              m_fit_pending;             // the chart changed: the size of the layer is checked at the next timer event that is GRAPH_ELEMENTS_FIT_INTERVAL_MS after the last check
     ulong             m_fit_last_ms;
    //--- Clear the layer, every CGLayerItem child paints itself, one update for all of them
     void              RedrawLayer(void);
@@ -61,7 +61,7 @@
  //+------------------------------------------------------------------+
  void CGraphElementsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: the layer follows the chart and the children take their steps (OnTimerEvent already walks them)
+   //--- A SYSTEM_EVENT_TIMER event: the layer follows the chart and the children take their steps (OnTimerEvent already walks them)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
       this.OnTimerEvent();
@@ -81,11 +81,8 @@
  //| The children get the timer; the layer is painted again when a    |
  //| child asked for it                                               |
  //+------------------------------------------------------------------+
- //--- MY DEBUG 2026-12-01: where the timer of the layer spends its time (10 s report)
- ulong g_ge_beats=0,g_ge_children_us=0,g_ge_redraws=0,g_ge_redraw_us=0,g_ge_clear_us=0,g_ge_paint_us=0,g_ge_commit_us=0,g_ge_chart_us=0,g_ge_report_ms=0;
  void CGraphElementsCollection::OnTimerEvent(void)
   {
-   const ulong debug_start=::GetMicrosecondCount();
    if(this.m_fit_pending && ::GetTickCount64()-this.m_fit_last_ms>=GRAPH_ELEMENTS_FIT_INTERVAL_MS)
      {
       this.m_fit_pending=false;
@@ -102,24 +99,8 @@
       if(child!=NULL)
          child.OnTimerEvent();
      }
-   g_ge_children_us+=::GetMicrosecondCount()-debug_start;
    if(CGLayerItem::ConsumeInvalidated())
-     {
-      const ulong debug_redraw=::GetMicrosecondCount();
       this.RedrawLayer();
-      g_ge_redraws++;
-      g_ge_redraw_us+=::GetMicrosecondCount()-debug_redraw;
-     }
-   //--- MY DEBUG: the beat is the one the whole EA waits for
-   g_ge_beats++;
-   const ulong now=::GetTickCount64();
-   if(g_ge_report_ms==0)
-      g_ge_report_ms=now;
-   if(now-g_ge_report_ms>=10000)
-     {
-      ::Print("MY DEBUG CGraphElementsCollection: ",(string)((now-g_ge_report_ms)/1000)," s, ",(string)g_ge_beats," beats, children ",(string)(g_ge_children_us/1000)," ms, redraws ",(string)g_ge_redraws," (",(string)(g_ge_redraw_us/1000)," ms: clear ",(string)(g_ge_clear_us/1000),", paint ",(string)(g_ge_paint_us/1000),", commit ",(string)(g_ge_commit_us/1000),", chartredraw ",(string)(g_ge_chart_us/1000),"), children of ",(string)this.ChildrenTotal());
-      g_ge_report_ms=now; g_ge_beats=0; g_ge_children_us=0; g_ge_redraws=0; g_ge_redraw_us=0; g_ge_clear_us=0; g_ge_paint_us=0; g_ge_commit_us=0; g_ge_chart_us=0;
-     }
   }
  //+------------------------------------------------------------------+
  //| The objects of the chart changed: the layer was made or painted  |
@@ -134,24 +115,16 @@
    if(!this.m_layer.IsCreated())
       return;
    CCanvas *canvas=this.m_layer.Canvas();
-   ulong debug_t=::GetMicrosecondCount();
    this.m_layer.Clear();
-   g_ge_clear_us+=::GetMicrosecondCount()-debug_t;
-   debug_t=::GetMicrosecondCount();
    for(int i=0;i<this.ChildrenTotal();i++)
      {
       CGLayerItem *item=dynamic_cast<CGLayerItem *>(this.Child(i));
       if(item!=NULL)
          item.Paint(canvas);
      }
-   g_ge_paint_us+=::GetMicrosecondCount()-debug_t;
-   debug_t=::GetMicrosecondCount();
    this.m_layer.Commit();
-   g_ge_commit_us+=::GetMicrosecondCount()-debug_t;
    this.SendLayerChanged();   // the panel windows go back on top of the markers
-   debug_t=::GetMicrosecondCount();
    ::ChartRedraw(this.m_layer.ChartID());
-   g_ge_chart_us+=::GetMicrosecondCount()-debug_t;
   }
 #endif // CGRAPHELEMENTSCOLLECTION_MQH_IMPLEMENTATION
 #endif // __GRAPHELEMENTSCOLLECTION_MQH__

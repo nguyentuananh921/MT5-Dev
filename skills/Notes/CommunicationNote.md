@@ -4,7 +4,7 @@ Liệt kê contract của [Communication Channel](Event.md#system-concept-commun
 
 ## Communication Channel <a id="working-area-communication-channel"></a>
  - **Database** <a id="working-area-communication-channel-Database"></a>: SQLite, dữ liệu bền vững và Setting dùng chung ([WorkingOnRamSaveToDB](WorkingOnRamSaveToDB.md)).
- - **TCP-Socket** <a id="working-area-communication-channel-TCP-Socket"></a>: Realtime.
+ - **TCP-Socket** <a id="working-area-communication-channel-TCP-Socket"></a>: Realtime. Cổng không cố định: `socket_port` của `Setting_PythonBridge` (DB là [SoT](WorkingOnRamSaveToDB.md#database-role)), do [EA Module](../AGENTS.md#working-area-ea) ghi lúc `OnInit` (`CPythonBridge`) với giá trị mặc định. [Python Library](../AGENTS.md#working-area-python-lib) và EA đọc cùng row đó; EA đọc một lần trong `OnInit`, không đọc lại khi kết nối.
  - **HTTP Request** <a id="working-area-communication-channel-HTTP-Request"></a>: request / response (tên theo [bài 16967](https://www.mql5.com/en/articles/16967): "HTTP Request to Python Server").
  - **WebSocket** <a id="working-area-communication-channel-WebSocket"></a>: realtime cho browser.WebRequest không chạy được trong Strategy Tester
  - **File** <a id="working-area-communication-channel-File"></a>: cờ một chiều EA → Python, chỉ còn `EA_Writes.flag` trong `MQL5\Files\<program>\File` (thư mục `EA_FILE_FOLDER` của EA, đưa vào `CDatabaseService`): EA xin lượt ghi DB thì worker Python nhường; không thể thay bằng DB (muốn biết được phép ghi DB thì không thể đọc DB).

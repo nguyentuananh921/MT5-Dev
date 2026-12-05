@@ -253,7 +253,7 @@ bool CHistoryCollection::CreateNewOrder(const ulong order_ticket,const ENUM_ORDE
    if(order==NULL)
       return false;
    if(deal && !this.m_first_start)
-      order.BidAskFromTicks();   // a deal that just happened: the tick of its time (the past is left to Python, the ticks of years are too many for a beat)
+      order.BidAskFromTicks();   // a deal that just happened: the tick of its time (the past is left to Python, the ticks of years are too many for a timer event)
    if(!this.m_list_all_orders.InsertSort(order))
      {
       ::Print(DFUN,CMessage::Text(deal ? MSG_LIB_SYS_FAILED_ADD_DEAL_TO_LIST : MSG_LIB_SYS_FAILED_ADD_ORDER_TO_LIST));

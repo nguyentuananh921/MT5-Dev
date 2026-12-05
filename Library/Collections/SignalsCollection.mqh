@@ -366,7 +366,7 @@
       if(timeseries.IsPaused())
          continue;   // a closed market: it waits for its ticks
       if(::GetTickCount64()-started>BAR_UPDATE_BUDGET_MS)
-         return;     // this beat has had its share
+         return;     // this timer event has had its share
       if(this.JudgePair(symbol,this.m_pending.Timeframe(i),started))
          this.m_pending.Delete(i);
      }
@@ -430,10 +430,10 @@
  //+------------------------------------------------------------------+
  bool CSignalsCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: the pairs whose new bar was not judged yet try again (the tester has no clock event: OnTick asks)
+   //--- A SYSTEM_EVENT_TIMER event: the pairs whose new bar was not judged yet try again (the tester has no clock event: OnTick asks)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
-      static ulong retry_ms=0;   // 4 beats a second: a pair that waits is tried at this pace, not at every beat
+      static ulong retry_ms=0;   // 4 timer events a second: a pair that waits is tried at this pace, not at every timer event
       if(!::MQLInfoInteger(MQL_TESTER) && ::GetTickCount64()-retry_ms>=250)
         {
          retry_ms=::GetTickCount64();
@@ -452,7 +452,7 @@
    if(id==CHARTEVENT_CUSTOM+PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE)
      {
       bool done=this.ReadDataFromDB();
-      //--- New in V5: the bars closed while Python wrote are judged at the next beats (RetryPending)
+      //--- New in V5: the bars closed while Python wrote are judged at the next timer events (RetryPending)
       string symbols[];
       ENUM_TIMEFRAMES timeframes[];
       int pairs=(this.m_SymbolTFManager!=NULL ? this.m_SymbolTFManager.Read_RAM(symbols,timeframes) : 0);

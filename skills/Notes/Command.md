@@ -46,7 +46,7 @@ Note lại các command để chạy cho nhanh.
   + python main.py --database "EA V5 SQLLite\Database\EA V5 SQLLite_Common.sqlite3" --train-xgboost
   ```
   + Trạng thái mỗi tay (start lúc nào, tính tới đâu): row `worker_<tay>` của `Setting_PythonBridge` (DB Common).
-  + Lỗi (cả khi EA start Python): `<MT5_TERMINAL_DATA>\MQL5\Files\EA V5 SQLLite\Debug\Python_Error.txt` (`libdb.debug_path`) của mọi tay; `Python_Timing.txt` cạnh nó là số đo tạm; lần chạy trước là `*.prev.txt`.
+  + Lỗi (cả khi EA start Python): `<MT5_TERMINAL_DATA>\MQL5\Files\EA V5 SQLLite\Debug\Python_Error.txt` (`sqlite_gateway.debug_path`) của mọi tay; `Python_Timing.txt` cạnh nó là số đo tạm; lần chạy trước là `*.prev.txt`.
  - **Manual Train XGBoost**
   ```powershell
   + 'D:\MT5-Dev\Library\Python'

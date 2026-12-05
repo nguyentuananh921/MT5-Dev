@@ -1,16 +1,14 @@
 """NewBar source object: closed-bar contract shared with CNewBarObj."""
 
-import data
-
-
 class NewBar:
-    def __init__(self, symbol, timeframe):
+    def __init__(self, symbol, timeframe, fetch_last_closed_time):
         self.symbol = symbol
         self.timeframe = timeframe
+        self.fetch_last_closed_time = fetch_last_closed_time
         self.prev = None
 
     def is_new_bar(self):
-        bar_time = data.fetch_last_closed_time(self.symbol, self.timeframe)
+        bar_time = self.fetch_last_closed_time(self.symbol, self.timeframe)
         if bar_time is None:
             return False
         if self.prev is None:

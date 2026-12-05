@@ -165,7 +165,7 @@
   {
    SERIES_EVENTS_NO_EVENT = BAR_INFORMATION_MANAGER_EVENTS_NEXT_CODE,  // No event
    SERIES_EVENTS_NEW_BAR,                                              // A new bar opened on a symbol and timeframe
-   SERIES_EVENTS_MISSING_BARS,                                         // Bars were skipped and are filled now: lparam = the bars added at this beat (>1, the market closed is not counted), dparam = the timeframe, sparam = the symbol (V2)
+   SERIES_EVENTS_MISSING_BARS,                                         // Bars were skipped and are filled now: lparam = the bars added at this timer event (>1, the market closed is not counted), dparam = the timeframe, sparam = the symbol (V2)
    SERIES_EVENTS_PATTERN,                                              // A row of a pattern was found: lparam = CBaseObj::EventPack, its key = the type of the bar information, dparam = its timeframe, sparam = its symbol (V2 SERIES_EVENTS_PATTERN)
    SERIES_EVENTS_SWING,                                                // A swing was found (CBarSwing): lparam = CBaseObj::EventPack, its time = its pivot bar, dparam = its timeframe, sparam = its symbol
    SERIES_EVENTS_BOS,                                                  // A BOS was found (CBarBOS): lparam = CBaseObj::EventPack, its time = the break bar, dparam = its timeframe, sparam = its symbol
@@ -304,7 +304,7 @@
  #define RISK_EVENTS_NEXT_CODE  (RISK_EVENT_ENTRY_BLOCKED+1)  // The code of the next event after the last risk event code
  //+------------------------------------------------------------------+
  //| Clock events of the program: the callbacks of MT5 that are not   |
- //| an event by themselves (a timer beat, a tick, a trade). The EA   |
+ //| an event by themselves (a timer timer event, a tick, a trade). The EA   |
  //| (the parent) fires them on the Bus Channel; the Object that owns |
  //| the data re-reads its own data and fires its own change event    |
  //+------------------------------------------------------------------+
@@ -313,7 +313,7 @@
   {
    SYSTEM_EVENT_NO_EVENT = RISK_EVENTS_NEXT_CODE,           // No event
    SYSTEM_EVENT_TICK,                                       // A tick of the chart symbol: lparam = its time_msc, sparam = its symbol (CNewTickObj fires TICK_EVENT_NEW next)
-   SYSTEM_EVENT_TIMER,                                      // A beat of the timer: lparam = GetTickCount64, sparam = the chart symbol
+   SYSTEM_EVENT_TIMER,                                      // A SYSTEM_EVENT_TIMER event: lparam = GetTickCount64, sparam = the chart symbol
    SYSTEM_EVENT_TRADE,                                      // A trade or a deposit: the account, the market and the history re-read their own data
   };
  #define SYSTEM_EVENTS_NEXT_CODE  (SYSTEM_EVENT_TRADE+1)  // The code of the next event after the last clock event code

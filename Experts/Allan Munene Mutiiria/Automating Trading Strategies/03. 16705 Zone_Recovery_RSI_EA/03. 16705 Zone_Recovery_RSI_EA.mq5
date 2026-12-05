@@ -12,11 +12,11 @@
 CTrade obj_Trade;
 //--- Includes the MQL5 Trade library for handling trading operations.
 // Global variables for RSI logic
-int rsiPeriod = 14;                //--- The period used for calculating the RSI indicator.
-int rsiHandle;                     //--- Handle for the RSI indicator, used to retrieve RSI values.
-double rsiBuffer[];                //--- Array to store the RSI values retrieved from the indicator.
-datetime lastBarTime = 0;          //--- Holds the time of the last processed bar to prevent duplicate signals.
-ZoneRecovery zoneRecovery(0.1, 700, 1400, 2.0, _Symbol); //--- Initialize the ZoneRecovery object with specified parameters.
+   int rsiPeriod = 14;                //--- The period used for calculating the RSI indicator.
+   int rsiHandle;                     //--- Handle for the RSI indicator, used to retrieve RSI values.
+   double rsiBuffer[];                //--- Array to store the RSI values retrieved from the indicator.
+   datetime lastBarTime = 0;          //--- Holds the time of the last processed bar to prevent duplicate signals.
+   ZoneRecovery zoneRecovery(0.1, 700, 1400, 2.0, _Symbol); //--- Initialize the ZoneRecovery object with specified parameters.
 //+------------------------------------------------------------------+
 //| Expert initialization function                                   |
 //+------------------------------------------------------------------+
@@ -24,10 +24,11 @@ int OnInit()
  {
    //--- Initialize RSI indicator
    rsiHandle = iRSI(_Symbol, PERIOD_CURRENT, rsiPeriod, PRICE_CLOSE); //--- Create RSI indicator handle.
-   if (rsiHandle == INVALID_HANDLE) { //--- Check if RSI handle creation failed.
+   if (rsiHandle == INVALID_HANDLE) //--- Check if RSI handle creation failed.
+    { 
       Print("Failed to create RSI handle. Error: ", GetLastError());
       return(INIT_FAILED); //--- Return failure status if RSI initialization fails.
-   }
+    }
    ArraySetAsSeries(rsiBuffer, true); //--- Set the RSI buffer as a time series to align values.
    Print("Zone Recovery Strategy initialized."); //--- Log successful initialization.
    return(INIT_SUCCEEDED); //--- Return success status.
@@ -50,11 +51,11 @@ void OnDeinit(const int reason)
 void OnTick() 
  {
   //--- Copy RSI values
-   if (CopyBuffer(rsiHandle, 0, 1, 2, rsiBuffer) <= 0) { //--- Attempt to copy RSI buffer values.
+   if (CopyBuffer(rsiHandle, 0, 1, 2, rsiBuffer) <= 0) //--- Attempt to copy RSI buffer values.
+    { 
       Print("Failed to copy RSI buffer. Error: ", GetLastError()); //--- Log failure if copying fails.
       return; //--- Exit the function on failure to avoid processing invalid data.
-   }
-
+    }
   //--- Check RSI crossover signals
    datetime currentBarTime = iTime(_Symbol, PERIOD_CURRENT, 0); //--- Get the time of the current bar.
    if (currentBarTime != lastBarTime) //--- Ensure processing happens only once per bar.
@@ -96,11 +97,11 @@ void applyTrailingStop(double slPoints, CTrade &trade_object, int magicNo=0, dou
    double buySl = NormalizeDouble(SymbolInfoDouble(_Symbol, SYMBOL_BID) - slPoints*_Point, _Digits); //--- Calculate the stop loss price for BUY trades
    double sellSl = NormalizeDouble(SymbolInfoDouble(_Symbol, SYMBOL_ASK) + slPoints*_Point, _Digits); //--- Calculate the stop loss price for SELL trades
    
-   for (int i = PositionsTotal() - 1; i >= 0; i--)
-    { //--- Loop through all open positions
+   for (int i = PositionsTotal() - 1; i >= 0; i--) //--- Loop through all open positions
+    { 
      ulong ticket = PositionGetTicket(i); //--- Get the ticket number of the current position
-     if (ticket > 0)
-      { //--- Check if the ticket is valid
+     if (ticket > 0) //--- Check if the ticket is valid
+      { 
        if (PositionSelectByTicket(ticket))
          { //--- Select the position by its ticket number
           if (PositionGetString(POSITION_SYMBOL) == _Symbol &&                   //--- Check if the position belongs to the current symbol

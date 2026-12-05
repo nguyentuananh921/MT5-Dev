@@ -193,6 +193,7 @@ class CTradingControl : public CTrading
      //--- The lot of RISK_FIXED_LOT on the symbol (RAM): the last lot chosen in the panel, else the min lot; on the volume step, in min .. max lot
       double               FixedLot(const CSymbol *symbol) const;
       double               FixedLot(const string symbol);
+      double               ChosenLot(const string symbol);   // the last lot chosen on the symbol (0: none), before any cap
      //--- The keys of Setting_Risk changed on RAM go to the table (not at a chart change)
       void                 OnDeinitEvent(const int reason);
       void                 SetStrategyManager(CStrategyManager *manager) { this.m_strategy_manager=manager; }
@@ -1516,7 +1517,7 @@ class CTradingControl : public CTrading
 
  void CTradingControl::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: the pending requests (DoEasy CEngine::OnTimer)
+   //--- A SYSTEM_EVENT_TIMER event: the pending requests (DoEasy CEngine::OnTimer)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
       this.OnTimer();
@@ -1779,6 +1780,8 @@ class CTradingControl : public CTrading
    for(int i=0;i<::ArraySize(tickets);i++)
      {
       const ulong ticket=tickets[i];
+      if(!::PositionSelectByTicket(ticket))   // RAM still lists it, the terminal closed it (the same ticket asked twice in 0.3 s): not sent again
+         continue;
       this.SetSource(ticket,source);
       if(this.ClosePosition(ticket))
          closed++;
@@ -1967,12 +1970,13 @@ class CTradingControl : public CTrading
    this.SetStrategyID((uint)strategy_id,magic);
    if(strategy_id==0 && magic_chosen!=ULONG_MAX)
       magic=magic_chosen;   // the magic typed in the panel (0: none, as the terminal)
-   //--- The lot of a Manual Entry is the last lot chosen: the lot of RISK_FIXED_LOT on the symbol (working on RAM)
-   if(strategy_id==0 && lots>0.0)
+   //--- A lot given by the caller (the Manual lot chosen in the panel) is kept on the symbol (RAM); any Entry without a lot uses the kept one, capped by the Risk max
+   if(lots>0.0)
       this.SetFixedLot(symbol,lots);
+   const double lot=(lots>0.0 ? lots : this.ChosenLot(symbol));
    STradePlan plan;
    //--- The tier that refuses tells RISK_EVENT_ENTRY_BLOCKED; the basket: the positions on the symbol of the side of the plan
-   if(!this.CheckTradeRisk(symbol_obj,strategy_id,bar_time,type,this.StopLossPrice(symbol_obj,type,strategy_id==0),lots,plan))
+   if(!this.CheckTradeRisk(symbol_obj,strategy_id,bar_time,type,this.StopLossPrice(symbol_obj,type,strategy_id==0),lot,plan))
       return;
    if(!this.CheckBasketRisk(plan,0,bar_time) || !this.CheckPortfolioRisk(plan,bar_time))
       return;
@@ -1991,8 +1995,19 @@ class CTradingControl : public CTrading
    CSymbol *symbol_obj=this.m_symbol_collection.GetSymbolObjByName(symbol);
    if(symbol_obj==NULL)
       return false;
+   //--- No stop (no base ON in Stop Loss): no lot by the risk, the max is the lot the margin carries, as a Mobile order
    if(this.m_risk_setting.RiskMode()!=RISK_FIXED_LOT && this.m_risk_setting.StopLossTemplates()=="")
-      return false;   // a lot by the risk needs a stop: no base ON, nothing to calculate
+     {
+      if(!symbol_obj.RefreshRates())
+         return false;
+      ::ZeroMemory(plan);
+      plan.strategy_id=0;
+      plan.symbol=symbol;
+      plan.orderType=type;
+      plan.entryPrice=::NormalizeDouble((type==ORDER_TYPE_BUY ? symbol_obj.Ask() : symbol_obj.Bid()),symbol_obj.Digits());
+      plan.lotSize=this.CapLotToMargin(symbol_obj,type,symbol_obj.LotsMax(),plan.entryPrice);
+      return (plan.lotSize>=symbol_obj.LotsMin());
+     }
    this.m_risk_silent=true;   // a preview: the reasons are printed when a trade of a strategy is asked
    bool ok=this.BuildPlan(symbol_obj,0,type,this.StopLossPrice(symbol_obj,type,true),plan);
    //--- Fixed lot mode: the lot is chosen, MaxLot is what the margin carries (the lot chosen can grow up to it)
@@ -2022,6 +2037,14 @@ class CTradingControl : public CTrading
  double CTradingControl::FixedLot(const string symbol)
   {
    return this.FixedLot(this.m_symbol_collection.GetSymbolObjByName(symbol));
+  }
+ //--- The last lot chosen on the symbol, raw (the combobox of Manual, the lot of any Entry that has no lot of its own)
+ double CTradingControl::ChosenLot(const string symbol)
+  {
+   for(int i=0;i<::ArraySize(this.m_fixed_lot_symbol);i++)
+      if(this.m_fixed_lot_symbol[i]==symbol)
+         return this.m_fixed_lot[i];
+   return 0.0;
   }
  //--- The last lot chosen on the symbol (TRADE_SETUP_EVENT_LOT, a Manual Entry)
  void CTradingControl::SetFixedLot(const string symbol,const double lots)

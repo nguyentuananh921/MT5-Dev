@@ -36,22 +36,16 @@
       button.Draw(false);
      }
    //--- The content of each tab (section bodies and SymbolTF data populate on demand)
-   Breadcrumb("CreateTab_QuickSetting: CreateSections_IndicatorTemplateSetting");
    if(!CreateSections_IndicatorTemplateSetting(0))
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: CreateSections_BarInformation");
    if(!CreateSections_BarInformation())
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: CreateSections_Strategy");
    if(!CreateSections_Strategy())
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: CreateSections_RiskSetting");
    if(!CreateSections_RiskSetting())
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: CreateTreeView_SymbolTFSetting");
    if(!CreateTreeView_SymbolTFSetting(M_CONTROL_BORDER_GAP,M_CONTROL_BORDER_GAP))
       return(false);
-   Breadcrumb("CreateTab_QuickSetting: CreateTable_SymbolTFSetting");
    if(!CreateTable_SymbolTFSetting(M_CONTROL_BORDER_GAP+M_TREEVIEW_WIDTH+M_CONTROL_BORDER_GAP,0))
       return(false);
    return(true);

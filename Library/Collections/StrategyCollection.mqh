@@ -233,6 +233,8 @@
  int CStrategyCollection::Calculate(CStrategyBase *series)
   {
    CStrategySetting *strategy=(this.m_StrategyManager!=NULL ? this.m_StrategyManager.Read_RAM(series.StrategyId()) : NULL);
+   if(this.m_SyncManager!=NULL && this.m_SyncManager.IsPythonLive())
+      return 0;   // 2026-12-04: Python is live: its rows come on the socket (StoreRow), the EA judges nothing
    if(strategy==NULL || this.m_SyncManager==NULL || !this.m_SyncManager.IsPythonDone())
       return 0;   // the history is read after Python (PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE): the positions open come from it
    if(!strategy.IsLive())
@@ -271,6 +273,8 @@
   }
  int CStrategyCollection::CalculateTick(CStrategyBase *series)
   {
+   if(this.m_SyncManager!=NULL && this.m_SyncManager.IsPythonLive())
+      return 0;   // 2026-12-04: Python is live: its tick rows come on the socket
    CStrategySetting *strategy=(this.m_StrategyManager!=NULL ? this.m_StrategyManager.Read_RAM(series.StrategyId()) : NULL);
    if(strategy==NULL || !strategy.Bar0() || !strategy.IsLive())
       return 0;
@@ -381,10 +385,10 @@
   }
  bool CStrategyCollection::OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
-   //--- A beat of the timer: the pairs whose new bar was not judged yet try again (the tester has no clock event: OnTick asks)
+   //--- A SYSTEM_EVENT_TIMER event: the pairs whose new bar was not judged yet try again (the tester has no clock event: OnTick asks)
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
-      static ulong retry_ms=0;   // 4 beats a second: a pair that waits is tried at this pace, not at every beat
+      static ulong retry_ms=0;   // 4 timer events a second: a pair that waits is tried at this pace, not at every timer event
       if(!::MQLInfoInteger(MQL_TESTER) && ::GetTickCount64()-retry_ms>=250)
         {
          retry_ms=::GetTickCount64();
@@ -407,13 +411,13 @@
       return true;
      }
    //--- Python wrote the first chunk of every pair: the rows go to RAM again
-   //--- New in V5: a strategy became live or not (On, shown, available): its newest closed bar is judged at the next beats too
+   //--- New in V5: a strategy became live or not (On, shown, available): its newest closed bar is judged at the next timer events too
    const bool read=(id==CHARTEVENT_CUSTOM+PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE);
    if(read || id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_ENABLED_CHANGED || id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_SHOW_CHANGED ||
       id==CHARTEVENT_CUSTOM+STRATEGY_MANAGER_EVENT_AVAILABLE_CHANGED)
      {
       bool done=(read ? this.ReadDataFromDB() : true);
-      //--- New in V5: the bars closed while Python wrote are judged at the next beats (RetryPending)
+      //--- New in V5: the bars closed while Python wrote are judged at the next timer events (RetryPending)
       string symbols[];
       ENUM_TIMEFRAMES timeframes[];
       int pairs=(this.m_SymbolTFManager!=NULL ? this.m_SymbolTFManager.Read_RAM(symbols,timeframes) : 0);

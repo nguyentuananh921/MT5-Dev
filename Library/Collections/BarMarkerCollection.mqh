@@ -97,7 +97,6 @@
                                                             m_pending_all(false),m_pivot_pair(""),m_mouse_down(false),m_press_shape(""),m_press_x(0),m_press_y(0) { }
    //--- New 2026-11-26: OnChartEvent only notes what is to be drawn; the EA calls this once at the end of each drain of its bus (DispatchBusEvents):
    //--- the events of one candle (a signal of each template, the patterns, the entries: 14 at a new bar) are drawn once, not once each
-   //--- (was 110-520 ms each, a new bar held the EA 1.7 s, MY DEBUG 2026-11-26)
     void                       SyncPending(void);
    //--- The classes it asks (the EA owns them)
     void                       SetChartObj(CChartObj *chart)                                  { this.m_ChartObj=chart;                   }
@@ -304,13 +303,8 @@
       if(from_time<known)   // the view asks before them: only what it asks is read (a row RAM has already is not read twice)
         {
          const datetime load_to=(datetime)::MathMin((long)to_time,(long)known-1);
-         const ulong debug_t0=::GetMicrosecondCount();
-         const int debug_types=series.GetBarControl().ReadDataFromDB(from_time,load_to);
-         const int debug_signals=this.m_SignalsCollection.ReadDataFromDB(symbol,timeframe,from_time,load_to);
-         string debug_text="MY DEBUG CBarMarkerCollection::Read_RAM "+symbol+" "+::EnumToString(timeframe)+": "+::TimeToString(from_time)+" .. "+::TimeToString(load_to)+
-                           " is before RAM (oldest bar "+::TimeToString(known)+"), read from DB "+(string)debug_types+" rows of types and "+(string)debug_signals+
-                           " rows of signals in "+(string)((::GetMicrosecondCount()-debug_t0)/1000)+" ms";
-         ::Print(debug_text);
+         series.GetBarControl().ReadDataFromDB(from_time,load_to);
+         this.m_SignalsCollection.ReadDataFromDB(symbol,timeframe,from_time,load_to);
         }
       this.CollectTypes(series,from_time,to_time,rows);
       CArrayObj *series_list=this.m_SignalsCollection.GetList();   // a series for each template on each pair (a deleted template has no series any more)
@@ -359,7 +353,6 @@
   {
    if(this.m_ChartObj==NULL || this.m_GraphElementsCollection==NULL)
       return;
-   const ulong debug_start=::GetMicrosecondCount();   // MY DEBUG: the time before Read_RAM (VisibleRange, ChartSymbol, ChartPeriod wait for the chart?)
    datetime from_time=time,to_time=time;
    if(time==0 && !this.m_ChartObj.VisibleRange(from_time,to_time))
       return;   // the chart has not its bars yet: the markers stay as they are
@@ -367,11 +360,8 @@
    const ENUM_TIMEFRAMES timeframe=this.m_ChartObj.Timeframe();
    long asked_tfs[1];
    asked_tfs[0]=(long)timeframe;
-   const ulong debug_t0=::GetMicrosecondCount();
    SBarMarkerRow rows[];
    this.Read_RAM(symbol,asked_tfs,from_time,to_time,rows);
-   const ulong debug_t1=::GetMicrosecondCount();
-   int debug_created=0;
    long keys[];            // what is to be drawn, sorted: time of the candle * 2 + the side (SIGNAL_DIRECTION_BUY / SIGNAL_DIRECTION_SELL)
    this.Collect(rows,keys);
    int total=::ArraySize(keys);
@@ -430,9 +420,7 @@
          continue;
         }
       markers[i]=marker;
-      debug_created++;
      }
-   const ulong debug_t2=::GetMicrosecondCount();
    //--- Each marker gets its candle and its sources
    for(int i=0;i<total;i++)
      {
@@ -479,26 +467,11 @@
          continue;
       markers[i].SetMarker(bar_time,::iHigh(symbol,timeframe,shift),::iLow(symbol,timeframe,shift),is_buy,types,ind_types,ind_params,strategies,strategy_exits);
      }
-   const ulong debug_t3=::GetMicrosecondCount();
    //--- The markers decide what they show, then the badges are placed: an event told one candle, the badges from it (the ones before it stay)
    CBarMarker::Arrange(this.m_GraphElementsCollection,this.m_ChartObj,this.m_SymbolTFManager,this.m_BarInformationManager,this.m_IndicatorTemplateManager,this.m_StrategyManager,time);
-   const ulong debug_t3a=::GetMicrosecondCount();
    this.SyncTrades(symbol,timeframe);
-   const ulong debug_t3b=::GetMicrosecondCount();
    this.SyncPivotPatterns(symbol,timeframe);
-   const ulong debug_t4=::GetMicrosecondCount();
    ::ChartRedraw(this.m_ChartObj.ID());
-   const ulong debug_t5=::GetMicrosecondCount();
-   string debug_candle="all in view";
-   if(time!=0)
-      debug_candle=::TimeToString(time);
-   //--- MY DEBUG: the time of each step (before = VisibleRange, ChartSymbol, ChartPeriod; Arrange, SyncTrades, SyncPivotPatterns apart)
-   string debug_text="MY DEBUG CBarMarkerCollection::SyncMarkers "+symbol+" "+::EnumToString(timeframe)+" candle "+debug_candle+", "+
-                     (string)rows_total+" rows, "+(string)total+" markers ("+(string)debug_created+" new). before "+(string)((debug_t0-debug_start)/1000)+
-                     " ms, Read_RAM "+(string)((debug_t1-debug_t0)/1000)+" ms, create "+(string)((debug_t2-debug_t1)/1000)+" ms, SetMarker "+(string)((debug_t3-debug_t2)/1000)+
-                     " ms, Arrange "+(string)((debug_t3a-debug_t3)/1000)+" ms, SyncTrades "+(string)((debug_t3b-debug_t3a)/1000)+" ms, SyncPivotPatterns "+
-                     (string)((debug_t4-debug_t3b)/1000)+" ms, ChartRedraw "+(string)((debug_t5-debug_t4)/1000)+" ms, total "+(string)((debug_t5-debug_start)/1000)+" ms";
-   ::Print(debug_text);
   }
  //+------------------------------------------------------------------+
  //| The trades of the strategies on the chart pair that the chart     |
@@ -518,7 +491,6 @@
    datetime from_time=0,to_time=0;
    const bool in_view=this.m_ChartObj.VisibleRange(from_time,to_time);
    CArrayObj *list=this.m_StrategyCollection.GetList();
-   int debug_series=0,debug_rows=0,debug_trades=0,debug_kept=0,debug_deleted=0,debug_made=0;
    for(int s=0;in_view && s<list.Total();s++)
      {
       CStrategyBase *series=list.At(s);
@@ -527,9 +499,6 @@
       datetime entries[],exits[];
       bool is_buy[];
       const int total=series.Trades(entries,exits,is_buy);
-      debug_series++;
-      debug_rows+=series.HistoryTotal();
-      debug_trades+=total;
       for(int t=0;t<total;t++)
         {
          if(exits[t]<from_time || entries[t]>to_time+::PeriodSeconds(timeframe))
@@ -562,12 +531,10 @@
          const int n=::ArraySize(kept);
          ::ArrayResize(kept,n+1,32);
          kept[n]=child.Name();
-         debug_kept++;
          continue;
         }
       this.m_GraphElementsCollection.DeleteChild(child);
       delete child;
-      debug_deleted++;
      }
    if(!in_view)
       return;   // the chart has not its bars yet: every trade went, as before
@@ -589,13 +556,8 @@
       const int n=::ArraySize(kept);
       ::ArrayResize(kept,n+1,32);
       kept[n]=wanted[w];
-      debug_made++;
      }
    CStrategyTrade::Arrange(this.m_GraphElementsCollection,this.m_ChartObj,this.m_StrategyManager);
-   string debug_text="MY DEBUG CBarMarkerCollection::SyncTrades "+symbol+" "+::EnumToString(timeframe)+" view "+::TimeToString(from_time)+" .. "+::TimeToString(to_time)+": "+
-                     (string)debug_series+" strategy series of the pair, "+(string)debug_rows+" rows on RAM, "+(string)debug_trades+" trades paired, "+
-                     (string)debug_kept+" lines kept, "+(string)debug_deleted+" deleted, "+(string)debug_made+" made in the view";
-   ::Print(debug_text);
   }
  //+------------------------------------------------------------------+
  //| New in V5: the pivot patterns of the chart pair in view           |
@@ -607,8 +569,6 @@
    //--- Change 2026-11-26: as SyncMarkers does with CBarMarker, a shape whose pattern is still wanted stays, one not wanted any more goes,
    //--- only a new one is made. Was: every shape deleted and made again at each call (29 shapes made in 2-10 s, the bus waited: each
    //--- native object waits for the chart, CGStdBaseObj::CreateObject / CGStd*Obj::Create)
-   const ulong debug_t0=::GetMicrosecondCount();   // MY DEBUG: the shapes kept, deleted and made at each call
-   int debug_kept=0,debug_deleted=0,debug_made=0;
    //--- The shapes wanted: the pivot patterns of the chart pair in view, of a type and a side the user shows.
    //--- Change 2026-11-28: one shape for each first pivot (X) of a type and side, the newest D of it, as the EAs of the Reference (08. 17223: the objects are
    //--- named by X.time, a later D of the same X draws over them). Was: one shape for each row (each D): two D of one X A B C were two shapes on top of each
@@ -678,14 +638,11 @@
          const int n=::ArraySize(kept);
          ::ArrayResize(kept,n+1,32);
          kept[n]=child.Name();
-         debug_kept++;
          continue;
         }
       this.m_GraphElementsCollection.DeleteChild(child);
       delete child;
-      debug_deleted++;
      }
-   const ulong debug_t1=::GetMicrosecondCount();
    //--- A wanted shape that is not on the chart yet is made (a row told twice is made once: its name goes to kept)
    for(int w=0;w<::ArraySize(wanted);w++)
      {
@@ -716,11 +673,7 @@
       const int n=::ArraySize(kept);
       ::ArrayResize(kept,n+1,32);
       kept[n]=wanted[w];
-      debug_made++;
      }
-   string debug_text="MY DEBUG CBarMarkerCollection::SyncPivotPatterns: "+(string)debug_kept+" shapes kept, "+(string)debug_deleted+" deleted in "+
-                     (string)((debug_t1-debug_t0)/1000)+" ms, "+(string)debug_made+" made in "+(string)((::GetMicrosecondCount()-debug_t1)/1000)+" ms";
-   ::Print(debug_text);
   }
  //+------------------------------------------------------------------+
  //| New in V5: the first pivot (X) of the row of a pivot pattern,    |
@@ -873,7 +826,6 @@
    if(this.m_ChartObj==NULL)
       return;   // OnInit stopped before the setters
    //--- The id is looked at first, the chart is read after (&& stops at the id): ChartSymbol / ChartPeriod wait for the chart,
-   //--- they were read at every event (TICK_EVENT_NEW, ACCOUNT_EVENT_PROPERTY_CHANGED: up to 949 ms an event, MY DEBUG DispatchEvent 2026-11-26)
    //--- CChartObj: the chart shows other bars or prices: the rows of the bars in view (Read_RAM loads what RAM has not)
    //--- Change 2026-11-26: a branch notes what is to be drawn (AddPending, m_pending_all), SyncPending draws it once at the end of the drain
    //--- New in V5: the mouse: a click on a pattern (the chart is asked only when the left button goes down or up)
@@ -903,7 +855,6 @@
       this.EventUnpack(lparam,bar,key,side,is_new);
       this.EventUnpackText(sparam,symbol,extra);
       //--- The symbol of the event is compared with ::Symbol() first (the program's chart, no wait), the chart is asked only when it matches:
-      //--- an event of another pair on the same tf waited for ChartSymbol for nothing (137-175 ms, MY DEBUG DispatchEvent 2026-11-26)
       if(symbol==::Symbol() && symbol==this.m_ChartObj.Symbol())
          this.AddPending(bar);   // the library found something on a candle of the chart pair
      }

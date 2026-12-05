@@ -37,6 +37,7 @@
      private:
       CListObj          m_list_trade_events;             // List of events
       bool              m_is_hedge;                      // Hedge account flag
+      bool              m_silent_first;                  // the first Refresh: the history is read, no event is sent (the bus told the old deals as new)
       int               m_trade_event_code;              // Trading event code
       ENUM_TRADE_EVENT  m_trade_event;                   // Account trading event
       ulong             m_position_id;                   // Position ID (MQL4)
@@ -141,6 +142,9 @@
     //--- Exit if the lists are empty
      if(list_history==NULL || list_market==NULL)
       return;
+    //--- 2026-12-04: the first Refresh only marks the history as known (CBaseObj m_first_start, as CHistoryCollection)
+     this.m_silent_first=this.m_first_start;
+     this.m_first_start=false;
     //---
      this.m_is_event=false;
      this.m_list_events.Clear();
@@ -410,7 +414,7 @@
            //--- Send a message about the event and set the value of the last trading event
             this.m_trade_event=event.TradeEvent();
             this.m_is_event=true;
-            event.SendEvent();
+            if(!this.m_silent_first) event.SendEvent();
             CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.Price(),order.Symbol());
          }
        //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -484,7 +488,7 @@
              //--- Send a message about the event and set the value of the last trading event
               this.m_trade_event=event.TradeEvent();
               this.m_is_event=true;
-              event.SendEvent();
+              if(!this.m_silent_first) event.SendEvent();
               CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.PriceOpen(),order.Symbol());
             }
           //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -552,7 +556,7 @@
              //--- Send a message about the event and set the value of the last trading event
               this.m_trade_event=event.TradeEvent();
               this.m_is_event=true;
-              event.SendEvent();
+              if(!this.m_silent_first) event.SendEvent();
               CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.PriceOpen(),order.Symbol());
              }
           //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -627,7 +631,7 @@
                 //--- Send a message about the event and set the value of the last trading event
                 this.m_trade_event=event.TradeEvent();
                 this.m_is_event=true;
-                event.SendEvent();
+                if(!this.m_silent_first) event.SendEvent();
                 CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.PriceOpen(),order.Symbol());
               }
             //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -759,7 +763,7 @@
                 //--- Send a message about the event and set the value of the last trading event
                 this.m_trade_event=event.TradeEvent();
                 this.m_is_event=true;
-                event.SendEvent();
+                if(!this.m_silent_first) event.SendEvent();
                 CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.PriceClose(),order.Symbol());
               }
             //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -831,7 +835,7 @@
                    this.m_list_trade_events.InsertSort(event);
                    this.m_trade_event=event.TradeEvent();
                    this.m_is_event=true;
-                   event.SendEvent();
+                   if(!this.m_silent_first) event.SendEvent();
                    CBaseObjExt::EventAdd(this.m_trade_event,order.Ticket(),order.Profit(),order.Symbol());
                  }
                //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -944,7 +948,7 @@
                  //--- Send a message about the event and set the value of the last trading event
                  this.m_trade_event=event.TradeEvent();
                  this.m_is_event=true;
-                 event.SendEvent();
+                 if(!this.m_silent_first) event.SendEvent();
                  CBaseObjExt::EventAdd(this.m_trade_event,deal.Ticket(),deal.PriceOpen(),deal.Symbol());
                 }
                //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -1049,7 +1053,7 @@
                     //--- Send a message about the event and set the value of the last trading event
                     this.m_trade_event=event.TradeEvent();
                     this.m_is_event=true;
-                    event.SendEvent();
+                    if(!this.m_silent_first) event.SendEvent();
                     CBaseObjExt::EventAdd(this.m_trade_event,order_first.Ticket(),deal.PriceOpen(),deal.Symbol());
                     }
                   //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -1155,7 +1159,7 @@
                     //--- Send a message about the event and set the value of the last trading event
                     this.m_trade_event=event.TradeEvent();
                     this.m_is_event=true;
-                    event.SendEvent();
+                    if(!this.m_silent_first) event.SendEvent();
                     CBaseObjExt::EventAdd(this.m_trade_event,order_first.Ticket(),deal.PriceOpen(),deal.Symbol());
                     }
                   //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -1314,7 +1318,7 @@
                 //--- Send a message about the event and set the value of the last trading event
                 this.m_trade_event=event.TradeEvent();
                 this.m_is_event=true;
-                event.SendEvent();
+                if(!this.m_silent_first) event.SendEvent();
                 CBaseObjExt::EventAdd(this.m_trade_event,deal.Ticket(),deal.PriceOpen(),deal.Symbol());
               }
             //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -1399,7 +1403,7 @@
                 //--- Send a message about the event and set the value of the last trading event
                 this.m_trade_event=event.TradeEvent();
                 this.m_is_event=true;
-                event.SendEvent();
+                if(!this.m_silent_first) event.SendEvent();
                 CBaseObjExt::EventAdd(this.m_trade_event,deal.Ticket(),deal.PriceOpen(),deal.Symbol());
               }
             //--- If the event is already present in the list, remove a new event object and display a debugging message
@@ -1492,7 +1496,7 @@
                 //--- Send a message about the event and set the value of the last trading event
                 this.m_trade_event=event.TradeEvent();
                 this.m_is_event=true;
-                event.SendEvent();
+                if(!this.m_silent_first) event.SendEvent();
                 CBaseObjExt::EventAdd(this.m_trade_event,deal.Ticket(),deal.PriceOpen(),deal.Symbol());
               }
             //--- If the event is already present in the list, remove a new event object and display a debugging message

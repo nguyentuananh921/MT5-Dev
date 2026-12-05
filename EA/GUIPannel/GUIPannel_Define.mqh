@@ -290,6 +290,7 @@
       TRADE_RISK_SECTION_RISK,               // the pinned header on the top row
       TRADE_RISK_SECTION_LOTSIZE,            // Setting_Risk.RiskMode, and the value of each mode (Fixed lot size: the lot of the Manual Entry)
       TRADE_RISK_SECTION_STOPLOSS,           // Setting_Risk.StopLossTemplates
+      TRADE_RISK_SECTION_TAKEPROFIT,         // Setting_Risk.TakeProfitRatio (no switch rows: a value only)
       TRADE_RISK_SECTION_TRAILING,           // Setting_Risk.TrailingTemplates
       TRADE_RISK_SECTION_TOTAL
      };

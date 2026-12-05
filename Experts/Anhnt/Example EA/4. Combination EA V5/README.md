@@ -2,7 +2,7 @@
 
 # EA Module
 
-Entry point: `Experts/Anhnt/Example EA/4. Combination EA V5/EA V5 SQLLite.mq5`
+Entry point: `Experts/Anhnt/Example EA/4. Combination EA V5/EA V6 SQLLite.mq5`
 
 Lifecycle: `OnInit`, `OnDeinit`, `OnTick`, `OnTimer`, `OnTradeTransaction`.
 

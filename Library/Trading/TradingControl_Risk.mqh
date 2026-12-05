@@ -195,7 +195,8 @@
          stop_distance=min_stop;
         }
       plan.stopLoss  =::NormalizeDouble(plan.entryPrice-direction*stop_distance,digits);
-      plan.takeProfit=::NormalizeDouble(plan.entryPrice+direction*stop_distance*this.m_risk_setting.TPRatio(),digits);
+      if(this.m_risk_setting.TakeProfitOn())
+         plan.takeProfit=::NormalizeDouble(plan.entryPrice+direction*stop_distance*this.m_risk_setting.TPRatio(),digits);
       plan.stopDistance=::MathAbs(plan.entryPrice-plan.stopLoss);
      }
    plan.riskAmount=(this.m_risk_setting.RiskMode()==RISK_FIXED_LOT ? 0.0 : this.RiskAmount());
@@ -349,7 +350,7 @@
       if(basket_state.floatingPL<=-max_loss)
          reason=::StringFormat("aggregate loss %.2f breached the %.1f%% limit (%.2f) across %d position(s)",
                                basket_state.floatingPL,loss_percent,max_loss,basket_state.positionCount);
-      else if(target>0 && basket_state.floatingPL>=target)
+      else if(this.m_risk_setting.TakeProfitOn() && target>0 && basket_state.floatingPL>=target)
          reason=::StringFormat("aggregate profit %.2f reached the %.1f%% target (%.2f = loss limit x TakeProfitRatio %.1f) across %d position(s)",
                                basket_state.floatingPL,loss_percent*this.m_risk_setting.TPRatio(),target,this.m_risk_setting.TPRatio(),basket_state.positionCount);
      }
@@ -718,7 +719,7 @@
    //--- New in V5 (Concepts.md, TP of a Portfolio): the target is the loss limit x TakeProfitRatio, as the Basket
    const double target=max_loss*this.m_risk_setting.TPRatio();
    const bool cut=(state.floatingPL<=-max_loss);
-   const bool take=(!cut && target>0 && state.floatingPL>=target);
+   const bool take=(!cut && this.m_risk_setting.TakeProfitOn() && target>0 && state.floatingPL>=target);
    if(!cut && !take)
       return;
    //--- The positions of the portfolio (its scope): their tickets first, a close changes the list

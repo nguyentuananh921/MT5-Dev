@@ -6,5 +6,5 @@
  ## Implementation
   - [v] **Engine chung:** `StrategyEngine.mqh`; `CStrategyCollection::Calculate` dùng judge chung thay switch theo tên.
   - [v] **Conditions:** thư mục `Conditions\`.
-  - [v] **Rule Python-only (2026-12-02):** `CStrategyEngine::PythonRule` (rule `kumo_breakout` của Kumo Breakout) không có judge ở EA và không cảnh báo; row do Python gửi. Rule mới mà chỉ Python tính thì thêm tên vào đó.
+  - [v] **Rule Python-only (2026-12-02):** `CStrategyEngine::PythonRule` (rule `kumo_breakout` của Kumo Breakout, `ma_cross` của MA Crossover) không có judge ở EA và không cảnh báo; row do Python gửi. Rule mới mà chỉ Python tính thì thêm tên vào đó.
   - [v] **Parity Profitunity:** `Test\Strategy Parity Engine.mq5` đã kiểm tra 1000 nến khớp 6/6 BTCUSD M1.

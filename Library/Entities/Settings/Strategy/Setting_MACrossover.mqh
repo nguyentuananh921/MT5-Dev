@@ -9,6 +9,8 @@
 //|  + https://www.mql5.com/en/articles/24477                        |
 //| Its SL / TP (ATR x 1.5, x 2) are other strategies (Concept.md    |
 //| ## Strategy)                                                     |
+//| The rule "ma_cross" is Python only (Strategy\engine.py): the EA  |
+//| has no judge of it, Python sends the rows (CPythonBridge)        |
 //+------------------------------------------------------------------+
 #ifndef __SETTING_MACROSSOVER_MQH__
 #define __SETTING_MACROSSOVER_MQH__

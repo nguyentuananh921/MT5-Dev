@@ -15,7 +15,7 @@
  #include "Settings\SymbolTFManager.mqh"
  #include "Settings\SyncManager.mqh"
  #include "..\Services\DELib\CommonDELib.mqh"
- #define BAR_UPDATE_BUDGET_MS         40    // what a beat of the timer does at most: the rest is done at the next ones
+ #define BAR_UPDATE_BUDGET_MS         40    // what a SYSTEM_EVENT_TIMER event does at most: the rest is done at the next ones
  #define BAR_TIMESERIES_TIMER_MS     250    // the series of the other symbols are read again at this pace (the chart's follow its ticks)
 #ifndef CBARTIMESERIESCOLLECTION_MQH_DECLARATION
 #define CBARTIMESERIESCOLLECTION_MQH_DECLARATION 
@@ -568,7 +568,7 @@
       this.RefreshSeries(sparam);
       return false;   // the others hear it too
      }
-   //--- A beat of the timer: the series of the symbols other than the chart's, at BAR_TIMESERIES_TIMER_MS
+   //--- A SYSTEM_EVENT_TIMER event: the series of the symbols other than the chart's, at BAR_TIMESERIES_TIMER_MS
    if(id==CHARTEVENT_CUSTOM+SYSTEM_EVENT_TIMER)
      {
       if(::GetTickCount64()-this.m_timer_ms>=BAR_TIMESERIES_TIMER_MS)

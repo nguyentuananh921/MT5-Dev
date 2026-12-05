@@ -1,0 +1,19 @@
+"""Ports required by domain calculations and implemented by outer layers."""
+from typing import Protocol, Tuple
+
+import numpy as np
+import pandas as pd
+
+
+class IMarketDataRepository(Protocol):
+    def tf_seconds(self, tf_text: str) -> int: ...
+
+    def fetch_closed_bars(self, symbol: str, tf_text: str, count: int = 0) -> pd.DataFrame: ...
+
+    def fetch_last_closed_time(self, symbol: str, tf_text: str) -> int | None: ...
+
+    def fetch_closed_bars_since(self, symbol: str, tf_text: str, from_time: int) -> pd.DataFrame: ...
+
+    def fetch_ticks_range(self, symbol: str, start: int, end: int) -> Tuple[np.ndarray, np.ndarray]: ...
+
+    def fetch_first_tick_time(self, symbol: str, start: int) -> int | None: ...

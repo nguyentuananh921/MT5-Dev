@@ -166,9 +166,9 @@ def _count(name, params):
     return count(params) if callable(count) else count
 
 
-def context(high_params, low_params):
+def context(high_params, low_params, lookback):
     """The bars a pattern needs before its last pivot: the pivots back to STRUCTURE_LOOKBACK and the bars that make them swings."""
-    return structure.context(high_params, low_params)
+    return structure.context(high_params, low_params, lookback)
 
 
 def right(high_params, low_params):
@@ -176,12 +176,12 @@ def right(high_params, low_params):
     return max(swing.context(high_params), swing.context(low_params))
 
 
-def _swings(bars, high_params, low_params):
+def _swings(bars, high_params, low_params, price_basis_wick):
     """The pivots by bar index: {index: (is_high, price)}, a bar with both swings is a high; the strength of each kind."""
     index_of = {int(t): i for i, t in enumerate(bars["time"].to_numpy())}
     strength_high, strength_low = swing.context(high_params), swing.context(low_params)
-    highs = swing.find_swings(bars, strength_high, swing.use_wick(high_params))
-    lows = swing.find_swings(bars, strength_low, swing.use_wick(low_params))
+    highs = swing.find_swings(bars, strength_high, swing.use_wick(high_params, price_basis_wick))
+    lows = swing.find_swings(bars, strength_low, swing.use_wick(low_params, price_basis_wick))
     high_at = {index_of[int(t)]: float(p) for t, p in zip(highs.loc[highs["type"] == "HIGH", "time"], highs.loc[highs["type"] == "HIGH", "price"])}
     low_at = {index_of[int(t)]: float(p) for t, p in zip(lows.loc[lows["type"] == "LOW", "time"], lows.loc[lows["type"] == "LOW", "price"])}
     return high_at, low_at, strength_high, strength_low
@@ -215,20 +215,19 @@ def _pivots(d_index, d_high, d_price, count, order, kind_at, lookback):
     return r_idx, r_price, r_high
 
 
-def confirms(name, bars, params, high_params, low_params, since=0):
+def confirms(name, bars, params, high_params, low_params, lookback, price_basis_wick, since=0):
     """The CONFIRM of a pivot pattern: a list of (index of the confirming bar, index of the last pivot, side), the bar after since. At a confirming bar
     a high last pivot is tried first, as CBarPattern::FindPivot."""
     count, rule = _count(name, params), RULES[name][1]
     times = bars["time"].to_numpy()
     point = float(bars.attrs.get("point") or 0.0)
-    high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params)
+    high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params, price_basis_wick)
     kinds, prices = {}, {}
     for i, p in low_at.items():
         kinds[i], prices[i] = False, p
     for i, p in high_at.items():   # a bar with both: the high
         kinds[i], prices[i] = True, p
     order = sorted(kinds)
-    lookback = structure.lookback()
     kind_at = lambda j: (kinds[j], prices[j])
     out = []
     for c in sorted({d + strength_high for d in high_at} | {d + strength_low for d in low_at}):
@@ -250,7 +249,7 @@ def confirms(name, bars, params, high_params, low_params, since=0):
     return out
 
 
-def founds(name, bars, params, high_params, low_params, ppr_params, since=0):
+def founds(name, bars, params, high_params, low_params, ppr_params, lookback, price_basis_wick, since=0):
     """The FOUND of a pivot pattern, as CBarPattern::FindEarly: a list of (index of the bar, index of the last pivot, side), the bar after since. The bar
     completes a Pivot Point Reversal (patterns.py, ppr_params of its type), its middle bar (the one before) is the last pivot D: a high when it sticks out
     up. The pivots before D are the swings confirmed by the bar (on the RAM of the EA then): no bar after it is looked at. Not saved as a row of the type
@@ -258,12 +257,11 @@ def founds(name, bars, params, high_params, low_params, ppr_params, since=0):
     count, rule = _count(name, params), RULES[name][1]
     times = bars["time"].to_numpy()
     point = float(bars.attrs.get("point") or 0.0)
-    high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params)
+    high_at, low_at, strength_high, strength_low = _swings(bars, high_params, low_params, price_basis_wick)
     order = sorted(set(high_at) | set(low_at))
-    lookback = structure.lookback()
     ppr = patterns.pivot_point_reversal(patterns.candles_of(bars), ppr_params)
-    top_high, top_low = swing.swing_prices(bars, swing.use_wick(high_params))[0].to_numpy(dtype=float), \
-        swing.swing_prices(bars, swing.use_wick(low_params))[1].to_numpy(dtype=float)   # CBarPattern::PivotPrice of D, not a swing yet
+    top_high, top_low = swing.swing_prices(bars, swing.use_wick(high_params, price_basis_wick))[0].to_numpy(dtype=float), \
+        swing.swing_prices(bars, swing.use_wick(low_params, price_basis_wick))[1].to_numpy(dtype=float)   # CBarPattern::PivotPrice of D, not a swing yet
     out = []
     for i in range(2, len(times)):
         if ppr[i] == patterns.NONE or int(times[i]) <= since:
@@ -285,12 +283,12 @@ def founds(name, bars, params, high_params, low_params, ppr_params, since=0):
     return out
 
 
-def calculate(name, bars, params, high_params, low_params, since=0, until=None):
+def calculate(name, bars, params, high_params, low_params, lookback, price_basis_wick, since=0, until=None):
     """The CONFIRM rows of a pivot pattern: a list of (bar time of the last pivot, side), the bar that confirms it after since (its pivot before
     until when it is given)."""
     times = bars["time"].to_numpy()
     rows = {}
-    for _, d, side in confirms(name, bars, params, high_params, low_params, since):
+    for _, d, side in confirms(name, bars, params, high_params, low_params, lookback, price_basis_wick, since):
         if until is None or int(times[d]) < until:
             rows.setdefault(int(times[d]), side)
     return sorted(rows.items())

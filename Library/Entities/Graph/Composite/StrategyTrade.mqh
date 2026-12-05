@@ -137,7 +137,6 @@
    if(height<=0 || price_max<=price_min || ref_time==0 || !::ChartTimePriceToXY(chart.ID(),0,ref_time,price_max,ref_x,ref_y))
       return;   // the chart has not this bar yet
    const double pixels=height/(price_max-price_min);
-   int debug_total=0,debug_visible=0,debug_placed=0;
    for(int i=0;i<parent.ChildrenTotal();i++)
      {
       CStrategyTrade *trade=dynamic_cast<CStrategyTrade *>(parent.Child(i));
@@ -148,13 +147,7 @@
       trade.m_on_chart=(trade.m_visible &&
                         trade.Point(sym,tf,trade.m_entry_time,first_visible_bar,ref_x,ref_y,scale,pixels,price_max,trade.m_x1,trade.m_y1) &&
                         trade.Point(sym,tf,trade.m_exit_time,first_visible_bar,ref_x,ref_y,scale,pixels,price_max,trade.m_x2,trade.m_y2));
-      debug_total++;
-      debug_visible+=(int)trade.m_visible;
-      debug_placed+=(int)trade.m_on_chart;
      }
-   string debug_text="MY DEBUG CStrategyTrade::Arrange "+sym+" "+::EnumToString(tf)+": "+(string)debug_total+" position lines, "+(string)debug_visible+" of them shown (show_on_chart), "+
-                     (string)debug_placed+" placed on the chart";
-   ::Print(debug_text);
    CGLayerItem::Invalidate();
   }
 #endif // CSTRATEGYTRADE_IMPLEMENTATION

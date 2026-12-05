@@ -1,21 +1,20 @@
 """NewTick source object: the tick contract shared with CNewTickObj."""
 import time
 
-import data
-
 TICK_PAUSE_SECONDS = 60
 
 
 class NewTick:
     server_offset = None
 
-    def __init__(self, symbol):
+    def __init__(self, symbol, fetch_last_tick):
         self.symbol = symbol
+        self.fetch_last_tick = fetch_last_tick
         self.prev = None
         self.paused = False
 
     def is_new_tick(self):
-        tick = data.fetch_last_tick(self.symbol)
+        tick = self.fetch_last_tick(self.symbol)
         if tick is None:
             return False
         offset = tick[0] / 1000.0 - time.time()

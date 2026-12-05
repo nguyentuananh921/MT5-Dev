@@ -214,7 +214,6 @@
       int section=m_sections_candle.SectionOfHeader(lparam);
       if(section!=WRONG_VALUE && m_sections_candle.RowsTotal(section)==0)
         {
-         Breadcrumb("OnEvent_Tab_Candle: CreateBody_BarInformation "+(string)section);   // MY DEBUG: the next step tells how long it took
          this.CreateBody_BarInformation(section);
         }
      }

@@ -8,7 +8,7 @@ Current (--current, one): the first chunk (the newest bars) of every pair, the p
 Live (--live, one): the new bars of every pair (V5 Calculation Rule: only Python saves to the database, the Library judges the same bars on RAM only), from where Current finished.
 History (--symbol S --parent-pid P, one for every symbol of Setting_SymbolTF): the steps back in the history of the pairs, back history_years (Setting_PythonBridge; 0: the first bar), from where Current started; a worker
 that has nothing left helps the pairs of the others.
-The order to write to the database: the EA and the Library (their settings only, never a result), then Current and Live, then History (libdb.urgent).
+The order to write to the database: the EA and the Library (their settings only, never a result), then Current and Live, then History (sqlite_gateway.urgent).
 A worker gathers what it finds and stands in the line to write when write_rows results have gathered (Setting_PythonBridge: EA_PYTHON_WRITE_ROWS of the EA). Every worker tells where
 its time goes (terminal, calculation, what it wrote, the wait for its turn) every REPORT_SECONDS.
 Run the EA first (it makes the tables), or let the EA start it:
@@ -17,14 +17,11 @@ python main.py   (--terminal "C:\\Program Files\\MetaTrader 5\\terminal64.exe" w
 there, or history_on 0 and Current done). The EA starts it without: no training (skills\\Notes\\Command.md, Python Library)."""
 import argparse
 import contextlib
-import ctypes
 import faulthandler
 import os
-import socket
 import sqlite3
 import subprocess
 import sys
-import threading
 import time
 import traceback
 import zlib
@@ -32,20 +29,39 @@ from pathlib import Path
 
 import pandas as pd
 
-import data
-import hub
-import indicators
-import libdb
-import momentum
-import patterns
-import pivot_patterns
-import signals
-import structure
-import swing
+from Application.bar_calculation import Round, bars_needed
+from Application.job_factory import build_jobs, tick_jobs
+from Application.ports import IJobChangeListener
+from Infrastructure import python_server_client, sqlite_gateway, mt5_gateway
+from Infrastructure.process_host import keep_awake, disable_quick_edit, Tee, LinePrefix, python_running, worker_command
+from Infrastructure.jobs_listener import JobsListen
+from Infrastructure import timing_measure
+from Infrastructure.timing_measure import PollMeter, log_timing, log_file_only, REPORT_SECONDS
+
+def clock_text(seconds):
+    """MY DEBUG: the computer's clock (local, ms), the one the MT5 log also shows; not the server's bar time or the uptime."""
+    return time.strftime("%H:%M:%S", time.localtime(seconds)) + "." + f"{int((seconds % 1) * 1000):03d}"
+
+from Infrastructure.mt5_market_data_repository import MT5MarketDataRepository
+from Infrastructure.sqlite_strategy_repository import SQLiteStrategyRepository
+from Infrastructure.sqlite_worker_adapters import SQLiteResultSourceFactory, SQLiteWorkerSettingsRepository
 from Domain.NewTick import NewTick
 from Domain.NewBar import NewBar
-from Strategy import engine   # V5: one engine for every strategy (was Strategy\Profitunity.py, one module per strategy)
-from Strategy import tick_engine   # strategies on bar 0, the tick workers
+from Domain.Strategy import engine   # V5: one engine for every strategy (was Strategy\Profitunity.py, one module per strategy)
+from Domain.Strategy import tick_engine   # strategies on bar 0, the tick workers
+
+python_server_client.configure(lambda: sqlite_gateway.setting_int("socket_port"),
+              (sqlite_gateway.TABLE_RESULT, sqlite_gateway.TABLE_IND_RESULT, sqlite_gateway.TABLE_STRATEGY_RESULT))
+
+
+def create_repositories():
+    return (
+        SQLiteStrategyRepository(),
+        MT5MarketDataRepository(),
+        SQLiteWorkerSettingsRepository(),
+        SQLiteResultSourceFactory(),
+    )
+
 
 CHUNK_BARS = 20000      # the bars of the first load of a pair (the newest ones, so that what the chart shows comes first); Current asks fewer when the pair has a newest bar synced (bars_needed)
 REALTIME_BARS = 5000    # the newest bars the Live worker asks at most when a bar closed (bars_needed)
@@ -60,7 +76,6 @@ TABLES_WAIT_SECONDS = 5.0
 WATCHDOG_SECONDS = 90.0   # a loop that made no progress for this long is stuck in a call of the terminal: the process ends, the EA starts it again
 REARM_SECONDS = 0.5       # the watchdog is set again at most this often (a pass has thousands of jobs)
 WORKER_CHECK_SECONDS = 5.0   # how often the parent looks for a symbol that has no worker, and a worker looks at its parent
-REPORT_SECONDS = 30.0     # how often a worker tells where its time went
 FINISHED_FORGET_SECONDS = 60.0   # a pair a worker found with no history left is looked at again after this long
 SLEEP_SECONDS = 5.0       # a worker whose history is all there looks again at this pace (a new template, a new symbol wake it)
 ONLY_STRATEGIES = True   # 2026-11-30 (UpdatePython.md, Vấn đề 6): only the strategies are calculated; the 47 types of the bars and the 12 signals of the templates are read by no strategy
@@ -70,65 +85,16 @@ CURRENT_ID = "0"            # the id of the Current worker in the files history_
 _progress = time.monotonic()   # the last time the loop went round
 _beat = -BEAT_SECONDS          # the last time the mark of life was written (monotonic)
 _beat_db = None                # the database the mark of life goes to
-_not_calculated = set()        # the templates Python cannot calculate (yet), told once
-_spent = {"terminal": 0.0, "calculation": 0.0}   # the seconds of this process by where they went (what it wrote: libdb.SPENT, the wait for its turn: libdb.QUEUE_SECONDS)
+_spent = {"terminal": 0.0, "calculation": 0.0}   # the seconds of this process by where they went (what it wrote: sqlite_gateway.SPENT, the wait for its turn: sqlite_gateway.QUEUE_SECONDS)
 _write_rows = None   # none: the EA says how many results make a worker stand in the line to write (write_rows of Setting_PythonBridge)
 _db = None                     # the database of this worker: what waits in it is written when the process stops
 _started = time.monotonic()    # when this process started
 _report_at = time.monotonic()  # the last time the seconds were told
 _locked = 0                    # how many writes of this process found the database locked (the pass is made again)
-_timing_file = None            # the file of the lines about the time (Debug\\Python_Timing.txt of the EA), every worker appends to it
 _error_file = None             # 2026-11-30: Debug\\Python_Error.txt, one file for every process: the errors and the traceback of the watchdog (no log of each process any more)
 _name = "parent"               # this process: its row worker_<name> of Setting_PythonBridge, the prefix of its errors
 _status_db = None              # the database its state goes to (status)
 _status_since = time.strftime("%Y-%m-%d %H:%M:%S")   # when it started
-
-
-def keep_awake():
-    """Windows goes to sleep (Modern Standby) when nobody touches the PC: everything stops, and a worker that was writing stopped all the others for 12 minutes. While the
-    parent runs, the system is asked not to sleep (the display may go off). The request ends when the parent ends."""
-    if os.name != "nt":
-        return
-    try:
-        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
-        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
-    except Exception:
-        pass
-
-
-def disable_quick_edit():
-    """A click in the console selects text, and the console then holds every print (so the process) until Enter: switched off."""
-    if os.name != "nt":
-        return
-    try:
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.GetStdHandle(-10)   # STD_INPUT_HANDLE
-        mode = ctypes.c_uint32()
-        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-            kernel32.SetConsoleMode(handle, (mode.value & ~0x0040) | 0x0080)   # no ENABLE_QUICK_EDIT_MODE, ENABLE_EXTENDED_FLAGS
-    except Exception:
-        pass
-
-
-class Tee:
-    """What the process prints goes to the console and to its file."""
-    def __init__(self, console, handle):
-        self.console, self.handle = console, handle
-
-    def write(self, text):
-        self.console.write(text)
-        try:
-            self.handle.write(text)
-        except (OSError, ValueError):
-            pass
-        return len(text)
-
-    def flush(self):
-        self.console.flush()
-        try:
-            self.handle.flush()
-        except (OSError, ValueError):
-            pass
 
 
 def start_log(name, db=None):
@@ -136,7 +102,7 @@ def start_log(name, db=None):
     its state to its row worker_<name> of Setting_PythonBridge (status). Was: a file Debug\\Python_<name>.txt of each process with all it printed."""
     global _error_file, _name, _status_db
     _name, _status_db = name, db
-    _error_file = open(libdb.debug_path(ERROR_FILE), "a", encoding="utf-8", buffering=1)
+    _error_file = open(sqlite_gateway.debug_path(ERROR_FILE), "a", encoding="utf-8", buffering=1)
     sys.stderr = Tee(sys.stderr, _error_file)   # what is not caught
     status(f"started (process {os.getpid()})")
 
@@ -149,7 +115,7 @@ def log_error(text):
         if _error_file is not None:
             _error_file.write(line)
         else:
-            with open(libdb.debug_path(ERROR_FILE), "a", encoding="utf-8") as handle:
+            with open(sqlite_gateway.debug_path(ERROR_FILE), "a", encoding="utf-8") as handle:
                 handle.write(line)
     except OSError:
         pass
@@ -201,54 +167,10 @@ def timed(name):
         _spent[name] += time.perf_counter() - clock
 
 
-def log_timing(text):
-    """The line goes to the console and to Python_Timing.txt: the console is too fast to be read. 2026-11-30: the measures only (to size the workers, UpdatePython.md),
-    dropped when the workers are decided; the states are in the rows worker_<name> (status), the errors in Python_Error.txt (log_error)."""
-    print(text)
-    if _timing_file is None:
-        return
-    try:
-        with open(_timing_file, "a", encoding="utf-8") as handle:
-            handle.write(time.strftime("%H:%M:%S") + " " + text + "\n")
-    except OSError:
-        pass
-
-
-class PollMeter:
-    """2026-11-30 (UpdatePython.md: the workers are sized on it): how long a worker works in each round of its poll. A round is begin() .. end(worked); every
-    REPORT_SECONDS one line: the poll, the rounds (with work), the work of a round with work (avg / max ms), the share of the time spent working (busy %)."""
-    def __init__(self, name, poll_seconds, unit="round"):
-        self.name, self.poll, self.unit = name, poll_seconds, unit
-        self.clock = None
-        self.reset()
-
-    def reset(self):
-        self.since, self.rounds, self.worked, self.ms, self.max = time.monotonic(), 0, 0, 0.0, 0.0
-
-    def begin(self):
-        self.clock = time.perf_counter()
-
-    def end(self, worked=True):
-        if self.clock is None:
-            return
-        ms = (time.perf_counter() - self.clock) * 1000.0
-        self.clock = None
-        self.rounds += 1
-        if worked:
-            self.worked += 1
-            self.ms += ms
-            self.max = max(self.max, ms)
-        if time.monotonic() - self.since >= REPORT_SECONDS:
-            seconds = time.monotonic() - self.since
-            log_timing(f"{self.name}: poll {self.poll * 1000:.0f} ms, {self.rounds} {self.unit}s ({self.worked} with work), work {(self.ms / self.worked if self.worked else 0):.1f} ms avg, "
-                       f"{self.max:.1f} ms max a {self.unit}, busy {self.ms / 10.0 / seconds:.0f}% of {seconds:.0f} s")
-            self.reset()
-
-
 def open_database():
     """The database of a worker: it gathers batch_rows results (write_rows of the EA) before it stands in the line to write."""
     global _db
-    _db = libdb.LibDatabase()
+    _db = sqlite_gateway.LibDatabase()
     if _write_rows is not None:
         _db.batch_rows = _write_rows
     _db.ensure()
@@ -272,172 +194,23 @@ def report(label):
         return
     _report_at = now
     elapsed = now - _started
-    spent = libdb.SPENT
+    spent = sqlite_gateway.SPENT
     written = spent["rows"] + spent["marks"]
     log_timing(f"{label}: {elapsed:.0f} s since start: calculation {_spent['calculation']:.1f} s | written in the database {written:.1f} s (rows {spent['rows']:.1f}, "
-               f"marks {spent['marks']:.1f}) | waiting for its turn to write {libdb.QUEUE_SECONDS[0]:.1f} s | terminal {_spent['terminal']:.1f} s | "
-               f"the rest {elapsed - _spent['calculation'] - written - libdb.QUEUE_SECONDS[0] - _spent['terminal']:.1f} s | database locked {_locked} times")
+               f"marks {spent['marks']:.1f}) | waiting for its turn to write {sqlite_gateway.QUEUE_SECONDS[0]:.1f} s | terminal {_spent['terminal']:.1f} s | "
+               f"the rest {elapsed - _spent['calculation'] - written - sqlite_gateway.QUEUE_SECONDS[0] - _spent['terminal']:.1f} s | database locked {_locked} times")
 
 
-class LinePrefix:
-    """The workers share the console of the parent: each line a worker prints starts with its symbol."""
-    def __init__(self, stream, prefix):
-        self.stream, self.prefix, self.at_start = stream, prefix, True
-
-    def write(self, text):
-        for part in text.splitlines(True):
-            self.stream.write((self.prefix if self.at_start else "") + part)
-            self.at_start = part.endswith("\n")
-        return len(text)
-
-    def flush(self):
-        self.stream.flush()
+def result_lines(source, symbol, tf_enum, found, is_new):
+    """The rows of a result table as lines (the columns of write_result)."""
+    keys = "|".join(str(value) for value in source.key_values)
+    return [f"{source.result_table}|{symbol}|{tf_enum}|{keys}|{int(bar_time)}|{sqlite_gateway.signal_direction(side)}|{int(is_new)}"
+            for bar_time, side in found]
 
 
-def python_running(pid):
-    """Is the process a Python one that still runs (a hung Python of the EA)?"""
-    try:
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=10).stdout.lower()
-    except Exception:
-        return False
-    return "python" in out
-
-
-class Job:
-    """One thing calculated for every pair: its source (the key of its rows), how many bars before a bar it needs (context) and after it (right: a swing
-    is known `strength` bars later), and the calculation itself: calculate(bars, since, until)."""
-    def __init__(self, label, source, context, calculate, right=0):
-        self.label, self.source, self.context, self.calculate, self.right = label, source, context, calculate, right
-
-
-def build_jobs(db):
-    """What is calculated now: the types of information (Momentum Candle, the patterns, the swings) and one job for every indicator template. Asked each
-    time: a change of the user counts at the next new bar. 2026-11-30 (ONLY_STRATEGIES): the strategies only."""
-    jobs = []
-    types, all_params = db.types(), db.all_params()
-
-    def source(type_infor):
-        return libdb.Source(libdb.TABLE_RESULT, libdb.setting_int("collection_series"), ("type_infor",), (type_infor,))
-    if not ONLY_STRATEGIES:
-        jobs += _information_jobs(db, types, all_params, source)
-    return jobs + _strategy_jobs(types, all_params)
-
-
-def _information_jobs(db, types, all_params, source):
-    """The types of Setting_BarInformation (BarTimeSeriesCollection) and the templates of Setting_IndicatorTemplate (SignalsCollection): no strategy reads them
-    (engine.calculate makes its slots from the bars); off while ONLY_STRATEGIES (2026-11-30)."""
-    jobs = []
-    if momentum.NAME in types:
-        params = all_params.get(types[momentum.NAME], {})
-        jobs.append(Job(momentum.NAME, source(types[momentum.NAME]), momentum.context(params),
-                        lambda bars, since, until, params=params: momentum.calculate(bars, params, since, until)))
-    for name in patterns.PATTERNS:
-        if name in types:
-            params = all_params.get(types[name], {})
-            jobs.append(Job(name, source(types[name]), patterns.CONTEXT,
-                            lambda bars, since, until, name=name, params=params: patterns.calculate(name, bars, params, since, until)))
-    for name, high in ((swing.NAME_HIGH, True), (swing.NAME_LOW, False)):
-        if name in types:
-            params = all_params.get(types[name], {})
-            jobs.append(Job(name, source(types[name]), swing.context(params),
-                            lambda bars, since, until, high=high, params=params: swing.calculate(high, bars, params, since, until), right=swing.context(params)))
-    if swing.NAME_HIGH in types and swing.NAME_LOW in types:   # BOS / CHoCH break the swings of Swing High / Swing Low (their parameters)
-        high_params, low_params = all_params.get(types[swing.NAME_HIGH], {}), all_params.get(types[swing.NAME_LOW], {})
-        for name, bos in ((structure.NAME_BOS, True), (structure.NAME_CHOCH, False)):
-            if name in types:
-                jobs.append(Job(name, source(types[name]), structure.context(high_params, low_params),
-                                lambda bars, since, until, bos=bos, hp=high_params, lp=low_params: structure.calculate(bos, bars, hp, lp, since, until)))
-        for name in pivot_patterns.RULES:   # V5: the pivot patterns (Harmonic, Chart Pattern) are made of the swings too; CONFIRM only (FOUND is the EA's, live)
-            if name in types:
-                params = all_params.get(types[name], {})
-                jobs.append(Job(name, source(types[name]), pivot_patterns.context(high_params, low_params),
-                                lambda bars, since, until, name=name, params=params, hp=high_params, lp=low_params:
-                                    pivot_patterns.calculate(name, bars, params, hp, lp, since, until),
-                                right=pivot_patterns.right(high_params, low_params)))
-    # for type_enum, display, params_text, type_name, params_total in db.templates():
-    for type_enum, display, params_text, type_name, params_total, level_high, level_low in db.templates():   # V5: the levels of the rule (table indicators)
-        template = indicators.from_template(type_name, params_total, params_text)   # the type from the table indicators (the EA makes it), not from the display text
-        if template is None:
-            if display not in _not_calculated:
-                _not_calculated.add(display)
-                print(f"{display}: not calculated, its params do not fit the table indicators (or Python has no function for it)")
-            continue
-        name, params = template
-        jobs.append(Job(display, libdb.Source(libdb.TABLE_IND_RESULT, libdb.setting_int("collection_signals"), ("type_enum", "params"), (type_enum, params_text)), indicators.context(params),
-                        # lambda bars, since, until, name=name, params=params: signals.found(name, bars, params, since, until)))
-                        lambda bars, since, until, name=name, params=params, levels=(level_high, level_low): signals.found(name, bars, params, since, until, levels)))
-    return jobs
-
-
-def _strategy_jobs(types, all_params):
-    """V5: the strategies of the EA (CStrategyManager), each by Strategy\\engine.py from its conditions: two jobs, the entries and the exits (key strategy_id, role)."""
-    jobs = []
-    series, names =libdb.setting_int("collection_series"), {type_infor: name for name, type_infor in types.items()}
-    for strategy in libdb.strategies():
-        if not (strategy["strategy_enabled"] and strategy["strategy_available"]):
-            continue   # Change 2026-11-28: enabled (the first layer of the strategy) and available, as CStrategySetting::IsLive. Was: available only
-        if strategy.get("bar0"):
-            continue   # bar 0: the tick workers (tick_jobs)
-        for slot in strategy["slots"]:   # V5: a slot of a pivot pattern (rule pivot_pattern, CSetting_PivotPattern): its params, the swings it is made of, the PPR of its FOUND
-            name = names.get(slot["source_id"]) if slot["collection"] == series else None
-            if name in pivot_patterns.RULES and swing.NAME_HIGH in types and swing.NAME_LOW in types:
-                ppr = all_params.get(types[patterns.PPR_NAME], {}) if patterns.PPR_NAME in types else None
-                slot["pattern"] = (name, all_params.get(types[name], {}), all_params.get(types[swing.NAME_HIGH], {}), all_params.get(types[swing.NAME_LOW], {}), ppr)
-        #--- 2026-11-29 (Concepts.md, Strategy: the Events of the Objects of its slots, on their tf): every slot on a tf -> calculated on the smallest of them only
-        #--- (engine.event_tf, as CStrategySetting::EventTimeframe: one list of entries for the symbol); the other Periods of the symbol get none
-        tf = engine.event_tf(strategy)
-        last = {}   # 2026-11-30: the entries and the exits come from one engine.calculate on the same bars (were two: one for each job, 2 x the time)
-
-        def judged(bars, since, until, strategy=strategy, last=last):
-            if last.get("bars") is not bars or last.get("span") != (since, until):   # the bars object itself is kept: an id could be given again to new bars
-                last["bars"], last["span"], last["found"] = bars, (since, until), engine.calculate(strategy, bars, since, until)
-            return last["found"]
-        for role in ("entry", "exit"):
-            jobs.append(Job(f"{strategy['name']} {role}", libdb.Source(libdb.TABLE_STRATEGY_RESULT, libdb.setting_int("collection_strategy"), ("strategy_id", "role"), (strategy["strategy_id"], role)),
-                            engine.context(strategy),
-                            lambda bars, since, until, role=role, tf=tf, judged=judged:
-                                [] if tf is not None and bars.attrs.get("tf") not in (None, tf) else
-                                [(bar_time, side) for bar_time, found_role, side in judged(bars, since, until) if found_role == role]))
-    return jobs
-
-
-class Round:
-    """One pass of the loop: the bars asked to the terminal once for all the jobs of a pair."""
-    def __init__(self, db):
-        self.db, self.cache, self.closed = db, {}, {}
-        self.library = db.library_pairs()   # the pairs of Setting_SymbolTF: Current makes their first chunk first (V5: Live saves their new bars too)
-
-    def bars(self, pair, count):
-        key = (pair[0], pair[1], count)
-        if key not in self.cache:
-            with timed("terminal"):
-                bars = data.fetch_closed_bars(pair[0], pair[2], count)
-            # self.db.write_bars(pair[0], pair[1], bars)   # Removed in V5: no bar is kept in the DB
-            self.cache[key] = bars
-        return self.cache[key]
-
-    def last_closed(self, pair):
-        """The open time of the newest closed bar of the pair, asked to the terminal once in a pass."""
-        key = (pair[0], pair[1])
-        if key not in self.closed:
-            with timed("terminal"):
-                self.closed[key] = data.fetch_last_closed_time(pair[0], pair[2])
-        return self.closed[key]
-
-
-def bars_needed(rnd, pair, jobs, limit):
-    """The bars a pass asks for a pair, the rule of every worker: the bars after the oldest newest bar synced of its jobs, plus what a job needs before a bar (context)
-    and after it (right: a swing confirmed now sits `right` bars back and needs `context` bars before it). `limit` caps the new bars only, the context is always added:
-    more new bars than `limit` is a gap. A job with nothing synced yet: `limit` (the first chunk). The bars of a TF are counted by its length, a weekend counts too:
-    it is never fewer than the terminal has."""
-    states = [rnd.db.state(job.source, pair[0], pair[1]) for job in jobs]
-    if not jobs or any(state is None for state in states):
-        return limit
-    last_closed = rnd.last_closed(pair)
-    if last_closed is None:
-        return limit
-    new = max(0, int((last_closed - min(state[0] for state in states)) // data.tf_seconds(pair[2]))) + 1
-    return min(limit, new) + max(job.context + job.right for job in jobs)
+def set_milestone(name):
+    sqlite_gateway.milestone_set(name)
+    python_server_client.send([f"milestone|{name}"])
 
 
 def calculate_new(rnd, pair, job, live, count, new_bar_detected_uptime_ms=None):
@@ -464,15 +237,22 @@ def calculate_new(rnd, pair, job, live, count, new_bar_detected_uptime_ms=None):
     if last_closed is None or last_closed <= state[0]:
         return 0
     if live:
+        t_read = time.perf_counter()   # MY DEBUG: timing split (read / judge / send / write), remove after measuring
         bars = rnd.bars(pair, count)
         if int(bars["time"].iloc[0]) > state[0] and len(bars) >= count:
             return -1   # the window does not reach the newest bar synced: it is a gap, the Current worker fills the chunk and the History workers the rest
+        t_judge = time.perf_counter()
         with timed("calculation"):
             found = job.calculate(bars, state[0], None)
-        db.write_result(job.source, symbol, tf_enum, found, last_update=int(bars["time"].iloc[-1]), defer=True)
-        #--- V5: the event with its data goes at once (the EA, the web View), the rows wait for their turn in the database; is_new as the EA: judged at one new bar
-        hub.send(hub.result_lines(job.source, symbol, tf_enum, found, len(bars) > 1 and state[0] == int(bars["time"].iloc[-2])),
+        t_sent = time.perf_counter()
+        #--- the result goes to the EA at once (judged -> sent); the database write comes after, not in front of the send
+        python_server_client.send(result_lines(job.source, symbol, tf_enum, found, len(bars) > 1 and state[0] == int(bars["time"].iloc[-2])),
                  new_bar_detected_uptime_ms)
+        t_send = time.perf_counter()
+        db.write_result(job.source, symbol, tf_enum, found, last_update=int(bars["time"].iloc[-1]), defer=True)
+        t_written = time.perf_counter()
+        log_file_only(f"MY DEBUG live: {symbol} {job.source} bar {time.strftime('%H:%M', time.gmtime(int(bars['time'].iloc[-1])))} "
+                   f"read {(t_judge - t_read) * 1000:.2f} ms judge {(t_sent - t_judge) * 1000:.2f} ms send {(t_send - t_sent) * 1000:.2f} ms db_write {(t_written - t_send) * 1000:.2f} ms found {len(found)}")   # MY DEBUG: remove after measuring (main.py calculate_new)
         return len(found)
     bars = rnd.bars(pair, count)
     if int(bars["time"].iloc[0]) <= state[0] or len(bars) < count:   # the bars reach the newest bar synced (or the terminal has no more): no gap
@@ -495,7 +275,7 @@ def calculate_older(rnd, pair, jobs):
     before it returns: another worker may take the next step of this pair."""
     db = rnd.db
     symbol, tf_enum, tf_text = pair
-    written_before = libdb.SPENT["rows"] + libdb.SPENT["marks"]
+    written_before = sqlite_gateway.SPENT["rows"] + sqlite_gateway.SPENT["marks"]
     states = {}
     for job in jobs:
         state = db.state(job.source, symbol, tf_enum)
@@ -505,7 +285,7 @@ def calculate_older(rnd, pair, jobs):
         return False
     end = max(state[2] for state in states.values())   # the chunk ends before the youngest of the oldest bars judged: a job that went further back is skipped for it
     #--- New 2026-11-28: back history_years only (Setting_PythonBridge, the user edits it), not to the first bar: M1 since 1971 of 15 pairs made the DB 32 GB
-    oldest = libdb.history_oldest()
+    oldest = sqlite_gateway.history_oldest()
     if end <= oldest:
         for job in states:
             db.write_result(job.source, symbol, tf_enum, [], lost=(0, 0), defer=True)
@@ -514,9 +294,9 @@ def calculate_older(rnd, pair, jobs):
         return True
     ask = HISTORY_STEP_BARS
     if all(state[1] > 0 for state in states.values()):   # a gap, not the whole history: the bars of the gap and the bars the jobs need before it
-        ask = min(ask, int((end - min(state[1] for state in states.values())) // data.tf_seconds(tf_text)) + 1 + max(job.context for job in states))
+        ask = min(ask, int((end - min(state[1] for state in states.values())) // mt5_gateway.tf_seconds(tf_text)) + 1 + max(job.context for job in states))
     clock = time.perf_counter()
-    bars = data.fetch_bars_before(symbol, tf_text, end, ask)
+    bars = mt5_gateway.fetch_bars_before(symbol, tf_text, end, ask)
     if bars is None:
         return None   # the terminal did not answer: the next pass asks again
     spent_fetch = time.perf_counter() - clock
@@ -544,11 +324,11 @@ def calculate_older(rnd, pair, jobs):
         if job.right:   # what is judged by the bars after it (a swing): the bars after the chunk, from the terminal
             point = bars.attrs.get("point")
             after_time = int(bars["time"].iloc[-1]) + 1
-            after = data.fetch_bars_after(symbol, tf_text, after_time, job.right)
+            after = mt5_gateway.fetch_bars_after(symbol, tf_text, after_time, job.right)
             if after is None:
                 continue   # the terminal did not answer: the job is judged again at the next pass (its state did not move)
             part = pd.concat([bars, after], ignore_index=True)
-            part.attrs.update(bars.attrs)   # 2026-11-28: point, and symbol / tf (Strategy\engine.py: the tf of a slot)
+            part.attrs.update(bars.attrs)   # 2026-11-28: point, and symbol / tf (Domain\Strategy\engine.py: the tf of a slot)
             part.attrs["point"] = point
         clock = time.perf_counter()
         found = job.calculate(part, oldest, state[2])   # nothing older than history_years (oldest 0: all)
@@ -558,7 +338,7 @@ def calculate_older(rnd, pair, jobs):
         total += len(found)
     _spent["calculation"] += spent_calculate
     db.flush_results()
-    spent_write = libdb.SPENT["rows"] + libdb.SPENT["marks"] - written_before   # what was written while the step went on (the rows wait until enough have gathered)
+    spent_write = sqlite_gateway.SPENT["rows"] + sqlite_gateway.SPENT["marks"] - written_before   # what was written while the step went on (the rows wait until enough have gathered)
     print(f"{symbol} {tf_text}: back to {time.strftime('%Y-%m-%d %H:%M', time.gmtime(start))}, {total} found by {len(states)} jobs, {len(bars)} bars in {spent_fetch + spent_calculate + spent_write:.1f} s "
           f"(terminal {spent_fetch:.1f}, calculation {spent_calculate:.1f}, rows {spent_write:.1f})" + (" (the first bar)" if done else ""))
     return True
@@ -571,26 +351,11 @@ def count_locked(pair, label, error):
     print(f"{pair[0]} {pair[2]} {label}: {error} (the next pass tries again)")
 
 
-def worker_command(terminal, role, symbol=None):
-    """The command of a worker: the Current one, the Live one (role "current", "live"), the History one of a symbol (role "history") or the web one (role "server":
-    server.py, the bars for the web View and Kronos; V5)."""
-    if role == "server":
-        command = [sys.executable, str(Path(__file__).resolve().parent / "server.py"), "--parent-pid", str(os.getpid())]
-        if hub.measurement_enabled():
-            command.append("--test-mode")
-    else:
-        command = [sys.executable, str(Path(__file__).resolve()), "--parent-pid", str(os.getpid())]
-        command += ["--symbol", symbol] if role == "history" else ["--" + role.replace("_", "-")]   # history_tick -> --history-tick
-    if terminal:
-        command += ["--terminal", terminal]
-    return command
-
-
 def rotate_logs():
     """The logs of the last run are kept as Python_*.prev.txt (one run back, the one read after a hang or a crash), the new run writes new files: Debug does not grow run after run.
     A file still open (another Python running) cannot be renamed on Windows: it is left as it is. 2026-11-30: only Python_Error.txt and Python_Timing.txt are written now;
     the files of each process of before (Python_<name>.txt) and every older .prev.txt go."""
-    folder = libdb.debug_path(ERROR_FILE).parent
+    folder = sqlite_gateway.debug_path(ERROR_FILE).parent
     kept = {ERROR_FILE, "Python_Timing.txt"}
     for path in folder.glob("Python_*.txt"):
         try:
@@ -605,42 +370,12 @@ def rotate_logs():
             pass
 
 
-class JobsListen:
-    """2026-11-30 (UpdatePython.md, Bỏ kênh File; was the file Python_Jobs.flag): the parent is a client of server.py (jobs_listen), the EA sends jobs|<event id> <sparam>
-    when a template, a pair, a strategy or a slot changed. A thread keeps the news; changed() tells it once. No server.py yet: connected again RETRY seconds later
-    (the EA sends only while it is connected: what it changed before is in the database, the Current worker starts with it)."""
-    RETRY = 2.0
-
-    def __init__(self):
-        self._news = threading.Event()
-        threading.Thread(target=self._run, daemon=True).start()
-
-    def changed(self):
-        if not self._news.is_set():
-            return False
-        self._news.clear()
-        return True
-
-    def _run(self):
-        while True:
-            try:
-                with socket.create_connection((hub.HOST, libdb.setting_int("socket_port")), timeout=hub.CONNECT_SECONDS) as link:
-                    link.settimeout(None)
-                    link.sendall(b"jobs_listen\n")
-                    for raw in link.makefile("r", encoding="utf-8", errors="replace"):
-                        if raw.startswith("jobs|"):
-                            self._news.set()
-            except (OSError, KeyError, ValueError):
-                pass
-            time.sleep(self.RETRY)
-
-
-def run_parent(terminal, train=False):
+def run_parent(terminal, train, job_changes: IJobChangeListener):
     """The Python the EA starts: it writes the mark of life, reads the Market Watch and keeps a worker running for every symbol of ours.
     train (--train-xgboost, by hand): XGBoost is trained once, when the data is in the database."""
-    global _timing_file
     keep_awake()
-    db = libdb.LibDatabase()
+    db = sqlite_gateway.LibDatabase()
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     db.ensure()
     while not db.tables_ready():
         print(f"the tables are not there yet: run the EA first (waiting {TABLES_WAIT_SECONDS:.0f} s)")
@@ -652,23 +387,19 @@ def run_parent(terminal, train=False):
     stale = db.stale_pid_python_bridge()
     if stale and python_running(stale):
         silent = db.silent_python_bridge()
-        if silent < libdb.setting_int("hung_ms") / 1000.0:
-            print(f"the Python {stale} wrote nothing for {silent:.0f} s but still runs (busy, the history is loading): this one stops")
-            return   # a busy Python is not ended: a new one would load the history again and be as busy
-        print(f"the Python {stale} wrote nothing for {silent:.0f} s and still runs (hung): it is ended with its workers")
-        subprocess.run(["taskkill", "/PID", str(stale), "/T", "/F"], capture_output=True, timeout=10)
+        print(f"the Python {stale} wrote nothing for {silent:.0f} s but still runs: it is not ended (the watchdog ends a hung one); this one stops")
+        return
     if not db.claim_python_bridge(seen):
         print("another Python took the place of the table first: this one stops")
         return
     #--- 2026-11-30: the files once the place is this Python's (a second Python that stops touches nothing of the one running); before any worker opens its own
     rotate_logs()
-    _timing_file = libdb.debug_path("Python_Timing.txt")   # the measures of the workers only (the states are in the rows worker_<name>)
+    timing_measure.open_file(sqlite_gateway.debug_path("Python_Timing.txt"))   # the measures of the workers only (the states are in the rows worker_<name>)
     start_log("parent", db)
     arm_watchdog()
     global _beat_db
     _beat_db = db
-    libdb.history_done_clear()
-    jobs = JobsListen()   # 2026-11-30: the jobs of the EA come on the socket (jobs|...): the Current worker starts with the jobs of now anyway
+    sqlite_gateway.history_done_clear()
     workers = {}   # symbol -> the process of the history of the symbol, "current" -> the one of the first chunks, "live" -> the one of the new bars
     model = None   # what the Current worker was started for (the symbols, how many jobs): when it changes, the Current worker runs again
     all_asleep = False
@@ -678,7 +409,7 @@ def run_parent(terminal, train=False):
     try:
         while True:
             mark_progress()
-            if jobs.changed():   # the EA told it (a template or a pair came or went): the Current worker runs again now for the new jobs, not at the next check
+            if job_changes.changed():   # the EA told it (a template or a pair came or went): the Current worker runs again now for the new jobs, not at the next check
                 current = workers.get("current")
                 if current is not None and current.poll() is None:
                     current.terminate()
@@ -690,7 +421,7 @@ def run_parent(terminal, train=False):
             if now - last_check >= WORKER_CHECK_SECONDS:
                 last_check = now
                 #--- 2026-11-27: on again (was paused): the History workers, one per symbol (XGBoost learns from the whole history, AIIntegrate\xgboost_data.py)
-                history_on = libdb.history_on()   # New 2026-11-28: history_on of Setting_PythonBridge (the user edits it): 0 stops them, none is started
+                history_on = sqlite_gateway.history_on()   # New 2026-11-28: history_on of Setting_PythonBridge (the user edits it): 0 stops them, none is started
                 library_symbols = db.library_symbols()   # 2026-11-30: the symbols of Setting_SymbolTF only (was every symbol of the account: the scope)
                 for symbol in [key for key in history_symbols if key not in library_symbols]:
                     worker = workers.pop(symbol, None)   # its symbol left Setting_SymbolTF: its worker stops
@@ -722,15 +453,15 @@ def run_parent(terminal, train=False):
                     workers["history_tick"] = subprocess.Popen(worker_command(terminal, "history_tick"))
                     print(f"HistoryPythonTickWorker started (process {workers['history_tick'].pid})")
                 symbols_now = set(library_symbols)   # 2026-11-30: the symbols that have a History worker
-                asleep = bool(symbols_now) and symbols_now | {CURRENT_ID} <= libdb.history_done_ids()   # Current has made every first chunk too
+                asleep = bool(symbols_now) and symbols_now | {CURRENT_ID} <= sqlite_gateway.history_done_ids()   # Current has made every first chunk too
                 if asleep != all_asleep:
                     all_asleep = asleep
                     if asleep:
-                        libdb.milestone_set("history_done")
+                        set_milestone("history_done")
                     status(f"history complete: the Current worker and all the {len(symbols_now)} workers of the history are asleep, {time.monotonic() - _started:.0f} s after the start" if asleep else
                            "history: a worker of the history is awake again")
                 #--- 2026-11-30: XGBoost trained once (--train-xgboost) when the data is in the database: the history is all there, or history_on 0 and Current done
-                if train and "train" not in workers and (asleep or (not history_on and CURRENT_ID in libdb.history_done_ids())):
+                if train and "train" not in workers and (asleep or (not history_on and CURRENT_ID in sqlite_gateway.history_done_ids())):
                     command = [sys.executable, "-m", "AIIntegrate.xgboost_train"] + (["--terminal", terminal] if terminal else [])
                     workers["train"] = subprocess.Popen(command, cwd=str(Path(__file__).resolve().parent))   # LIBDB_FILE is inherited
                     status(f"XGBoost: training started (process {workers['train'].pid}), {time.monotonic() - _started:.0f} s after the start")
@@ -739,7 +470,7 @@ def run_parent(terminal, train=False):
                     train_told = True
                     status(f"XGBoost: training ended (code {trainer.returncode}), {time.monotonic() - _started:.0f} s after the start")
                 try:
-                    now_model = (frozenset(db.pairs()), len(build_jobs(db)))   # 2026-11-30: the pairs of Setting_SymbolTF (a pair came or went: Current runs again)
+                    now_model = (frozenset(db.pairs()), len(build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)))   # 2026-11-30: the pairs of Setting_SymbolTF (a pair came or went: Current runs again)
                 except Exception:
                     now_model = model
                 for role in ("current", "live", "server", "current_tick"):
@@ -751,7 +482,10 @@ def run_parent(terminal, train=False):
                             print(f"{role}: its worker ended (code {worker.returncode}), a new one is started")
                         if role == "current":
                             model = now_model
-                        workers[role] = subprocess.Popen(worker_command(terminal, role))
+                        workers[role] = subprocess.Popen(
+                            worker_command(terminal, role),
+                            cwd=str(Path(__file__).resolve().parent) if role == "server" else None,
+                        )
                         print(f"{role}: worker started (process {workers[role].pid}), {len(workers)} workers")
             time.sleep(BEAT_SECONDS)
     finally:
@@ -767,14 +501,14 @@ def run_parent(terminal, train=False):
 def run_worker(symbol, parent_pid):
     """The History worker of one symbol: one step back in the history of the next pair that has any left (the first chunk is the Current worker's), back to the first bar."""
     db = open_database()
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     while not db.tables_ready():
         time.sleep(TABLES_WAIT_SECONDS)
     name = symbol
-    global _timing_file
-    _timing_file = libdb.debug_path("Python_Timing.txt")
+    timing_measure.open_file(sqlite_gateway.debug_path("Python_Timing.txt"))
     sys.stdout = LinePrefix(sys.stdout, f"[{name}] ")   # the console is shared with the other workers
     start_log(f"history_{name}", db)   # the row worker_history_<symbol>: started, then how far
-    libdb.history_done_set(symbol, False)
+    sqlite_gateway.history_done_set(symbol, False)
     arm_watchdog()
     last_check = time.monotonic()
     turn = 0   # the pair whose history goes back next
@@ -791,8 +525,8 @@ def run_worker(symbol, parent_pid):
                 flush_pending()
                 return
         busy = False
-        rnd = Round(db)
-        jobs = build_jobs(db)
+        rnd = Round(db, market_data_repository, timed)
+        jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)
         pairs = db.pairs(symbol)
         #--- One step back in the history of a pair that has any left: the pairs of this symbol first, then the pairs of the other symbols (a worker that has
         #--- none left helps). A pair is taken for one step (pair_turn): two workers are never on the same pair
@@ -800,7 +534,7 @@ def run_worker(symbol, parent_pid):
             finished.clear()
             finished_at = time.monotonic()
             jobs_seen = len(jobs)
-        others = sorted((pair for pair in db.pairs() if pair[0] != symbol), key=lambda pair: (data.tf_seconds(pair[2]), zlib.crc32((pair[0] + symbol).encode())))   # the deepest TFs first
+        others = sorted((pair for pair in db.pairs() if pair[0] != symbol), key=lambda pair: (mt5_gateway.tf_seconds(pair[2]), zlib.crc32((pair[0] + symbol).encode())))   # the deepest TFs first
         candidates = [pairs[(turn + k) % len(pairs)] for k in range(len(pairs))] + others if pairs else others
         for pair in candidates:
             key = (pair[0], pair[1])
@@ -808,7 +542,7 @@ def run_worker(symbol, parent_pid):
                 continue
             mark_progress()
             try:
-                with libdb.pair_turn(pair[0], pair[1]) as held:
+                with sqlite_gateway.pair_turn(pair[0], pair[1]) as held:
                     if not held:
                         continue
                     stepped = calculate_older(rnd, pair, jobs)
@@ -831,13 +565,13 @@ def run_worker(symbol, parent_pid):
         report(name)
         if busy:
             if not was_busy:
-                libdb.history_done_set(symbol, False)
+                sqlite_gateway.history_done_set(symbol, False)
                 status(f"awake, the history of a pair is not all there")
             was_busy = True
         elif was_busy:
             was_busy = False
             flush_pending()   # the history is all there: the rest of what waited is written
-            libdb.history_done_set(symbol, True)
+            sqlite_gateway.history_done_set(symbol, True)
             status(f"history done, {time.monotonic() - _started:.0f} s after the start, going to sleep: " + ", ".join(f"{key} {seconds:.1f} s" for key, seconds in _spent.items()))
         time.sleep(BUSY_SECONDS if busy else (POLL_SECONDS if was_busy else SLEEP_SECONDS))
 
@@ -845,35 +579,18 @@ def run_worker(symbol, parent_pid):
 TICK_STEP_SECONDS = 7 * 86400   # ticks of one step of a tick worker
 
 
-def tick_jobs(db, names):
-    """[(strategy, source, symbol, tf_enum)]: strategies on bar 0 on the Setting_SymbolTF pairs of their event_tf, chart symbol first."""
-    try:
-        chart_symbol = libdb.chart_pair()[0]
-    except (KeyError, sqlite3.OperationalError):
-        chart_symbol = None
-    out = []
-    for strategy in libdb.strategies():
-        if not (strategy.get("bar0") and strategy["strategy_enabled"] and strategy["strategy_available"]):
-            continue
-        tf = engine.event_tf(strategy)
-        if tf is None:
-            continue
-        source = libdb.Source(libdb.TABLE_STRATEGY_RESULT, libdb.setting_int("collection_strategy"), ("strategy_id", "role"), (strategy["strategy_id"], "entry"))
-        pairs = sorted((pair for pair in db.library_pairs() if names.get(pair[1]) == tf), key=lambda pair: (pair[0] != chart_symbol, pair[0]))
-        out += [(strategy, source, symbol, tf_enum) for symbol, tf_enum in pairs]
-    return out
-
-
-def tick_step(db, done, strategy, source, symbol, tf_enum, start, end, defer, last_update=None, lost=None):
+def tick_step(db, done, strategy, source, symbol, tf_enum, start, end, defer,
+              market_data_repository, last_update=None, lost=None):
     """Entries of the ticks start .. end, written with the marks, then the row `done` of Setting_PythonBridge. False: ticks not loaded by MT5 yet or rule unknown (nothing marked)."""
-    first = tick_engine.first_tick(symbol, start)
+    first = market_data_repository.fetch_first_tick_time(symbol, start)
     if first is None:
         if start < time.time() - TICK_STEP_SECONDS:   # the newest step: the market is closed, nothing to tell
             print(f"{strategy['name']} {symbol}: no tick from {time.strftime('%Y-%m-%d', time.gmtime(start))} yet: again later", flush=True)
         return False
     clock = time.perf_counter()
     try:
-        found = [] if first >= end else tick_engine.calculate(strategy, symbol, start, end)
+        found = [] if first >= end else tick_engine.calculate(
+            strategy, symbol, start, end, market_data=market_data_repository, timeframes=sqlite_gateway.timeframes())
     except Exception:
         log_error(f"{strategy['name']} {symbol}: {traceback.format_exc()}")
         return False
@@ -895,12 +612,11 @@ def start_tick_worker(name, parent_pid):
     db = open_database()
     while not db.tables_ready():
         time.sleep(TABLES_WAIT_SECONDS)
-    global _timing_file
-    _timing_file = libdb.debug_path("Python_Timing.txt")
+    timing_measure.open_file(sqlite_gateway.debug_path("Python_Timing.txt"))
     sys.stdout = LinePrefix(sys.stdout, f"[{name}] ")
     start_log(name, db)   # the row worker_<name>: started; how far is its row current_tick_done / history_tick_done (tick_step)
     arm_watchdog()
-    return db, {value: tf for tf, value in libdb.timeframes().items()}
+    return db, {value: tf for tf, value in sqlite_gateway.timeframes().items()}
 
 
 def parent_gone(db, parent_pid, last_check):
@@ -920,6 +636,7 @@ def run_current_tick(parent_pid):
     2026-11-30: Python runs on its own (UpdatePython.md): the test of 2026-11-29 (the EA told each tick: TickListen, tick_done back to the EA) is gone."""
     name = "CurrentPythonTickWorker"
     db, names = start_tick_worker(name, parent_pid)
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     last_check = time.monotonic()
     ticks = {}     # symbol -> NewTick
     meter = PollMeter(f"{name} (poll of NewTick)", TICK_POLL_SECONDS)
@@ -935,17 +652,17 @@ def run_current_tick(parent_pid):
             return
         if time.monotonic() - jobs_at >= WORKER_CHECK_SECONDS:   # the jobs and the chart are read again with the parent, not at each poll (16 ms)
             jobs_at = time.monotonic()
-            jobs = tick_jobs(db, names)
+            jobs = tick_jobs(db, worker_settings, source_factory, names, strategy_repository, market_data_repository)
             try:
-                chart_tf = names.get(libdb.chart_pair()[1])
+                chart_tf = names.get(sqlite_gateway.chart_pair()[1])
             except (KeyError, sqlite3.OperationalError):
                 chart_tf = None
-            span = CHUNK_BARS * data.tf_seconds(chart_tf or "M1")
+            span = CHUNK_BARS * mt5_gateway.tf_seconds(chart_tf or "M1")
         measure["polls"] += 1
         ticked = {}    # symbol -> (the time of its newest tick in seconds, its time_msc)
         for symbol in {job[2] for job in jobs}:   # the terminal is asked (NewTick, TICK_POLL_SECONDS)
             if symbol not in ticks:
-                ticks[symbol] = NewTick(symbol)
+                ticks[symbol] = NewTick(symbol, mt5_gateway.fetch_last_tick)
             if ticks[symbol].is_new_tick():
                 ticked[symbol] = (ticks[symbol].prev[1], ticks[symbol].prev[0])
         meter.begin()   # the work of this round
@@ -969,7 +686,8 @@ def run_current_tick(parent_pid):
                 behind[key] = 0
                 continue
             clock = time.perf_counter()
-            done = tick_step(db, "current_tick_done", strategy, source, symbol, tf_enum, start, end, defer=False, last_update=end)
+            done = tick_step(db, "current_tick_done", strategy, source, symbol, tf_enum, start, end,
+                             defer=False, market_data_repository=market_data_repository, last_update=end)
             if symbol in ticked:
                 spent = (time.perf_counter() - clock) * 1000.0
                 measure["steps"] += 1
@@ -1004,6 +722,7 @@ def run_history_tick(parent_pid):
     """HistoryPythonTickWorker (with history_on): fills lost_from_time .. lost_to_time backward, a step at a time, down to history_years."""
     name = "HistoryPythonTickWorker"
     db, names = start_tick_worker(name, parent_pid)
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     last_check = time.monotonic()
     while True:
         mark_progress()
@@ -1011,8 +730,10 @@ def run_history_tick(parent_pid):
         if gone:
             return
         busy = False
-        oldest = libdb.history_oldest()
-        for strategy, source, symbol, tf_enum in tick_jobs(db, names):
+        oldest = sqlite_gateway.history_oldest()
+        for strategy, source, symbol, tf_enum in tick_jobs(
+            db, worker_settings, source_factory, names, strategy_repository, market_data_repository
+        ):
             mark_progress()
             state = db.state(source, symbol, tf_enum)
             if state is None or not state[2]:
@@ -1023,7 +744,8 @@ def run_history_tick(parent_pid):
                 continue
             start = max(lost_to - TICK_STEP_SECONDS, floor)
             lost = (0, 0) if lost_from > 0 and start <= lost_from else (lost_from, start)
-            busy = tick_step(db, "history_tick_done", strategy, source, symbol, tf_enum, start, lost_to, defer=True, lost=lost) or busy
+            busy = tick_step(db, "history_tick_done", strategy, source, symbol, tf_enum, start, lost_to,
+                             defer=True, market_data_repository=market_data_repository, lost=lost) or busy
         try:
             db.flush_due()
         except sqlite3.OperationalError as error:
@@ -1038,16 +760,16 @@ def run_current(parent_pid):
     of Setting_SymbolTF, then every other pair. What it finds for a pair is written at once for the first two kinds (the chart and the manager wait for it), the others gather
     the results. It runs once: it ends when a pass has nothing left (the parent starts it again when the symbols or the jobs change)."""
     db = open_database()
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     while not db.tables_ready():
         time.sleep(TABLES_WAIT_SECONDS)
-    global _timing_file
-    _timing_file = libdb.debug_path("Python_Timing.txt")
+    timing_measure.open_file(sqlite_gateway.debug_path("Python_Timing.txt"))
     sys.stdout = LinePrefix(sys.stdout, "[current] ")
     start_log("current", db)   # the row worker_current: started, then how far
-    libdb.milestone_clear("current_symboltf")   # the Setting_SymbolTF milestone of a run before: the library waits for the one of this run
-    libdb.milestone_set("current_start")
-    libdb.urgent = True
-    libdb.history_done_set(CURRENT_ID, False)
+    sqlite_gateway.milestone_clear("current_symboltf")   # the Setting_SymbolTF milestone of a run before: the library waits for the one of this run
+    set_milestone("current_start")
+    sqlite_gateway.urgent = True
+    sqlite_gateway.history_done_set(CURRENT_ID, False)
     arm_watchdog()
     #--- A template the user deleted (the EA told the jobs changed): its rows and its marks go first, the EA reads the marks after this run
     try:
@@ -1071,11 +793,11 @@ def run_current(parent_pid):
                 flush_pending()
                 return
         failed = False   # a write was refused: the pass is made again
-        written = libdb.SPENT["marks"]
-        rnd = Round(db)
-        jobs = build_jobs(db)
+        written = sqlite_gateway.SPENT["marks"]
+        rnd = Round(db, market_data_repository, timed)
+        jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)
         try:
-            chart = libdb.chart_pair()
+            chart = sqlite_gateway.chart_pair()
         except (KeyError, sqlite3.OperationalError):
             chart = None   # the EA has not written the pair of the chart yet
         pairs = db.pairs_in_order(chart, rnd.library)
@@ -1087,7 +809,7 @@ def run_current(parent_pid):
             except Exception:
                 asked = CHUNK_BARS
             #--- 2026-11-30 (UpdatePython.md, Vấn đề 2): one writer for a pair at a time by the turn of the pair (as History), not Live waiting for the whole Current
-            with libdb.pair_turn(pair[0], pair[1]) as held:
+            with sqlite_gateway.pair_turn(pair[0], pair[1]) as held:
                 if not held:
                     failed = True   # Live or History is on the pair: the pass is made again
                     continue
@@ -1110,11 +832,11 @@ def run_current(parent_pid):
                     count_locked(pair, "write", error)
             if chart == (pair[0], pair[1]) and not chart_told:
                 chart_told = True
-                libdb.milestone_set("current_chart")
+                set_milestone("current_chart")
                 status(f"the chart pair {pair[0]} {pair[2]} is in the database, {time.monotonic() - _started:.0f} s after the start")
             if not first and not oninit_told:
                 oninit_told = True
-                libdb.milestone_set("current_symboltf")
+                set_milestone("current_symboltf")
                 status(f"OnInit complete: the newest bars of the chart pair and of the pairs of Setting_SymbolTF are in the database, {time.monotonic() - _started:.0f} s after the start. "
                            f"Now the others, then the history (a worker for each symbol) and the new bars (the live worker)")
         try:
@@ -1123,47 +845,47 @@ def run_current(parent_pid):
             failed = True
             count_locked(("", 0, ""), "write", error)
         report("current")
-        busy = failed or libdb.SPENT["marks"] != written   # something was marked: the next pass looks for what is left
+        busy = failed or sqlite_gateway.SPENT["marks"] != written   # something was marked: the next pass looks for what is left
         if not busy:
             if not chart_told:
-                libdb.milestone_set("current_chart")   # the chart pair is not one of ours: nothing to wait for
+                set_milestone("current_chart")   # the chart pair is not one of ours: nothing to wait for
             if not oninit_told:
-                libdb.milestone_set("current_symboltf")   # no pair outside Setting_SymbolTF to wait for
-            libdb.history_done_set(CURRENT_ID, True)
+                set_milestone("current_symboltf")   # no pair outside Setting_SymbolTF to wait for
+            sqlite_gateway.history_done_set(CURRENT_ID, True)
             status(f"the newest bars of every pair are there ({len(pairs)} pairs, {len(rnd.library)} of Setting_SymbolTF), {time.monotonic() - _started:.0f} s after the start, it ends")
-            libdb.milestone_set("current_done")
+            set_milestone("current_done")
             return
-        libdb.history_done_set(CURRENT_ID, False)
+        sqlite_gateway.history_done_set(CURRENT_ID, False)
         time.sleep(SLEEP_SECONDS if failed else BUSY_SECONDS)
 
 
-def run_live(parent_pid):
-    """The new bars of every pair (Setting_SymbolTF too, V5: Round.library), for every symbol: what it finds is sent at once (hub.send) and gathered for the database,
+def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary strategy timing run (M1 pairs only), remove after measuring
+    """The new bars of every pair (Setting_SymbolTF too, V5: Round.library), for every symbol: what it finds is sent at once (python_server_client.send) and gathered for the database,
     it stands in the line to write when enough have gathered."""
     db = open_database()
+    strategy_repository, market_data_repository, worker_settings, source_factory = create_repositories()
     while not db.tables_ready():
         time.sleep(TABLES_WAIT_SECONDS)
-    global _timing_file
-    _timing_file = libdb.debug_path("Python_Timing.txt")
+    timing_measure.open_file(sqlite_gateway.debug_path("Python_Timing.txt"))
     sys.stdout = LinePrefix(sys.stdout, "[live] ")
     start_log("live", db)   # the row worker_live: started, then its state
-    libdb.urgent = True
+    sqlite_gateway.urgent = True
     arm_watchdog()
     last_check = time.monotonic()
     alone = False   # every worker of the history is asleep: nobody else writes, it writes what it finds at once
     seen = {}   # (symbol, tf_enum) -> the newest closed bar fully handled by Live
-    pairs = db.pairs()   # asked again with the parent (WORKER_CHECK_SECONDS), not at each pass
-    live_jobs = build_jobs(db)   # 2026-11-30: the same (a change of the EA counts within WORKER_CHECK_SECONDS)
+    pairs = [p for p in db.pairs() if not only_m1 or p[2] == "M1"]   # MY DEBUG: only_m1 filter; asked again with the parent (WORKER_CHECK_SECONDS), not at each pass
+    live_jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)   # 2026-11-30: the same (a change of the EA counts within WORKER_CHECK_SECONDS)
     ticks = {}   # symbol -> NewTick (CNewTickObj of the Library): made at the start, as the series of the EA at OnInit
     bars = {}    # (symbol, tf_enum) -> NewBar: the closed-bar source of Python
     for symbol in {pair[0] for pair in pairs}:
-        ticks[symbol] = NewTick(symbol)
+        ticks[symbol] = NewTick(symbol, mt5_gateway.fetch_last_tick)
         ticks[symbol].is_new_tick()   # the first launch: the tick of now is kept
     for pair in pairs:
         key = (pair[0], pair[1])
-        bars[key] = NewBar(pair[0], pair[2])
+        bars[key] = NewBar(pair[0], pair[2], mt5_gateway.fetch_last_closed_time)
         bars[key].is_new_bar()
-    #--- 2026-11-30: from the close of a bar (server clock, estimated) to its jobs calculated and sent (hub.send in calculate_new): the workers are sized on it
+    #--- 2026-11-30: from the close of a bar (server clock, estimated) to its jobs calculated and sent (python_server_client.send in calculate_new): the workers are sized on it
     measure = {"since": time.monotonic(), "bars": 0, "delay": 0.0, "delay_max": 0.0}
     by_table = {}   # 2026-11-30: the ms of the jobs by their table: what a LivePythonTickWorker would take (StrategyCollection) and what stays here
     meter = PollMeter("live (LivePythonWorker)", LIVE_POLL_SECONDS)
@@ -1175,18 +897,19 @@ def run_live(parent_pid):
                 print("the Python that started this one is gone: it stops")
                 flush_pending()
                 return
-            pairs = db.pairs()
-            live_jobs = build_jobs(db)   # 2026-11-30: with the parent (WORKER_CHECK_SECONDS), was at each round with a tick (34 ms each)
+            pairs = [p for p in db.pairs() if not only_m1 or p[2] == "M1"]   # MY DEBUG: only_m1 filter
+            live_jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)   # 2026-11-30: with the parent (WORKER_CHECK_SECONDS), was at each round with a tick (34 ms each)
             symbols_now = set(db.library_symbols())   # 2026-11-30: the symbols that have a History worker
-            now_alone = bool(symbols_now) and symbols_now | {CURRENT_ID} <= libdb.history_done_ids()
+            now_alone = bool(symbols_now) and symbols_now | {CURRENT_ID} <= sqlite_gateway.history_done_ids()
             if now_alone != alone:
                 alone = now_alone
                 status("all the workers of the history are asleep, it writes what it finds at once" if alone else
-                       f"a worker of the history is awake, it gathers {libdb.setting_int('write_rows')} results before it writes")
+                       f"a worker of the history is awake, it gathers {sqlite_gateway.setting_int('write_rows')} results before it writes")
         if time.monotonic() - measure["since"] >= REPORT_SECONDS:
             seconds, bar_count = time.monotonic() - measure["since"], measure["bars"]
             log_timing(f"live: {bar_count} new bars, close -> calculated and sent {(measure['delay'] / bar_count if bar_count else 0):.2f} s avg, {measure['delay_max']:.2f} s max; "
                        f"jobs by table " + ", ".join(f"{table} {ms:.0f} ms" for table, ms in sorted(by_table.items())) + f"; in {seconds:.0f} s")
+
             measure.update(since=time.monotonic(), bars=0, delay=0.0, delay_max=0.0)
             by_table.clear()
         #--- 2026-11-30 (UpdatePython.md, Vấn đề 2): no wait for the whole Current any more: a pair is taken by its turn (pair_turn), a pair Current has not made yet waits (count < 0)
@@ -1195,11 +918,13 @@ def run_live(parent_pid):
         ticked = set()   # the symbols with a new tick: only they can have a new bar (CBarTimeSeriesCollection::RefreshSeriesAllExceptCurrent)
         for symbol in {pair[0] for pair in pairs}:
             if symbol not in ticks:
-                ticks[symbol] = NewTick(symbol)
+                ticks[symbol] = NewTick(symbol, mt5_gateway.fetch_last_tick)
             if ticks[symbol].is_new_tick():
                 ticked.add(symbol)
-        rnd = Round(db) if ticked else None   # no tick anywhere: nothing is asked to the database
+        rnd = Round(db, market_data_repository, timed) if ticked else None   # no tick anywhere: nothing is asked to the database
         jobs = live_jobs if ticked else []
+        round_start_ms = python_server_client.uptime_ms()   # MY DEBUG: one start for the whole round (the new bars of the pairs close together), not per pair in the loop
+        round_start_clock = time.time()   # MY DEBUG: the computer clock at the same moment, for the log
         completed_measurements = []
         for pair in (pairs if ticked else []):
             if pair[0] not in ticked:
@@ -1207,7 +932,7 @@ def run_live(parent_pid):
             key = (pair[0], pair[1])
             bar = bars.get(key)
             if bar is None:
-                bar = NewBar(pair[0], pair[2])
+                bar = NewBar(pair[0], pair[2], mt5_gateway.fetch_last_closed_time)
                 bar.is_new_bar()
                 bars[key] = bar
             try:
@@ -1218,13 +943,13 @@ def run_live(parent_pid):
                 continue
             if closed is None or seen.get(key) == closed:
                 continue
-            new_bar_detected_uptime_ms = hub.uptime_ms()
+            new_bar_detected_uptime_ms = round_start_ms   # MY DEBUG: the round's start, not the time the loop reached this pair
             ready = True   # every job found the first chunk of the pair
             try:
                 asked = bars_needed(rnd, pair, jobs, REALTIME_BARS)
             except Exception:
                 asked = REALTIME_BARS
-            with libdb.pair_turn(pair[0], pair[1]) as held:
+            with sqlite_gateway.pair_turn(pair[0], pair[1]) as held:
                 if not held:
                     continue   # Current or History is on the pair: looked at again at the next round (seen is not set)
                 did = True
@@ -1232,7 +957,9 @@ def run_live(parent_pid):
                     mark_progress()
                     try:
                         clock = time.perf_counter()
+                        _job_clock = time.perf_counter()
                         count = calculate_new(rnd, pair, job, True, asked, new_bar_detected_uptime_ms)
+                        log_file_only(f"MY DEBUG job: {pair[0]} {pair[2]} {job.label} {(time.perf_counter() - _job_clock) * 1000:.2f} ms")   # MY DEBUG: remove after measuring
                         table = job.source.result_table
                         by_table[table] = by_table.get(table, 0.0) + (time.perf_counter() - clock) * 1000.0
                         if count < 0:
@@ -1247,11 +974,12 @@ def run_live(parent_pid):
             if ready:
                 first_seen = key not in seen
                 seen[key] = closed
-                calculation_done_uptime_ms = hub.uptime_ms()
+                calculation_done_uptime_ms = python_server_client.uptime_ms()
                 completed_measurements.append((pair[0], pair[2], int(closed),
                                                new_bar_detected_uptime_ms, calculation_done_uptime_ms))
+                log_file_only(f"MY DEBUG pair: {pair[0]} {pair[2]} start {clock_text(round_start_clock)} finish {clock_text(time.time())} calc {(time.time() - round_start_clock) * 1000:.0f} ms")   # MY DEBUG: remove after measuring   # MY DEBUG: remove after measuring (main.py run_live)
                 if not first_seen:
-                    delay = time.time() + (NewTick.server_offset or 0) - (closed + data.tf_seconds(pair[2]))   # the close of the bar -> calculated and sent
+                    delay = time.time() + (NewTick.server_offset or 0) - (closed + mt5_gateway.tf_seconds(pair[2]))   # the close of the bar -> calculated and sent
                     measure["bars"] += 1
                     measure["delay"] += delay
                     measure["delay_max"] = max(measure["delay_max"], delay)
@@ -1263,7 +991,7 @@ def run_live(parent_pid):
         except sqlite3.OperationalError as error:
             count_locked(("", 0, ""), "write", error)
         for symbol, tf_text, bar_time, detected_ms, calculated_ms in completed_measurements:
-            hub.send([f"live_measurement|{symbol}|{tf_text}|{bar_time}|{detected_ms}|{calculated_ms}"])
+            python_server_client.send([f"live_measurement|{symbol}|{tf_text}|{bar_time}|{detected_ms}|{calculated_ms}"])
         report("live")
         meter.end(did)
         time.sleep(LIVE_POLL_SECONDS)
@@ -1276,22 +1004,23 @@ if __name__ == "__main__":
     parser.add_argument("--symbol", default=None, help="a History worker: the symbol it goes back in; none, no --live and no --current = the parent that starts the workers")
     parser.add_argument("--current", action="store_true", help="the Current worker: the first chunk of every pair, the pair of the chart first")
     parser.add_argument("--live", action="store_true", help="the worker of the new bars of every pair")
+    parser.add_argument("--only-m1", action="store_true", help="MY DEBUG: with --live, M1 pairs only (temporary strategy timing); remove after measuring")
     parser.add_argument("--history-tick", action="store_true", help="the HistoryPythonTickWorker: the past of the strategies on bar 0")
     parser.add_argument("--current-tick", action="store_true", help="the CurrentPythonTickWorker: the newest ticks of the strategies on bar 0")
     parser.add_argument("--parent-pid", type=int, default=0, help="a worker: the process of the parent Python (the worker stops when it is gone)")
     parser.add_argument("--train-xgboost", action="store_true", help="the parent, started by hand: XGBoost is trained once when the data is in the database")
     parser.add_argument("--measure-communication", action="store_true",
-                        help="measure real Live result rows through server.py without changing the production row contract")
+                        help="measure real Live result rows through the communication server without changing the production row contract")
     args = parser.parse_args()
     if args.database:
         os.environ["LIBDB_FILE"] = args.database   # the workers inherit it
     if args.measure_communication:
-        os.environ[hub.MEASURE_ENV] = "1"
+        os.environ[python_server_client.MEASURE_ENV] = "1"
     #--- what the EA decides (the rows of a turn, whether the bars are kept...) is in the table Setting_PythonBridge, not here
-    libdb.progress = mark_progress   # the wait for the turn to write sets the watchdog again: it is not a hang
+    sqlite_gateway.progress = mark_progress   # the wait for the turn to write sets the watchdog again: it is not a hang
     disable_quick_edit()
     try:
-        data.connect(args.terminal)
+        mt5_gateway.connect(args.terminal)
     except RuntimeError as error:
         #--- Python_Error.txt keeps why this process stopped (the terminal is not connected: the EA starts it again when it is)
         _name = "current" if args.current else "live" if args.live else "history_tick" if args.history_tick else "current_tick" if args.current_tick else (args.symbol if args.symbol is not None else "parent")
@@ -1305,7 +1034,7 @@ if __name__ == "__main__":
         if args.current:
             run_current(args.parent_pid)
         elif args.live:
-            run_live(args.parent_pid)
+            run_live(args.parent_pid, only_m1=args.only_m1)
         elif args.history_tick:
             run_history_tick(args.parent_pid)
         elif args.current_tick:
@@ -1313,10 +1042,10 @@ if __name__ == "__main__":
         elif args.symbol is not None:
             run_worker(args.symbol, args.parent_pid)
         else:
-            run_parent(args.terminal, args.train_xgboost)
+            run_parent(args.terminal, args.train_xgboost, JobsListen())
     except KeyboardInterrupt:
         pass
     finally:
         flush_pending()
-        data.disconnect()
+        mt5_gateway.disconnect()
         print("stopped")

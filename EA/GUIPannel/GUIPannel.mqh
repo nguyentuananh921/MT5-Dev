@@ -288,7 +288,7 @@
       bool                                OpenWindow_TradingInfo(const int cursor_x,const int cursor_y,const datetime bar_time,const bool by_marker);
       void                                HideWindow_TradingInfo(void);
       void                                OnEvent_Window_TradingInfo(const int id,const long &lparam,const double &dparam,const string &sparam);
-     //Alert (GUIPannel_SoundAndMessageAlerts.mqh): a new row: its message at once, its sound at the next beat of the timer (the last one of the beats)
+     //Alert (GUIPannel_SoundAndMessageAlerts.mqh): a new row: its message at once, its sound at the next timer event of the timer (the last one of the timer events)
       string                              m_alert_sound;
       void                                OnEvent_Alert(const int id,const long &lparam,const double &dparam,const string &sparam);
      //Trading Action (GUIPannel_SoundAndMessageAlerts.mqh, New in V5): the message a trading event (CTradeEvent*) or RISK_EVENT_ENTRY_BLOCKED carries (sparam = symbol;message)

@@ -6,7 +6,7 @@ MQL5 modules by top-level area:
 
 - `Collections`: 21 source files
 - `Controllers`: 1 source file
-- `Entities`: 180 source files
-- `Services`: 11 source files
-- `Trading`: 5 source files
-- `UseCases`: 23 source files
+- `Entities`: 184 source files
+- `Services`: 12 source files
+- `Trading`: 3 source files
+- `UseCases`: 25 source files

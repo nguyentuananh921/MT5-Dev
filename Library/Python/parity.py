@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 import MetaTrader5 as mt5
 
-import libdb
-from data import connect, disconnect, fetch_closed_bars
+from Infrastructure import sqlite_gateway
+from Infrastructure.mt5_gateway import connect, disconnect, fetch_closed_bars
 from indicators import compute
 from signals import directions, flips
 
@@ -77,7 +77,7 @@ def main():
         folder = os.path.join(mt5.terminal_info().data_path, "MQL5", "Files", FOLDER)
         out_folder = args.out or folder
         os.makedirs(out_folder, exist_ok=True)
-        db = libdb.LibDatabase()
+        db = sqlite_gateway.LibDatabase()
         db.ensure()
         files = sorted(glob.glob(os.path.join(folder, "parity_*.csv")))
         if not files:

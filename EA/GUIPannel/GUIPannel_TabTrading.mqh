@@ -62,8 +62,6 @@
    bool any_visible=false;
    for(int i=0;i<5 && !any_visible;i++)
       any_visible=m_label_action_value[i].IsVisible();
-   if(!any_visible)
-      return;
    const string symbol=::Symbol();
    double profits[5];
    profits[0]=m_TradingControl.FloatingProfit(symbol,ORDER_TYPE_BUY);
@@ -71,6 +69,19 @@
    profits[2]=m_TradingControl.FloatingProfit(symbol,(ENUM_ORDER_TYPE)WRONG_VALUE,-1);
    profits[3]=m_TradingControl.FloatingProfit(symbol,(ENUM_ORDER_TYPE)WRONG_VALUE,1);
    profits[4]=m_TradingControl.FloatingProfit("",(ENUM_ORDER_TYPE)WRONG_VALUE);
+   //--- MY DEBUG: the caption (account) and All (RAM of the EA) differ: the positions of each side
+   const double debug_account=::AccountInfoDouble(ACCOUNT_PROFIT);
+   if(::MathAbs(debug_account-profits[4])>0.005)
+     {
+      ::PrintFormat("MY DEBUG PROFIT account=%.2f all_RAM=%.2f positions_account=%d",debug_account,profits[4],::PositionsTotal());
+      for(int p=0;p<::PositionsTotal();p++)
+        {
+         ::PositionGetTicket(p);   // selects the position by index
+         ::PrintFormat("MY DEBUG POS %s magic=%I64d type=%d profit=%.2f commission=%.2f swap=%.2f",::PositionGetString(POSITION_SYMBOL),::PositionGetInteger(POSITION_MAGIC),(int)::PositionGetInteger(POSITION_TYPE),::PositionGetDouble(POSITION_PROFIT),::PositionGetDouble(POSITION_COMMISSION),::PositionGetDouble(POSITION_SWAP));
+        }
+     }
+   if(!any_visible)
+      return;
    for(int i=0;i<5;i++)
      {
       //--- the profit in the colour of its sign; a hidden label is drawn at the first call once it is visible (its text cached only when drawn)
@@ -129,11 +140,11 @@
    m_sections_trade_risk.SetColumns(columns);
    int toggle_x[1]={M_TRADE_RISK_TOGGLE_X};
    m_sections_trade_risk.SetToggleColumns(toggle_x);
-   const string titles[TRADE_RISK_SECTION_TOTAL]={"Risk","Lot Size","Stop Loss","Trailing"};
+   const string titles[TRADE_RISK_SECTION_TOTAL]={"Risk","Lot Size","Stop Loss","Take Profit","Trailing"};
    for(int s=0;s<TRADE_RISK_SECTION_TOTAL;s++)
      {
       m_sections_trade_risk.SetHeaderWidth(s==TRADE_RISK_SECTION_RISK ? M_TRADE_RISK_HEADER_WIDTH : 0);   // Risk: short, on the top row
-      //--- Lot Size (stays ON), Stop Loss, Trailing (every row ON / OFF): a toggle on the header; Risk: none
+      //--- Lot Size (stays ON), Stop Loss, Trailing (every row ON / OFF), Take Profit (its TakeProfitOn): a toggle on the header; Risk: none
       uint icons[];
       bool states[];
       if(s!=TRADE_RISK_SECTION_RISK)
@@ -291,8 +302,10 @@
          return WRONG_VALUE;
    if(group=="Risk Model")
       return TRADE_RISK_SECTION_LOTSIZE;
-   if(property==RISK_PROP_ATR_MULTIPLIER || property==RISK_PROP_TAKE_PROFIT_RATIO)
+   if(property==RISK_PROP_ATR_MULTIPLIER)
       return TRADE_RISK_SECTION_STOPLOSS;
+   if(property==RISK_PROP_TAKE_PROFIT_RATIO)
+      return TRADE_RISK_SECTION_TAKEPROFIT;
    for(int g=0;g<::ArraySize(m_trade_risk_groups);g++)
       if(m_trade_risk_groups[g]==group)
          return TRADE_RISK_SECTION_TOTAL+g;
@@ -307,6 +320,7 @@
    m_sections_trade_automation_setting.ClearBody(TRADE_AUTO_SECTION_AUTO);
    m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_LOTSIZE);
    m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_STOPLOSS);
+   m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_TAKEPROFIT);
    m_sections_trade_risk.ClearBody(TRADE_RISK_SECTION_TRAILING);
    //--- Auto: a row for each strategy available, its switch = allowed to Open Position (EntryStrategies), the value of the row = strategy_id
    if(m_StrategyManager!=NULL)
@@ -358,6 +372,7 @@
    ::ArrayInitialize(rows,0);
    rows[TRADE_RISK_SECTION_LOTSIZE]=RISK_MODES_TOTAL;
    rows[TRADE_RISK_SECTION_STOPLOSS]=row_sl;
+   rows[TRADE_RISK_SECTION_TAKEPROFIT]=0;
    for(int k=0;risk!=NULL && k<risk.PropertiesTotal();k++)
      {
       const int p=risk.PropertyOfRow(k);
@@ -416,6 +431,8 @@
    //--- The toggles of the headers: ON when a base below is ON (the rows tell which)
    m_sections_trade_risk.SetToggle(TRADE_RISK_SECTION_STOPLOSS,0,any_sl);
    m_sections_trade_risk.SetToggle(TRADE_RISK_SECTION_TRAILING,0,any_trail);
+   if(risk!=NULL)
+      m_sections_trade_risk.SetToggle(TRADE_RISK_SECTION_TAKEPROFIT,0,risk.TakeProfitOn());
    //--- Adaptive Risk, Basket Risk, Portfolio Risk: the switch of the header = its Enable key
    for(int g=0;g<::ArraySize(m_trade_risk_groups);g++)
      {
@@ -687,17 +704,20 @@
    const string first=(total>0 ? ::DoubleToString(lots[0],lot_digits) : "-");
    if(list.ItemsTotal()==::MathMax(total,1) && list.GetValue(0)==first)
       return;
-   //--- the lot the user chose stays while it is still <= MaxLot; Fixed lot mode: the lot of the symbol on RAM (CTradingControl::FixedLot)
-   const string chosen=(fixed_lot ? ::DoubleToString(m_TradingControl.FixedLot(symbol),lot_digits) : m_combobox_manual_lot.GetValue());
+   //--- the lot the user chose (RAM, CTradingControl::ChosenLot) stays while it is still <= MaxLot; above it the MaxLot is selected
+   const string chosen=::DoubleToString(m_TradingControl.ChosenLot(symbol),lot_digits);
    list.Rebuilding(::MathMax(total,1));
    if(total==0)
       m_combobox_manual_lot.SetValue(0,"-");
+   //--- no lot chosen yet: the MinLot (the first lot of a Grid), not the MaxLot
    int selected=0;
    for(int i=0;i<total;i++)
      {
       const string text=::DoubleToString(lots[i],lot_digits);
       m_combobox_manual_lot.SetValue(i,text);
       if(text==chosen)
+         selected=i;
+      else if(m_TradingControl.ChosenLot(symbol)<=0.0 && lots[i]<lots[selected])
          selected=i;
      }
    m_combobox_manual_lot.SelectItem(selected);
@@ -779,6 +799,9 @@
       ::ChartRedraw(this.m_chart_id);
       return;
      }
+   //--- The money changed (Balance, Equity, Margin): the lot max of the combobox follows it
+   if(id==CHARTEVENT_CUSTOM+ACCOUNT_EVENT_PROPERTY_CHANGED)
+      this.SyncSections_TradeManualSetup();
    //--- The results of the Automation again: a new bar of the chart, a key of Setting_Risk changed (on this tab or the Risk Management tab: the switches
    //--- and the values here follow it)
    if((id==CHARTEVENT_CUSTOM+SERIES_EVENTS_NEW_BAR && sparam==::Symbol() && (int)dparam==(int)::Period()) || id==CHARTEVENT_CUSTOM+RISK_SETTING_EVENT_CHANGED)
@@ -839,6 +862,14 @@
    //--- The toggle of the header of Lot Size: a mode is always ON, the toggle goes back to ON
    if(risk_toggle==TRADE_RISK_SECTION_LOTSIZE)
      {
+      this.SyncSections_TradingRisk();
+      ::ChartRedraw(this.m_chart_id);
+      return;
+     }
+   //--- The toggle of the header of Take Profit: the one value of TakeProfitOn (the trade, the basket, the portfolio)
+   if(m_TradingControl!=NULL && risk_toggle==TRADE_RISK_SECTION_TAKEPROFIT)
+     {
+      m_TradingControl.RiskSetting().SetValue(RISK_PROP_TAKE_PROFIT_ON,(dparam!=0 ? 1.0 : 0.0));
       this.SyncSections_TradingRisk();
       ::ChartRedraw(this.m_chart_id);
       return;

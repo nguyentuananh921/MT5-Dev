@@ -6,51 +6,52 @@
 #property copyright "Copyright 2025, MetaQuotes Ltd."
 #property link      "https://www.mql5.com"
 #property version   "1.00"
-
-sinput group "General EA Settings"
-input double inputlot = 0.01;
-input double inputzonesizepts = 200;
-input double inputzonetragetpts = 400;
-input double inputlotmultiplier = 2.0;
-input double inputTrailingStopPts = 50; // Trailing stop distance in points
-input double inputMinimumProfitPts = 50; // Minimum profit points before trailing stop starts
-input bool inputTrailingStopEnabled = true; // Enable or disable trailing stop
-input bool inputEnablePositionsRestriction = true; // Enable Maximum positions restriction
-input int inputMaximumPositions = 11; // Maximum number of positions
+// Input 
+   sinput group "General EA Settings"
+   input double inputlot = 0.01;
+   input double inputzonesizepts = 200;
+   input double inputzonetragetpts = 400;
+   input double inputlotmultiplier = 2.0;
+   input double inputTrailingStopPts = 50; // Trailing stop distance in points
+   input double inputMinimumProfitPts = 50; // Minimum profit points before trailing stop starts
+   input bool inputTrailingStopEnabled = true; // Enable or disable trailing stop
+   input bool inputEnablePositionsRestriction = true; // Enable Maximum positions restriction
+   input int inputMaximumPositions = 11; // Maximum number of positions
 
 
 #include <Trade/Trade.mqh>
 //--- Includes the MQL5 Trade library for handling trading operations.
 
 //--- Global variables for RSI logic
-int rsiPeriod = 14;                //--- The period used for calculating the RSI indicator.
-int rsiHandle;                     //--- Handle for the RSI indicator, used to retrieve RSI values.
-double rsiBuffer[];                //--- Array to store the RSI values retrieved from the indicator.
-datetime lastBarTime = 0;          //--- Holds the time of the last processed bar to prevent duplicate signals.
+   int rsiPeriod = 14;                //--- The period used for calculating the RSI indicator.
+   int rsiHandle;                     //--- Handle for the RSI indicator, used to retrieve RSI values.
+   double rsiBuffer[];                //--- Array to store the RSI values retrieved from the indicator.
+   datetime lastBarTime = 0;          //--- Holds the time of the last processed bar to prevent duplicate signals.
 
 //--- Struct to track individual position recovery states
-struct PositionRecovery
- {
-   CTrade trade;                    //--- Object to handle trading operations.
-   double initialLotSize;           //--- Initial lot size for this position.
-   double currentLotSize;           //--- Current lot size in the recovery sequence.
-   double zoneSize;                 //--- Distance in points defining the recovery zone size.
-   double targetSize;               //--- Distance in points defining the profit target range.
-   double multiplier;               //--- Lot size multiplier for recovery trades.
-   string symbol;                   //--- Trading symbol.
-   ENUM_ORDER_TYPE lastOrderType;   //--- Type of the last order (BUY or SELL).
-   double lastOrderPrice;           //--- Price of the last executed order.
-   double zoneHigh;                 //--- Upper boundary of the recovery zone.
-   double zoneLow;                  //--- Lower boundary of the recovery zone.
-   double zoneTargetHigh;           //--- Upper boundary of the target range.
-   double zoneTargetLow;            //--- Lower boundary of the target range.
-   bool isRecovery;                 //--- Whether the recovery is active.
-   ulong tickets[];                 //--- Array to store tickets of positions associated with this recovery.
-   double trailingStop;             //--- Trailing stop level
-   double initialEntryPrice;        //--- Initial entry price for trailing stop calculation
+   struct PositionRecovery
+   {
+      CTrade trade;                    //--- Object to handle trading operations.
+      double initialLotSize;           //--- Initial lot size for this position.
+      double currentLotSize;           //--- Current lot size in the recovery sequence.
+      double zoneSize;                 //--- Distance in points defining the recovery zone size.
+      double targetSize;               //--- Distance in points defining the profit target range.
+      double multiplier;               //--- Lot size multiplier for recovery trades.
+      string symbol;                   //--- Trading symbol.
+      ENUM_ORDER_TYPE lastOrderType;   //--- Type of the last order (BUY or SELL).
+      double lastOrderPrice;           //--- Price of the last executed order.
+      double zoneHigh;                 //--- Upper boundary of the recovery zone.
+      double zoneLow;                  //--- Lower boundary of the recovery zone.
+      double zoneTargetHigh;           //--- Upper boundary of the target range.
+      double zoneTargetLow;            //--- Lower boundary of the target range.
+      bool isRecovery;                 //--- Whether the recovery is active.
+      ulong tickets[];                 //--- Array to store tickets of positions associated with this recovery.
+      double trailingStop;             //--- Trailing stop level
+      double initialEntryPrice;        //--- Initial entry price for trailing stop calculation
 
    //--- Initialize position recovery
-   void Initialize(double lot, double zonePts, double targetPts, double lotMultiplier, string _symbol, ENUM_ORDER_TYPE type, double price) {
+   void Initialize(double lot, double zonePts, double targetPts, double lotMultiplier, string _symbol, ENUM_ORDER_TYPE type, double price)
+    {
       initialLotSize = lot;             //--- Assign initial lot size.
       currentLotSize = lot;             //--- Set current lot size equal to initial lot size.
       zoneSize = zonePts * _Point;      //--- Calculate zone size in points.
@@ -64,7 +65,7 @@ struct PositionRecovery
       trailingStop = 0;                 //--- Initialize trailing stop
       initialEntryPrice = price;        //--- Set initial entry price
       CalculateZones();                 //--- Calculate recovery and target zones.
-   }
+    }
 
    //--- Calculate dynamic zones and targets
    void CalculateZones()

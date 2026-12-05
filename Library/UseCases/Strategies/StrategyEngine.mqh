@@ -20,7 +20,6 @@
  #include "Conditions\ConditionLastFractal.mqh"
  #include "Conditions\ConditionCloseCrossJaw.mqh"
  #include "Conditions\ConditionRising.mqh"
- #include "Conditions\ConditionMACross.mqh"
  #include "Conditions\ConditionPivotPattern.mqh"   // New in V5: the Entry of a pivot pattern (FOUND / CONFIRM)
  #include "Conditions\ConditionBandTouch.mqh"      // New 2026-11-28: the close at or beyond a band (Signal Pulse)
  #include "Conditions\ConditionLevel.mqh"          // New 2026-11-29: buffer 0 beyond its oversold / overbought level (Signal Pulse)
@@ -31,8 +30,8 @@
    private:
     CArrayObj         m_list_judge;   // one CConditionJudge per rule (owned): a new rule of any strategy is one more judge here
     CConditionJudge  *Judge(const string rule) const;
-    //--- New 2026-12-02: the rules Python only judges (Strategy\engine.py): the EA computes nothing, Python sends the rows (no judge, no warning)
-    static bool       PythonRule(const string rule)      { return (rule=="kumo_breakout"); }
+    //--- The rules Python only judges (Strategy\engine.py): the EA computes nothing, Python sends the rows (no judge, no warning)
+    static bool       PythonRule(const string rule)      { return (rule=="kumo_breakout" || rule=="ma_cross"); }
    public:
    //--- Every row of the role and the side has its event on that side (a role / side with no row never holds)
     bool              Holds(CStrategySetting *strategy,const ENUM_SIGNAL_DIRECTION &events[],const string role,const ENUM_SIGNAL_DIRECTION side) const;
@@ -57,7 +56,6 @@
    this.m_list_judge.Add(new CConditionLastFractal());
    this.m_list_judge.Add(new CConditionCloseCrossJaw());
    this.m_list_judge.Add(new CConditionRising());
-   this.m_list_judge.Add(new CConditionMACross());
    this.m_list_judge.Add(new CConditionPivotPattern());
    this.m_list_judge.Add(new CConditionBandTouch());
    this.m_list_judge.Add(new CConditionLevel());

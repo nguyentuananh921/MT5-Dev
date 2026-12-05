@@ -449,7 +449,7 @@
  //| chart), picked (the chart goes there, nothing is written), or its |
  //| flags changed on RAM (BUYSELL_CHANGED; NO_EVENT: no event sent).  |
  //| The event carries the identity: symbol via sparam, TF via lparam, |
- //| NOT a position: EventChartCustom is queued, a position goes stale |
+ //| NOT a position: EventSend is queued on the Bus, a position goes stale |
  //+------------------------------------------------------------------+
  bool CSymbolTFManager::Update_SymbolTF_Setting(const string symbol, const ENUM_TIMEFRAMES tf, const ENUM_SYMBOLTF_MANAGER_EVENT event)
   {
