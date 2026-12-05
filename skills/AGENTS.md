@@ -5,65 +5,65 @@ Agent phải đọc file này trước tiên, sau đó đọc `AGENTS.md` của 
 
 ## Mục lục
 
-- [1. Rule Gate](#1-rule-gate)
-- [2. Kiến trúc System](#2-kien-truc-system)
-- [3. Working Area](#3-working-area)
-- [4. Working workflow](#4-working-workflow)
-- [5. Tài liệu và Implementation](#5-tai-lieu-va-implementation)
+- [1. Rule Gate](#rulegate)
+- [2. Kiến trúc System](#system-architecture)
+- [3. Working Area](#working-area)
+- [4. Working workflow](#working-area-workflow)
+- [5. Tài liệu và Implementation](#working-area-document)
 
-## 1. Rule Gate
+## 1. Rule Gate <a id="rulegate"></a>
 
-1. **Clear Understand**
-   - Hiểu rõ [Concept](Notes/Concepts.md), Code, [System](#2-kien-truc-system), [Working Area](#3-working-area) và [Document](#5-tai-lieu-va-implementation) trước khi làm.
+1. **Clear Understand** <a id="rulegate-clear-understand"></a>
+   - Hiểu rõ [Concept](Notes/Concepts.md), Code, [System](#system-architecture), [Working Area](#working-area) và [Document](#working-area-document) trước khi làm.
    - Khi gặp thuật ngữ hoặc concept chưa rõ, đối chiếu document hiện có trước; nếu chưa được giải thích, trao đổi ngay thay vì suy đoán.
 
-2. **Clean Architecture**
+2. **Clean Architecture** <a id="rulegate-CleanArchitecture"></a>
    - Tuân thủ dependency rule.
    - Tầng trong như Base Class và MT5 Library không được phụ thuộc EA, Manager hoặc implementation bên ngoài.
 
-3. **DRY - Don't Repeat Yourself**
+3. **DRY - Don't Repeat Yourself** <a id="rulegate-dry"></a>
    - Không lặp concept, code hoặc document đã được ghi ở nơi sở hữu.
    - Không hỏi lại câu hỏi đã có câu trả lời trong tài liệu hiện có.
 
-4. **Sync Across Affected Working Areas**
+4. **Sync Across Affected Working Areas** <a id="rulegate-sync-everywhere"></a>
    - Khi thay đổi ảnh hưởng nhiều Working Area, cập nhật tất cả phần liên quan để schema, Event và data contract vẫn nhất quán.
    - Không thay đổi Working Area không bị task ảnh hưởng.
 
-5. **Keep it simple**
+5. **Keep it simple** <a id="rulegate-keep-it-simple"></a>
    - Giữ giải pháp đơn giản, tránh chi tiết rườm rà và đi thẳng vào yêu cầu.
 
-## 2. Kiến trúc System
+## 2. Kiến trúc System <a id="system-architecture"></a>
 
-- **Kiến trúc:** System theo Modular Architecture và [Event-Driven](Notes/Event.md).
-- System là Parent; các [Working Area](#3-working-area) là các sub-System anh em.
+- **Kiến trúc:** System theo Modular Architecture để Automation theo hướng [Event-Driven](Notes/Event.md).
+- System là Parent; các [Working Area](#working-area) là các sub-System anh em.
 - Quan hệ Parent-Child tuân theo [Event Parent/Child](Notes/Event.md#system-concept-parentchild).
 - **MVC:**
   - Model: Database và Entities.
   - Controller: EA và Manager.
   - View: EA và GUI.
 
-## 3. Working Area
+## 3. Working Area <a id="working-area"></a>
 
 Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó trước khi chỉnh sửa.
 
 | Working Area | Phạm vi | Trách nhiệm |
 | --- | --- | --- |
-| [EA Web](#ea-web) | `D:\MT5-Dev\EA\Web` | Backtest và giao diện web |
-| [EA Module](#ea-module) | `D:\MT5-Dev\EA\`, trừ EA Web | Controller EA, lifecycle và dispatch Event |
-| [Python Library](#python-library) | `D:\MT5-Dev\Library\Python\` | Calculation, worker, Kronos và communication |
-| [MT5 Library](#mt5-library) | `D:\MT5-Dev\Library\`, trừ Python và Vendor Library | Base Class, Entity, Collection, Setting, GUI và Trading |
-| [Database](#database) | Runtime SQLite của terminal | Source of truth cho Setting và dữ liệu account |
-| [Agent Memory](#agent-memory) | `D:\MT5-Dev\skills\memory` | Ghi nhớ trung gian, phạm vi tùy ý |
-| [Skills và Document](#skills-and-document) | `D:\MT5-Dev\skills\` | Concept, luật chung, Note và dẫn đường |
-| [Reference-only](#reference-only) | Các thư mục còn lại trong repository | Chỉ tham khảo, không chỉnh sửa |
+| [EA Web](#working-area-EA-Web) | `D:\MT5-Dev\EA\Web` | Backtest và giao diện web |
+| [EA Module](#working-area-ea) | `D:\MT5-Dev\EA\`, trừ EA Web | Controller EA, lifecycle và dispatch Event |
+| [Python Library](#working-area-python-lib) | `D:\MT5-Dev\Library\Python\` | Calculation, worker, Kronos và communication |
+| [MT5 Library](#working-area-MT5-lib) | `D:\MT5-Dev\Library\`, trừ Python và Vendor Library | Base Class, Entity, Collection, Setting, GUI và Trading |
+| [Database](#working-area-database) | Runtime SQLite của terminal | Source of truth cho Setting và dữ liệu account |
+| [Agent Memory](#working-area-agent-mem) | `D:\MT5-Dev\skills\memory` | Ghi nhớ trung gian, phạm vi tùy ý |
+| [Skills và Document](#working-area-document) | `D:\MT5-Dev\skills\` | Concept, luật chung, Note và dẫn đường |
+| [Reference-only](#working-area-Reference-only) | Các thư mục còn lại trong repository | Chỉ tham khảo, không chỉnh sửa |
 
-### EA Web
+### EA Web <a id="working-area-EA-Web"></a>
 
 - Phạm vi: `D:\MT5-Dev\EA\Web`.
 - Kết hợp EA Module, Python Library và Backtest khi hoàn thiện.
 - Plan backtest hiện còn nhiều phần chưa hoàn thành; xem [EA Web AGENTS](../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/Web/AGENTS.md).
 
-### EA Module
+### EA Module <a id="working-area-ea"></a>
 
 - Phạm vi: `D:\MT5-Dev\EA\`, trừ EA Web.
 - Là Parent của các Object trong process EA.
@@ -72,17 +72,17 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 - Không để EA gọi `Refresh` hoặc `OnTimer` thay cho Object.
 - Xem [EA Module AGENTS](../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/AGENTS.md).
 
-### Python Library
+### Python Library <a id="working-area-python-lib"></a>
 
 - Phạm vi: `D:\MT5-Dev\Library\Python\`.
 - Tính toàn bộ [Calculation Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data) cho các cặp trong `Setting_SymbolTF`.
-- Lưu kết quả vào [Database](#database).
+- Lưu kết quả vào [Database](#working-area-database).
 - Chạy độc lập với EA Module.
 - EA có thể start Python hoặc Python được start thủ công theo [Command](Notes/Command.md#python-library).
 - Communication với EA chủ yếu qua [TCP Socket](Notes/CommunicationNote.md#working-area-communication-channel-TCP-Socket) và Database.
 - Xem [Python Library AGENTS](../Library/Python/AGENTS.md).
 
-### Vendor Library
+### Vendor Library <a id="working-area-vendor-lib"></a>
 
 - Chỉ đọc và dùng như dependency.
 - Không sửa hoặc cập nhật thủ công source vendor.
@@ -95,35 +95,35 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 - Khi thêm Vendor mới, cập nhật đúng thư mục trong `.gitignore`.
 - Thư mục `skills\Addon\.claude\skills\` không phải git repository; update bằng [skills CLI](Notes/Command.md#addon-skills).
 
-### MT5 Library
+### MT5 Library <a id="working-area-MT5-lib"></a>
 
 - Phạm vi: `D:\MT5-Dev\Library\`, trừ Python và Vendor Library.
-- [Base Class](../Library/Entities/Bases/AGENTS.md).
-- [Base Class for Graphic](../Library/Entities/GBases/AGENTS.md).
-- [Control for GUI](../Library/Entities/Controls/AGENTS.md).
-- [Enum and Defines](../Library/Entities/Defines/AGENTS.md).
+- <a id="mt5-library-base-objects"></a>[Base Class](../Library/Entities/Bases/AGENTS.md).
+- <a id="mt5-library-base-graphic-objects"></a>[Base Class for Graphic](../Library/Entities/GBases/AGENTS.md).
+- <a id="mt5-library-gui-control-object"></a>[Control for GUI](../Library/Entities/Controls/AGENTS.md).
+- <a id="mt5-library-enum-define"></a>[Enum and Defines](../Library/Entities/Defines/AGENTS.md).
 - [Setting](../Library/Entities/Settings/AGENTS.md).
 - [Collection and Setting Manager](../Library/Collections/AGENTS.md).
-- [Working with Chart](../Library/Entities/Chart/AGENTS.md).
-- Object được khai báo trong `ENUM_OBJECT_DE_TYPE` tại `D:\MT5-Dev\Library\Entities\Defines\CommonDefines.mqh`.
-- Event được khai báo trong `D:\MT5-Dev\Library\Entities\Defines\EventDefines.mqh`.
+- <a id="mt5-library-working-with-chart"></a>[Working with Chart](../Library/Entities/Chart/AGENTS.md).
+- <a id="mt5-library-objects"></a>Object được khai báo trong `ENUM_OBJECT_DE_TYPE` tại `D:\MT5-Dev\Library\Entities\Defines\CommonDefines.mqh`.
+- <a id="mt5-library-eventDefine"></a>Event được khai báo trong `D:\MT5-Dev\Library\Entities\Defines\EventDefines.mqh`.
 
-### Database
-
-- SQLite runtime share của EA V5 nằm tại:
+### Database <a id="working-area-database"></a>
+- Database được dùng làm **Single Source of Truth (SoT)** liệu dùng chung giữa các [Working Area]
+- SQLite runtime share của EA V6 nằm tại:
   - `<MT5_EA_DATABASE>\`
-  - `<MT5_TERMINAL_DATA>\MQL5\Files\EA V5 SQLLite\Database`
+  - `<MT5_TERMINAL_DATA>\MQL5\Files\EA V6 SQLLite\Database`
 - `<MT5_TERMINAL_DATA>` thường nằm tại `%APPDATA%\MetaQuotes\Terminal\<terminal-id>`.
 - Terminal đang dùng:
   - `C:\Users\nguye\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075`
 - Schema, luồng đọc/ghi và Setting liên quan phải đồng bộ với EA và Python.
 
-### Agent Memory
+### Agent Memory <a id="working-area-agent-mem"></a>
 
 - Thư mục: `D:\MT5-Dev\skills\memory`.
 - Có thể ghi hoặc đọc dữ liệu memory tại đây.
 
-### Skills và Document
+### Skills và Document <a id="working-area-document"></a>
 
 - `D:\MT5-Dev\skills\` chứa Concept, luật chung, dẫn đường và document implementation.
 - `AGENTS.md` trong thư mục code là child rule:
@@ -135,9 +135,9 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
   2. Move chi tiết sang `AGENTS.md` của Working Area sở hữu.
   3. Xóa Implementation note đã cũ.
 - `README.md` được sinh tự động bởi `scripts\gen-ai-docs.mjs`; không ghi tay.
-- Mọi thay đổi vẫn phải trao đổi lại theo [Rule Gate](#1-rule-gate).
+- Mọi thay đổi vẫn phải trao đổi lại theo [Rule Gate](#rulegate).
 
-### Reference-only
+### Reference-only <a id="working-area-Reference-only"></a>
 
 - Tất cả thư mục khác trong `D:\MT5-Dev\` không thuộc Working Area đã liệt kê là Reference-only.
 - Chỉ mở để tham khảo.
@@ -145,23 +145,23 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 - Concept đã port sang System cần đối chiếu khi thấy mâu thuẫn với source gốc.
 - Source và lý do không port được ghi ở Header class/file, theo [Coding Rule](rules/2.%20CodingRule.md#comment-in-code).
 
-## 4. Working workflow
+## 4. Working workflow <a id="working-area-workflow"></a>
 
-1. **Communication - trước khi làm**
+1. **Communication - trước khi làm** <a id="working-area-workflow-Communication"></a>
    - Đọc [Communication Rule](rules/1.%20CommunicationRule.md) trước câu trả lời đầu tiên.
    - Xác định rõ yêu cầu, Concept chưa rõ và Working Area bị ảnh hưởng.
 
-2. **Plan - trước khi code**
-   - Xác định [Working Area](#3-working-area) và [System](#2-kien-truc-system).
+2. **Plan - trước khi code** <a id="working-area-workflow-Plan"></a>
+   - Xác định [Working Area](#working-area) và [System](#system-architecture).
    - Liệt kê thay đổi dự kiến trong từng Working Area liên quan.
    - Đưa thiết kế trọn vẹn, không triển khai từng phần nhỏ giọt.
 
-3. **Coding**
+3. **Coding** <a id="working-area-workflow-Coding"></a>
    - Đọc [Coding Rule](rules/2.%20CodingRule.md).
    - Triển khai phần đã chốt trên mọi Working Area bị ảnh hưởng.
    - Tôn trọng inheritance, enum, Event, database và write-turn contract hiện có.
 
-4. **Update documentation**
+4. **Update documentation** <a id="working-area-workflow-Update-document"></a>
    - Sau code hoặc xác nhận kết quả, xác định document cần cập nhật.
    - Cập nhật toàn bộ Working Area và document liên quan.
    - Nếu chưa thể đồng bộ đầy đủ, ghi phần còn thiếu thành việc chưa làm trong `AGENTS.md` của Working Area liên quan.
@@ -177,7 +177,7 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 
 Khi tài liệu và implementation chênh nhau:
 
-1. Giữ [Rule Gate](#1-rule-gate) làm chuẩn trao đổi.
+1. Giữ [Rule Gate](#rulegate) làm chuẩn trao đổi.
 2. Đối chiếu Header, `AGENTS.md` và Note hiện có.
 3. Chốt concept ở `skills\Notes\`.
 4. Chốt implementation ở `AGENTS.md` của Working Area sở hữu.
