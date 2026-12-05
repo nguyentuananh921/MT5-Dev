@@ -34,7 +34,7 @@ Agent phải đọc file này trước tiên, sau đó đọc `AGENTS.md` của 
 
 ## 2. Kiến trúc System <a id="system-architecture"></a>
 
-- **Kiến trúc:** System theo Modular Architecture để Automation theo hướng [Event-Driven](Notes/Event.md).
+- **Kiến trúc:** System theo Modular Architecture để Automation theo hướng [Event-Driven](Notes/Event.md) để thực hiện [Trading](Notes/Concepts.md#system-concept-Trading) theo các strategy
 - System là Parent; các [Working Area](#working-area) là các sub-System anh em.
 - Quan hệ Parent-Child tuân theo [Event Parent/Child](Notes/Event.md#system-concept-parentchild).
 - **MVC:**

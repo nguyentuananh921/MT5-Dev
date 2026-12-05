@@ -12,7 +12,7 @@
   - EasyAndFastGUI là thư viện hướng đối tượng để xây dựng giao diện đồ họa cho ứng dụng MQL4/MQL5 bằng các control có thể tái sử dụng.
   - Một control có thể gồm nhiều phần tử đồ họa; các control chia sẻ thuộc tính chung, còn control phức tạp có thể kết hợp các control khác.
   - Reference code là [EasyAndFastGUI 19703 trên CodeBase](https://www.mql5.com/en/code/19703); bản lưu trong project được liệt kê tại [Update.md — Library](Update.md#library).
- ### Strategy
+ ### Strategy <a id="system-concept-Strategy"></a>
   - **Strategy** <a id="system-concept-Strategy"></a> [Working on Event](Event.md#system-concept-working-on-event): [Automation](Event.md#system-concept-automation) tính các parameter của `MqlTradeRequest` hoặc quyết định có thực hiện [Trading Action](#trading) hay không. Strategy theo Signal khai là [Object](../AGENTS.md#mt5-library-objects) `OBJECT_DE_TYPE_STRATEGY`.
   - **TradingGate** <a id="system-concept-TradingGate"></a>: Strategy không khai Object (vd [RiskManagement](#system-concept-RiskManagement), XGBoost), xét trước khi `CTradingControl` gửi `MqlTradeRequest`; On / Off theo Trading Setting.
   - Parameter mà Strategy tính là **role** của nó, trên một [Phạm vi](#trading) ([Quyết định × Phạm vi](#quyết-định--phạm-vi)); không cần đủ mọi parameter.
@@ -43,7 +43,7 @@
  ### RiskManagement <a id="system-concept-RiskManagement"></a>
   - RiskManagement là một [Strategy](#system-concept-Strategy) tính `volume` theo `RiskMode`, `tp` theo `TakeProfitRatio`; chặn Entry và Exit theo giới hạn Basket / Portfolio ([Quyết định × Phạm vi](#quyết-định--phạm-vi)).
   - Concept và Setting (`Setting_Risk`, độc lập với Setting của Strategy) lấy từ reference của tác giả ([Reference-only](#reference-only)); chi tiết implementation ở [Settings](../../Library/Entities/Settings/AGENTS.md).
- ### Trading
+ ### Trading <a id="system-concept-Trading"></a>
   - Trading thực chất là gửi một `MqlTradeRequest` ra ngoài System, do `CTradingControl` thực hiện; mọi parameter của `MqlTradeRequest` do System điền bằng [Automation](Event.md#system-concept-automation) dựa trên [Event](Event.md#system-concept-event).
   - **Phạm vi:** những position / lệnh chờ mà request tác động.
    + **Order:** một lệnh (một ticket: **Position** hoặc lệnh chờ).

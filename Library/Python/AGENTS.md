@@ -69,6 +69,9 @@
    + Phạm vi là cặp của `Setting_SymbolTF` (`CSymbolTFManager`, `db.library_pairs()`), không phải mọi symbol × TF của terminal (quá nhiều, chạy tới đêm).
    + Tham số lấy từ Setting của chủ table (vd `Setting_Risk`, `Setting_IndicatorTemplate`, `timeframes`), không hardcode, không lấy từ argument.
    + `Setting_Risk` sửa ở tab Trading chỉ vào DB khi EA `OnDeinit`: Python đọc lúc đó vẫn thấy giá trị cũ; tính lại ở lần khởi tạo mới: [Trading](../Trading/AGENTS.md#việc-chưa-làm).
+  - **Tính lại theo increment, không tính lại cả cửa sổ** (2026-12-05): mỗi `NewBar` của cặp (và `NewTick` với strategy bar 0) chỉ tính phần mới; phần cũ giữ trên RAM như EA, nạp từ DB một lần khi khởi động. Đo 2026-12-05 (1002 nến, `Python_segments.txt`): `rules` Profitunity 10–12 ms, judge chỉ 0.3–0.5 ms, nên chỗ chậm là tính lại indicator trên cả cửa sổ. Concept: [Notes WorkingOnRamSaveToDB](../../skills/Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data).
+   + Việc chưa làm: `calculate` hiện vẫn tính lại toàn bộ cửa sổ; cần giữ state (buffer indicator, fractal gần nhất, số lệnh mở) theo slot.
+
  ## Việc chưa làm
    - [] Chuyển calculation coordination (`Round`, `calculate_new`, `calculate_older`) và các vòng lặp `run_*` khỏi `main.py` vào Application, thay truy cập gateway trực tiếp bằng các port theo từng trách nhiệm.
    - [] Tách logging/timing của worker khỏi `main.py` vào Infrastructure; giữ `main.py` làm CLI và composition root.
