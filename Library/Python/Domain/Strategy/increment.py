@@ -2,10 +2,11 @@
 (Domain/indicators.py Profitunity), not by calculating the whole window again. The same rules as engine.calculate (last_fractal, close_cross_jaw,
 rising, signal), the same entry and exit walk (buys / sells open), but one bar at a time. A strategy that is not Profitunity (another rule, a slot
 with its own tf, a pattern, two slots of one type) keeps engine.calculate: supported() says which.
+The indicators themselves are in Domain/indicators_increment.py (this module only judges the rules on them).
 Tests: tests/test_increment.py (the same moves as engine.calculate on random bars)."""
 import numpy as np
 
-from Domain import indicators
+from Domain import indicators, indicators_increment as inc
 import signals
 from Domain.Strategy import engine
 
@@ -21,6 +22,8 @@ def make(strategy, timeframes=None, market_data=None):
     """The increment judge of the strategy, None when engine.calculate keeps it (the one place that picks the judge)."""
     if profitunity_supported(strategy):
         return Judge(strategy)
+    if kumo_supported(strategy):
+        return KumoJudge(strategy)
     if ma_cross_supported(strategy):
         return MaCrossJudge(strategy)
     if signal_pulse_supported(strategy) and timeframes is not None:
@@ -57,6 +60,20 @@ def signal_pulse_supported(strategy):
     return True
 
 
+def kumo_supported(strategy):
+    """True when the strategy is Kumo Breakout's form: kumo_breakout on the ICHIMOKU slot and signal on the AO slot, no tf of its own, no pattern."""
+    types = {slot["slot"]: slot["type_name"] for slot in strategy["slots"]}
+    if not strategy["conditions"] or set(types.values()) != {"AO", "ICHIMOKU"} or len(types) != 2:
+        return False
+    for slot in strategy["slots"]:
+        if slot.get("pattern") is not None or slot.get("tf_enum"):
+            return False
+    return all(RULE_SLOT_KUMO.get(row["rule"]) == types.get(row["slot"]) for row in strategy["conditions"])
+
+
+RULE_SLOT_KUMO = {"kumo_breakout": "ICHIMOKU", "signal": "AO"}
+
+
 def profitunity_supported(strategy):
     """True when every condition is one of RULE_SLOT on a slot of its type (one slot per type, no own tf, no pattern) and the alligator is SMMA on the median."""
     slots = {slot["slot"]: slot for slot in strategy["slots"]}
@@ -89,7 +106,12 @@ class Walk:
         self.rows = strategy["conditions"]
         self.last_time = None
         self.buys = self.sells = 0
+        self.skip_until = None   # bars up to this time only warm the indicators (their moves are saved already)
         self.moves = []
+
+    def restore(self, buys, sells, since):
+        """The state of the saved results at since: the open buys and sells. The bars up to since feed the indicators, their moves are not judged again."""
+        self.buys, self.sells, self.skip_until = buys, sells, since
 
     def _key(self, row):
         """The key of the row's side in the values of a bar (the rule; a judge with several slots of one rule uses (slot, rule))."""
@@ -132,7 +154,9 @@ class Walk:
                 start = int(np.searchsorted(times, self.last_time, side="right"))
         close, high, low = bars["close"].to_numpy(dtype=float), bars["high"].to_numpy(dtype=float), bars["low"].to_numpy(dtype=float)
         for i in range(start, len(times)):
-            self.moves += self._judge(self._side_values(close[i], high[i], low[i]), int(times[i]))
+            values = self._side_values(close[i], high[i], low[i])
+            if self.skip_until is None or times[i] > self.skip_until:
+                self.moves += self._judge(values, int(times[i]))
         if len(times):
             self.last_time = int(times[-1])
 
@@ -142,13 +166,13 @@ class Walk:
 
 
 class MaCrossJudge(Walk):
-    """MA Crossover: ma_cross on the fast and the slow SMA (FixedMACrossover_Part7), each SMA kept as its window (indicators.Sma)."""
+    """MA Crossover: ma_cross on the fast and the slow SMA (FixedMACrossover_Part7), each SMA kept as its window (indicators_increment.Sma)."""
 
     def __init__(self, strategy):
         super().__init__(strategy)
         slots = {slot["slot"]: slot for slot in strategy["slots"]}
-        self.fast = indicators.Sma(self._period(slots["FastMA"]))
-        self.slow = indicators.Sma(self._period(slots[engine.MA_CROSS_SLOW]))
+        self.fast = inc.Sma(self._period(slots["FastMA"]))
+        self.slow = inc.Sma(self._period(slots[engine.MA_CROSS_SLOW]))
         self.prev_fast = self.prev_slow = np.nan
 
     @staticmethod
@@ -180,7 +204,7 @@ class SignalPulseJudge(Walk):
         for name, slot in self.slots.items():
             kind = slot["type_name"]
             params = indicators.from_template(kind, len(indicators.PARAM_KEYS[kind]), slot["params"] or "")[1]
-            self.ind[name] = indicators.Bands(params["period"], params["deviation"]) if kind == "BANDS" else indicators.StochK(params["k"], params["slowing"])
+            self.ind[name] = inc.Bands(params["period"], params["deviation"]) if kind == "BANDS" else inc.StochK(params["k"], params["slowing"])
             self.seen[name], self.fed[name] = {}, None
 
     def _key(self, row):
@@ -224,18 +248,64 @@ class SignalPulseJudge(Walk):
             aligned[name] = engine._align(side, ready, slot_bars, tf, bars, self.market.tf_seconds, False)
         for i in range(start, len(times)):
             values = {self._key(row): (aligned[row["slot"]][0][i], bool(aligned[row["slot"]][1][i])) for row in self.rows}
-            self.moves += self._judge(values, int(times[i]))
+            if self.skip_until is None or times[i] > self.skip_until:
+                self.moves += self._judge(values, int(times[i]))
         self.last_time = int(times[-1])
 
 
+def ao_signal(ao, prev_ao, prev_direction, k):
+    """The rule signal of AO (zero cross, a flip of the direction; the first bar no flip): (side, direction of this bar)."""
+    direction = signals.NONE
+    if ao > 0 and prev_ao <= 0:
+        direction = signals.BUY
+    elif ao < 0 and prev_ao >= 0:
+        direction = signals.SELL
+    side = direction if direction != signals.NONE and direction != prev_direction and k > 0 else signals.NONE
+    return side, direction
+
+
+class KumoJudge(Walk):
+    """Kumo Breakout: kumo_breakout (the close beyond both Senkou spans of Ichimoku, the Kumo on the other side: a state) and signal (AO).
+    Ichimoku and Awesome as their increment classes; the walk as Profitunity's."""
+
+    def __init__(self, strategy):
+        super().__init__(strategy)
+        slots = {slot["slot"]: slot for slot in strategy["slots"]}
+        tenkan, kijun, senkou = indicators.from_template("ICHIMOKU", 3, slots["Ichimoku"]["params"] or "")[1].values()
+        self.ichimoku = inc.Ichimoku(tenkan, kijun, senkou)
+        self.awesome = inc.Awesome()
+        self.rules = {row["rule"] for row in self.rows}
+        self.k = 0
+        self.prev_ao = np.nan
+        self.prev_direction = signals.NONE
+
+    def _side_values(self, close, high, low):
+        k = self.k
+        self.k += 1
+        _, _, span_a, span_b = self.ichimoku.push(high, low)
+        ao, _ = self.awesome.push(high, low)
+        out = {}
+        if "kumo_breakout" in self.rules:
+            with np.errstate(invalid="ignore"):
+                buy = span_a < span_b and close > span_a and close > span_b
+                sell = span_a > span_b and close < span_a and close < span_b
+            side = signals.BUY if buy else signals.SELL if sell else signals.NONE
+            out["kumo_breakout"] = (side, _known(span_a) and _known(span_b))
+        if "signal" in self.rules:
+            side, self.prev_direction = ao_signal(ao, self.prev_ao, self.prev_direction, k)
+            out["signal"] = (side, True)
+        self.prev_ao = ao
+        return out
+
+
 class Judge(Walk):
-    """The state of one Profitunity on one pair: its indicators (Domain/indicators.Profitunity) and the rules of its conditions."""
+    """The state of one Profitunity on one pair: its indicators (Domain/indicators_increment.Profitunity) and the rules of its conditions."""
 
     def __init__(self, strategy):
         super().__init__(strategy)
         alligator = next((s for s in strategy["slots"] if s["type_name"] == "ALLIGATOR"), None)
         params = indicators.from_template("ALLIGATOR", len(indicators.PARAM_KEYS["ALLIGATOR"]), alligator["params"] or "")[1] if alligator else None
-        self.ind = indicators.Profitunity(params or {})
+        self.ind = inc.Profitunity(params or {})
         self.rules = {row["rule"] for row in self.rows}
         self.k = 0                       # bars fed
         self.prev_close = self.prev_jaw = self.prev_ac = self.prev_ao = np.nan
@@ -272,13 +342,7 @@ class Judge(Walk):
                 side = signals.BUY if ac >= self.prev_ac else signals.SELL
             out["rising"] = (side, not np.isnan(ac) and not np.isnan(self.prev_ac))
         if "signal" in self.rules:
-            direction = signals.NONE
-            if ao > 0 and self.prev_ao <= 0:
-                direction = signals.BUY
-            elif ao < 0 and self.prev_ao >= 0:
-                direction = signals.SELL
-            side = direction if direction != signals.NONE and direction != self.prev_direction and k > 0 else signals.NONE
-            self.prev_direction = direction
+            side, self.prev_direction = ao_signal(ao, self.prev_ao, self.prev_direction, k)
             out["signal"] = (side, True)
         self.prev_close, self.prev_jaw, self.prev_ac, self.prev_ao = close, jaw, ac, ao
         return out
@@ -313,7 +377,7 @@ class TickJudge:
             kind = slot["type_name"]
             p = indicators.from_template(kind, len(indicators.PARAM_KEYS[kind]), slot["params"] or "")[1]
             tf = self.names[int(slot["tf_enum"])]
-            ind = indicators.Bands(p["period"], p["deviation"]) if kind == "BANDS" else indicators.StochK(p["k"], p["slowing"])
+            ind = inc.Bands(p["period"], p["deviation"]) if kind == "BANDS" else inc.StochK(p["k"], p["slowing"])
             need = int(p["period"]) if kind == "BANDS" else int(p["k"]) + int(p["slowing"])
             self.state[name] = {"tf": tf, "sec": market_data.tf_seconds(tf), "ind": ind, "need": need, "closed": 0, "fed_to": None, "bar0": None,
                                 "low": float(slot.get("level_low") or 0.0), "high": float(slot.get("level_high") or 0.0)}

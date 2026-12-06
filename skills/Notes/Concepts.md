@@ -13,7 +13,7 @@
   - Một control có thể gồm nhiều phần tử đồ họa; các control chia sẻ thuộc tính chung, còn control phức tạp có thể kết hợp các control khác.
   - Reference code là [EasyAndFastGUI 19703 trên CodeBase](https://www.mql5.com/en/code/19703); bản lưu trong project được liệt kê tại [Update.md — Library](Update.md#library).
  ### Strategy <a id="system-concept-Strategy"></a>
-  - **Strategy** <a id="system-concept-Strategy"></a> [Working on Event](Event.md#system-concept-working-on-event): [Automation](Event.md#system-concept-automation) tính các parameter của `MqlTradeRequest` hoặc quyết định có thực hiện [Trading Action](#trading) hay không. Strategy theo Signal khai là [Object](../AGENTS.md#mt5-library-objects) `OBJECT_DE_TYPE_STRATEGY`.
+  - **Strategy** <a id="system-concept-Strategy"></a> [Working on Event](Event.md#system-concept-working-on-event): [Automation](Event.md#system-concept-automation) tính các parameter của `MqlTradeRequest` hoặc quyết định có thực hiện [Trading Action](#trading) hay không. Strategy theo Signal khai là [Object](../../Library/Entities/Defines/CommonDefines.mqh) `OBJECT_DE_TYPE_STRATEGY`.
   - **TradingGate** <a id="system-concept-TradingGate"></a>: Strategy không khai Object (vd [RiskManagement](#system-concept-RiskManagement), XGBoost), xét trước khi `CTradingControl` gửi `MqlTradeRequest`; On / Off theo Trading Setting.
   - Parameter mà Strategy tính là **role** của nó, trên một [Phạm vi](#trading) ([Quyết định × Phạm vi](#quyết-định--phạm-vi)); không cần đủ mọi parameter.
   - Manual cũng là một Strategy, StrategyID 0, có 2 role:

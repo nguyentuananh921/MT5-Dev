@@ -583,15 +583,7 @@ def tick_step_found(strategy, symbol, start, end, market_data_repository, done):
         judge = _TICK_JUDGES[key][1]
         if judge is not None:
             return judge.run(start, end)
-    # a history step is 7 days of ticks: judged in pieces of a day, the watchdog (WATCHDOG_SECONDS) is set again between them (same entries)
-    found = []
-    for piece in range(start, end, 86400):
-        part = tick_engine.calculate(strategy, symbol, piece, min(piece + 86400, end), market_data=market_data_repository, timeframes=timeframes)
-        if part is None:
-            return None
-        found += part
-        mark_progress()
-    return sorted(set(found))
+    return tick_engine.calculate(strategy, symbol, start, end, market_data=market_data_repository, timeframes=timeframes)
 
 
 def tick_step(db, done, strategy, source, symbol, tf_enum, start, end, defer,

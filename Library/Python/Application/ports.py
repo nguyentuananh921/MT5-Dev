@@ -8,6 +8,8 @@ import pandas as pd
 class IStrategyRepository(Protocol):
     def list_strategies(self) -> list[dict[str, Any]]: ...
 
+    def open_positions(self, strategy_id: int, symbol: str, tf_enum: int, until: int) -> tuple[int, int]: ...   # the buys and sells open after the saved results up to until
+
 
 class IJobChangeListener(Protocol):
     def changed(self) -> bool: ...

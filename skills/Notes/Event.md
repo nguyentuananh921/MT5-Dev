@@ -1,20 +1,28 @@
-﻿# Event Note
- ## Nguyên tắc chung
-  - **Event** <a id="system-concept-event"></a> là thông báo về một thay đổi có ý nghĩa trong state của Object; loại Object khai báo theo [`ENUM_OBJECT_DE_TYPE`](../AGENTS.md#mt5-library-objects).
-  - Mục đích của Event là **Automation** <a id="system-concept-automation"></a>: mỗi Object tự làm việc của mình khi nhận Event; không Object nào hỏi hộ hay làm hộ Object khác.
-  - **Parent Child** <a id="system-concept-parentchild"></a>: quan hệ composition (Parent chứa Child), không phải kế thừa class; có ở mọi cấp:
-   + **System:** [System](../AGENTS.md#system) là Parent của các [Working Area](../AGENTS.md#project-and-working-area); các Working Area là anh em, trao đổi trực tiếp qua [Communication Channel](#system-concept-communication-channel).
-   + **Working Area:** vd [EA Module](../AGENTS.md#working-area-ea): EA là Parent của các Object (`m_GUIPannel`, `m_TradingControl`, Collection, Manager…), giữ vòng đời của chúng.
-   + **Object:** Parent giữ Child làm member và quản lý vòng đời; member `int` / `string` là property, không phải Child.
-  - **Channel** <a id="system-concept-channel"></a>: đường trao đổi; theo cấp của [Parent Child](#system-concept-parentchild):
-   + **Communication Channel** <a id="system-concept-communication-channel"></a> (cấp System): giữa các Working Area anh em (Database, HTTP Request, TCP, WebSocket, File); chi tiết ở [CommunicationNote.md](CommunicationNote.md#working-area-communication-channel).
-   + **Event Channel** <a id="system-concept-event-channel"></a> (cấp Working Area EA): Event đi từ Object fire tới listener trong process EA; listener nhận ở cùng `OnChartEvent`, chi tiết ở [EA Module](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/AGENTS.md#event):
-    * **Chart Channel** <a id="system-concept-event-channel-chart"></a>: hàng đợi chart của terminal; terminal chỉ giao một event ở một callback sau, nên mỗi event là một lượt callback chờ ([Avoid Bug](../AGENTS.md#mt5-library-base-graphic-objects)). 2026-12-02: không còn ai fire kênh này. View (`CGElement::SendEvent`) chuyển sang Bus Channel: click GUI từ 125 ms xuống còn một callback. PureData chỉ có Bus Channel ([Avoid Bug](../rules/2.%20CodingRule.md#avoid-bug)).
-    * **Bus Channel** <a id="system-concept-event-channel-bus"></a>: hàng đợi trong process EA, gửi bằng `CBaseObj::EventSend` ([Base Class](../AGENTS.md#mt5-library-base-objects)); EA drain cuối mỗi callback.
-   + Object nhận tin từ Communication Channel tự fire Event lên Bus Channel: vd `CPythonBridge` (`PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE`).
-  - **Working on Event** <a id="system-concept-working-on-event"></a>: Object sở hữu data tự fire Event (ID và contract `lparam` / `dparam` / `sparam` khai ở [EventDefine](../AGENTS.md#mt5-library-eventDefine)) lên một [Event Channel](#system-concept-event-channel); Object nào có việc liên quan thì nghe ở `OnChartEvent`, lọc đúng ID rồi tự làm việc của mình. [Parent](#system-concept-parentchild) chỉ dispatch, không fire hộ; không ai poll.
-  - **Clock Event** <a id="system-concept-clock-event"></a>: callback của MT5 không phải Event của một Object (timer timer event, tick, trade). EA (Parent) fire `SYSTEM_EVENT_TIMER` / `SYSTEM_EVENT_TICK` / `SYSTEM_EVENT_TRADE` lên [Bus Channel](#system-concept-event-channel-bus); Object sở hữu data nghe ở `OnChartEvent` rồi tự đọc terminal và fire Event đổi của chính nó (`ACCOUNT_EVENT_PROPERTY_CHANGED`, `TICK_EVENT_NEW`, `SERIES_EVENTS_NEW_BAR`…). Parent không gọi `Refresh` / `OnTimer` hộ Object nào. Chi tiết ở `ENUM_SYSTEM_EVENT` (`EventDefines.mqh`).
-  - **Ngoại lệ:** Event là thay đổi có ý nghĩa trong state của Object. Tick là nguồn nên `CNewTickObj` fire `TICK_EVENT_NEW`; value của [Indicator](IndicatorConcept.md#indicator-defines) chỉ nhích theo tick nên không fire, Event của Indicator là Signal (`CSignalsCollection`). Object nào cần value của Indicator để tính (vd parameter của `MqlTradeRequest`) thì tự Refresh rồi đọc khi Event của chính nó tới (`TICK_EVENT_NEW`, `SERIES_EVENTS_NEW_BAR`). Đã thử `INDICATOR_EVENT_REFRESHED` (bỏ 2026-11-24): chỉ là `TICK_EVENT_NEW` báo lại sau Refresh, không thêm thông tin.
- ## Event Reference
-  - **Event-Driven Design:** Event Swing, internal/external BOS và CHoCH lấy concept từ `D:\MT5-Dev\Experts\Stanley Kimathi Kibaara\Market Structure Framework` 
+# Event Note
 
+## Nguyên tắc chung
+
+1. **Object** <a id="system-concept-object"></a>: một đơn vị trong System có state và trách nhiệm xử lý riêng. Cấu trúc và quyền sở hữu Object được làm rõ qua quan hệ [Parent–Child](#system-concept-parentchild).
+
+2. **Event** <a id="system-concept-event"></a>: thông báo về một thay đổi có ý nghĩa trong state của [Object](#system-concept-object). Mục đích là **Automation** <a id="system-concept-automation"></a>: Object sở hữu dữ liệu phát Event; Object có xử lý liên quan lắng nghe và tự làm việc của mình, không cần Object khác gọi hộ.
+
+3. **Parent–Child** <a id="system-concept-parentchild"></a>: quan hệ composition, Parent chứa và quản lý vòng đời của Child; không phải `inherit` class.
+   - **System:** [System](../AGENTS.md#system-architecture) là Parent của các [Working Area](../AGENTS.md#working-area); các Working Area là anh em.
+   - **Working Area:** ví dụ [EA Module](../AGENTS.md#working-area-ea) là Parent quản lý vòng đời các Child là các Object nó sở hữu (`m_GUIPannel`, `m_TradingControl`, Collection, Manager…).
+   - **Object:** Parent quản lý Child; member Object là Child.
+   - Các giá trị `int` và `string` là property không phải là Child.
+
+4. **Channel** <a id="system-concept-channel"></a>: đường trao đổi giữa các thành phần; loại channel phụ thuộc phạm vi giao tiếp.
+   - **Communication Channel** <a id="system-concept-communication-channel"></a> giữa các [Working Area](../AGENTS.md#working-area): chi tiết ở [CommunicationNote.md](CommunicationNote.md#working-area-communication-channel).
+   - **Event Channel** <a id="system-concept-event-channel"></a> giữa các Object trong process EA: Event được chuyển bằng một trong hai channel dưới đây. `OnChartEvent()` không phải channel; đây là callback của EA cho event từ terminal, và cũng là handler EA gọi trên từng Object khi dispatch Bus Event. Chi tiết vận hành ở [EA Module](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/AGENTS.md#event).
+     - **Chart Channel** <a id="system-concept-event-channel-chart"></a>: Object gọi `EventChartCustom()` để đưa custom event vào hàng đợi chart của terminal; sau đó terminal gọi EA `OnChartEvent()`, EA dispatch event tới các Object. Một số chart/control Object vẫn dùng đường này.
+     - **Bus Channel** <a id="system-concept-event-channel-bus"></a>: Object gọi `CBaseObj::EventSend` ([Base Class](../../Library/Entities/Bases/AGENTS.md)) để đưa Event vào hàng đợi nội bộ EA. EA drain queue rồi dispatch tới các Object, gọi handler `OnChartEvent()` trên chúng; không cần terminal chuyển tiếp Bus Event.
+   - Object nhận dữ liệu qua Communication Channel có thể phát Event lên Bus Channel; ví dụ `CPythonBridge` phát `PYTHON_BRIDGE_EVENT_SYMBOLTF_DONE`. Communication Channel và Event Channel là hai tầng khác nhau.
+
+5. **Working on Event** <a id="system-concept-working-on-event"></a>: Object sở hữu data phát Event với ID và contract `lparam` / `dparam` / `sparam` khai ở [EventDefines.mqh](../../Library/Entities/Defines/EventDefines.mqh). Object có xử lý liên quan lắng nghe ở `OnChartEvent`, lọc đúng ID rồi tự xử lý. Parent dispatch Event, không phát Event nghiệp vụ thay Object sở hữu data; consumer không poll Object khác để phát hiện thay đổi.
+   - **Clock Event** <a id="system-concept-clock-event"></a>: callback MT5 (`OnTick`, `OnTimer`, `OnTrade`) là nguồn clock, không phải Event nghiệp vụ của Object. EA phát `SYSTEM_EVENT_TICK` / `SYSTEM_EVENT_TIMER` / `SYSTEM_EVENT_TRADE` lên Bus Channel; Object sở hữu data nghe, tự đọc terminal và phát Event thay đổi của mình (`ACCOUNT_EVENT_PROPERTY_CHANGED`, `TICK_EVENT_NEW`, `SERIES_EVENTS_NEW_BAR`…). Đây là Event hệ thống do Parent phát, không phải Parent làm hộ nghiệp vụ của Child. Chi tiết ở `ENUM_SYSTEM_EVENT` trong `EventDefines.mqh`.
+   - **Ngoại lệ Indicator:** tick là dữ liệu nguồn nên `CNewTickObj` phát `TICK_EVENT_NEW`. Value Indicator thay đổi theo tick không tự phát Event; Object cần value để tính (ví dụ parameter của `MqlTradeRequest`) tự Refresh rồi đọc khi Event của nó tới (`TICK_EVENT_NEW`, `SERIES_EVENTS_NEW_BAR`). Khi Signal thay đổi, `CSignalsCollection` phát Signal Event. `INDICATOR_EVENT_REFRESHED` đã thử và bỏ (2026-11-24) vì chỉ báo lại `TICK_EVENT_NEW` sau Refresh, không thêm thông tin.
+
+## Event Reference
+
+- **Event-Driven Design:** Event Swing, internal/external BOS và CHoCH lấy concept từ `D:\MT5-Dev\Experts\Stanley Kimathi Kibaara\Market Structure Framework`.

@@ -147,8 +147,11 @@ def _strategy_jobs(
             if fast:
                 key = (bars.attrs.get("symbol"), bars.attrs.get("tf"))
                 held = _JUDGES.get((strategy["strategy_id"],) + key)
-                if held is None or held[0] != strategy:   # the strategy changed: its state starts again
+                if held is None or held[0] != strategy:   # the strategy changed (or is new): its state is the saved results up to since
                     held = _JUDGES[(strategy["strategy_id"],) + key] = (strategy, increment.make(strategy, timeframes, market_data_repository))
+                    if held[1] is not None and since:
+                        buys, sells = strategy_repository.open_positions(strategy["strategy_id"], key[0], timeframes[key[1]], since)
+                        held[1].restore(buys, sells, since)
                 judge = held[1]
                 judge.feed(bars)
                 return [move for move in judge.moves if move[0] > since and (until is None or move[0] < until)]

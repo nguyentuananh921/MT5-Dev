@@ -13,7 +13,7 @@
    + CTradingControl Update khi có thay đổi ([Trading](../../Library/Trading/AGENTS.md)).
     * Setting_Risk: có key ghi DB ngay, có key làm việc trên RAM rồi ghi khi EA OnDeinit ([GUIPannel](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/GUIPannel/AGENTS.md)).
     * TradingOrderDetail: Lưu lại Life-Cycle của một Position từ lúc deal đến lúc trở thành history kèm các Action tương ứng, ghi rõ các action đó được thực hiện bởi strategy nào.
-   + Theo contract [Shared SQLite](CommunicationNote.md#working-area-communication-channel-SQLite), EA Module dùng `CDatabaseService`, còn Python Library dùng `sqlite3`. Phía EA, Object sở hữu data thực hiện việc đọc/ghi theo [Working on Event](Event.md#system-concept-working-on-event).
+   + Theo hai channel [CDatabaseService](CommunicationNote.md#working-area-communication-channel-CDatabaseService) (EA Module) và [SQLite3 Package](CommunicationNote.md#working-area-communication-channel-SQLite) (Python Library), cả hai cùng truy cập các file SQLite của Database. Phía EA, Object sở hữu data thực hiện việc đọc/ghi theo [Working on Event](Event.md#system-concept-working-on-event).
 
 ## Working on RAM Rule
 
