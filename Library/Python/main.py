@@ -45,6 +45,7 @@ from Domain.NewTick import NewTick
 from Domain.NewBar import NewBar
 from Domain.Strategy import engine   # V5: one engine for every strategy (was Strategy\Profitunity.py, one module per strategy)
 from Domain.Strategy import tick_engine   # strategies on bar 0, the tick workers
+from Domain.Strategy import increment   # the state of the strategies that have one (Signal Pulse on bar 0: the current ticks)
 
 python_server_client.configure(lambda: sqlite_gateway.setting_int("socket_port"),
               (sqlite_gateway.TABLE_RESULT, sqlite_gateway.TABLE_IND_RESULT, sqlite_gateway.TABLE_STRATEGY_RESULT))
@@ -568,6 +569,31 @@ def run_worker(symbol, parent_pid):
 TICK_STEP_SECONDS = 7 * 86400   # ticks of one step of a tick worker
 
 
+_TICK_JUDGES = {}   # (strategy, symbol) -> increment.TickJudge: the current ticks go on from one step to the next
+
+
+def tick_step_found(strategy, symbol, start, end, market_data_repository, done):
+    """The entries of the ticks start..end. The current steps (in order) use the state of increment.TickJudge; the others and the strategies it does not
+    take use tick_engine.calculate (the whole range each time)."""
+    timeframes = sqlite_gateway.timeframes()
+    if done == "current_tick_done":
+        key = (strategy["strategy_id"], symbol)
+        if key not in _TICK_JUDGES or _TICK_JUDGES[key][0] != strategy:
+            _TICK_JUDGES[key] = (strategy, increment.tick_judge(strategy, symbol, timeframes, market_data_repository))
+        judge = _TICK_JUDGES[key][1]
+        if judge is not None:
+            return judge.run(start, end)
+    # a history step is 7 days of ticks: judged in pieces of a day, the watchdog (WATCHDOG_SECONDS) is set again between them (same entries)
+    found = []
+    for piece in range(start, end, 86400):
+        part = tick_engine.calculate(strategy, symbol, piece, min(piece + 86400, end), market_data=market_data_repository, timeframes=timeframes)
+        if part is None:
+            return None
+        found += part
+        mark_progress()
+    return sorted(set(found))
+
+
 def tick_step(db, done, strategy, source, symbol, tf_enum, start, end, defer,
               market_data_repository, last_update=None, lost=None):
     """Entries of the ticks start .. end, written with the marks, then the row `done` of Setting_PythonBridge. False: ticks not loaded by MT5 yet or rule unknown (nothing marked)."""
@@ -578,8 +604,7 @@ def tick_step(db, done, strategy, source, symbol, tf_enum, start, end, defer,
         return False
     clock = time.perf_counter()
     try:
-        found = [] if first >= end else tick_engine.calculate(
-            strategy, symbol, start, end, market_data=market_data_repository, timeframes=sqlite_gateway.timeframes())
+        found = [] if first >= end else tick_step_found(strategy, symbol, start, end, market_data_repository, done)
     except Exception:
         log_error(f"{strategy['name']} {symbol}: {traceback.format_exc()}")
         return False

@@ -541,6 +541,85 @@ def compute(name, df, params):
 
 
 # Profitunity by increment (the EA keeps its buffers on RAM): one new closed bar costs one value per line.
+class Bands:
+    """BANDS (talib.BBANDS, population deviation): (middle, upper, lower) of the last `period` values, NaN until the window is full.
+    Keeps the sums of the window (sum, sum of squares) so that peek does not add the window up again."""
+
+    def __init__(self, period, deviation):
+        self.period, self.deviation = int(period), float(deviation)
+        self.window = deque(maxlen=self.period)
+        self.total = self.squares = 0.0
+
+    def push(self, x):
+        self.window.append(x)
+        self.total = sum(self.window)   # added again per closed bar (not per tick): no drift over the bars
+        self.squares = sum(v * v for v in self.window)
+        if len(self.window) < self.period:
+            return np.nan, np.nan, np.nan
+        middle = self.total / self.period
+        spread = self.deviation * np.sqrt(max(self.squares / self.period - middle * middle, 0.0))
+        return middle, middle + spread, middle - spread
+
+    def peek(self, bid):
+        """The bands if the forming bar closed at bid: the last period-1 closed bars and bid (state unchanged); NaN until they are there."""
+        n = self.period
+        if len(self.window) < n - 1:
+            return np.nan, np.nan, np.nan
+        total, squares = self.total + bid, self.squares + bid * bid
+        if len(self.window) == n:   # the window is full: its oldest bar is left out, as period-1 bars + bid
+            old = self.window[0]
+            total, squares = total - old, squares - old * old
+        middle = total / n
+        spread = self.deviation * np.sqrt(max(squares / n - middle * middle, 0.0))
+        return middle, middle + spread, middle - spread
+
+
+class StochK:
+    """STOCHASTIC %K (the main line, buffer 0) with close as both high and low (CLOSE/CLOSE): NaN until the sums of `slowing` are full, as indicators.stochastic."""
+
+    def __init__(self, k_period, slowing):
+        self.k_period, self.slowing = int(k_period), int(slowing)
+        self.closes = deque(maxlen=self.k_period)
+        self.below = deque(maxlen=self.slowing)
+        self.spread = deque(maxlen=self.slowing)
+        self.below_sum = self.spread_sum = 0.0
+
+    def push(self, close):
+        self.closes.append(close)
+        if len(self.closes) < self.k_period:
+            return np.nan
+        low, high = min(self.closes), max(self.closes)
+        self.below.append(close - low)
+        self.spread.append(high - low)
+        self.below_sum, self.spread_sum = sum(self.below), sum(self.spread)   # per closed bar, not per tick: no drift
+        if len(self.below) < self.slowing:
+            return np.nan
+        return self.below_sum / self.spread_sum * 100 if self.spread_sum > 0 else 100.0
+
+    def peek(self, bid):
+        """%K if the forming bar closed at bid (its close is the newest of the window): the last k-1 closed bars and bid; the state is unchanged. NaN until full."""
+        if len(self.closes) < self.k_period - 1 or len(self.below) < self.slowing - 1:
+            return np.nan
+        window = list(self.closes)[len(self.closes) - (self.k_period - 1):] + [bid]
+        low, high = min(window), max(window)
+        below, spread = self.below_sum + (bid - low), self.spread_sum + (high - low)
+        if len(self.below) == self.slowing:   # the oldest entry of the slowing is left out, as slowing-1 entries + bar 0
+            below, spread = below - self.below[0], spread - self.spread[0]
+        return below / spread * 100 if spread > 0 else 100.0
+
+
+class Sma:
+    """SMA of the last `period` values: NaN until the window is full (talib.SMA, as indicators.sma)."""
+
+    def __init__(self, period):
+        self.period = int(period)
+        self.window = deque(maxlen=self.period)
+
+    def push(self, x):
+        self.window.append(x)   # the sum of the window itself, not a running total (no drift over the bars)
+        return sum(self.window) / self.period if len(self.window) == self.period else np.nan
+
+
 class Smma:
     """SMMA: the seed is the mean of the first `period` values, then (prev*(period-1)+x)/period. Keeps only the seed window."""
 

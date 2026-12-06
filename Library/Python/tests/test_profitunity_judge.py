@@ -45,6 +45,32 @@ def test_judge_matches_engine():
     assert sorted(judge.moves) == sorted(want), (len(judge.moves), len(want))
 
 
+def _ma_strategy():
+    conditions = [{"role": "entry", "signal_direction": "BUY", "slot": "FastMA", "rule": "ma_cross"},
+                  {"role": "entry", "signal_direction": "SELL", "slot": "FastMA", "rule": "ma_cross"}]
+    return {"name": "MA Crossover", "slots": [{"slot": "FastMA", "type_name": "MA", "params": "10,0,SMA,CLOSE", "tf_enum": None, "pattern": None},
+                                             {"slot": "SlowMA", "type_name": "MA", "params": "20,0,SMA,CLOSE", "tf_enum": None, "pattern": None}],
+            "conditions": conditions}
+
+
+def test_ma_cross_judge_matches_engine():
+    rng = np.random.default_rng(5)
+    n = 1500
+    close = 20000 + np.cumsum(rng.normal(0, 20, n))
+    df = pd.DataFrame({"time": 1_700_000_000 + 60 * np.arange(n), "open": close, "close": close, "high": close, "low": close})
+    df.attrs.update({"symbol": "TEST", "tf": "M1"})
+    strategy = _ma_strategy()
+    assert increment.make(strategy) is not None
+    want = engine.calculate(strategy, df, 0, None, market_data=_Market(), timeframes={}, structure_lookback=10, price_basis_wick=0)
+    judge = increment.make(strategy)
+    for end in range(200, n + 1, 37):
+        judge.feed(df.iloc[:end])
+    assert want, "no moves to compare"
+    assert sorted(judge.moves) == sorted(want), (len(judge.moves), len(want))
+
+
 if __name__ == "__main__":
     test_judge_matches_engine()
     print("PASS test_judge_matches_engine")
+    test_ma_cross_judge_matches_engine()
+    print("PASS test_ma_cross_judge_matches_engine")

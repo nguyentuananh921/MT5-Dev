@@ -77,7 +77,7 @@
       for(int p=0;p<::PositionsTotal();p++)
         {
          ::PositionGetTicket(p);   // selects the position by index
-         ::PrintFormat("MY DEBUG POS %s magic=%I64d type=%d profit=%.2f commission=%.2f swap=%.2f",::PositionGetString(POSITION_SYMBOL),::PositionGetInteger(POSITION_MAGIC),(int)::PositionGetInteger(POSITION_TYPE),::PositionGetDouble(POSITION_PROFIT),::PositionGetDouble(POSITION_COMMISSION),::PositionGetDouble(POSITION_SWAP));
+         ::PrintFormat("MY DEBUG POS %s magic=%I64d type=%d profit=%.2f swap=%.2f",::PositionGetString(POSITION_SYMBOL),::PositionGetInteger(POSITION_MAGIC),(int)::PositionGetInteger(POSITION_TYPE),::PositionGetDouble(POSITION_PROFIT),::PositionGetDouble(POSITION_SWAP));
         }
      }
    if(!any_visible)

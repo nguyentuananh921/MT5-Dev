@@ -11,13 +11,16 @@ Liệt kê contract của [Communication Channel](Event.md#system-concept-commun
  - **MetaTrader5 package** <a id="working-area-communication-channel-MetaTrader5"></a>: IPC tới terminal (rates, trạng thái market).
 
 ## Working Area Connections <a id="working-area-connections"></a>
- | Working Area | Working Area | Channel | Chi tiết |
- |---|---|---|---|
- | [EA Module](../AGENTS.md#working-area-ea) | [Python Library](../AGENTS.md#working-area-python-lib) | [TCP-Socket](#working-area-communication-channel-TCP-Socket), [File](#working-area-communication-channel-File) (một chiều EA → Python) | [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
- | [EA Module](../AGENTS.md#working-area-ea) | [Database](../AGENTS.md#working-area-database) | [Shared SQLite](#working-area-communication-channel-SQLite) | [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel) |
- | [Python Library](../AGENTS.md#working-area-python-lib) | [Database](../AGENTS.md#working-area-database) | [Shared SQLite](#working-area-communication-channel-SQLite) | [Python Library](../../Library/Python/AGENTS.md#communication-channel), [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel) |
- | [Python Library](../AGENTS.md#working-area-python-lib) | MT5 terminal | [MetaTrader5 package](#working-area-communication-channel-MetaTrader5) | [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
- | [EA Web](../AGENTS.md#working-area-EA-Web) | [Python Library](../AGENTS.md#working-area-python-lib) | [HTTP Request](#working-area-communication-channel-HTTP-Request), [WebSocket](#working-area-communication-channel-WebSocket) | [Web](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/Web/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel) |
-
- - [EA Module](../AGENTS.md#working-area-ea) ↔ [MT5 Library](../AGENTS.md#working-area-MT5-lib): cùng process, dùng [Event Channel](Event.md#system-concept-event-channel).
- - [EA Module](../AGENTS.md#working-area-ea) ↔ [EA Web](../AGENTS.md#working-area-EA-Web): không có kênh trực tiếp.
+- [EA Module](../AGENTS.md#working-area-ea) ↔ [Python Library](../AGENTS.md#working-area-python-lib):
+  - [TCP-Socket](#working-area-communication-channel-TCP-Socket)
+  - [File](#working-area-communication-channel-File), một chiều EA → Python.
+  - Chi tiết: [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel).
+- [EA Module](../AGENTS.md#working-area-ea) ↔ [Database](../AGENTS.md#working-area-database): [Shared SQLite](#working-area-communication-channel-SQLite). Chi tiết: [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel).
+- [Python Library](../AGENTS.md#working-area-python-lib) ↔ [Database](../AGENTS.md#working-area-database): [Shared SQLite](#working-area-communication-channel-SQLite). Chi tiết: [Python Library](../../Library/Python/AGENTS.md#communication-channel), [DELib](../../Library/Services/DELib/AGENTS.md#communication-channel).
+- [Python Library](../AGENTS.md#working-area-python-lib) ↔ MT5 terminal: [MetaTrader5 package](#working-area-communication-channel-MetaTrader5). Chi tiết: [Python Library](../../Library/Python/AGENTS.md#communication-channel).
+- [EA Web](../AGENTS.md#working-area-EA-Web) ↔ [Python Library](../AGENTS.md#working-area-python-lib):
+  - [HTTP Request](#working-area-communication-channel-HTTP-Request)
+  - [WebSocket](#working-area-communication-channel-WebSocket)
+  - Chi tiết: [Web](../../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/Web/AGENTS.md#communication-channel), [Python Library](../../Library/Python/AGENTS.md#communication-channel).
+- [EA Module](../AGENTS.md#working-area-ea) ↔ [MT5 Library](../AGENTS.md#working-area-MT5-lib): cùng process, dùng [Event Channel](Event.md#system-concept-event-channel).
+- [EA Module](../AGENTS.md#working-area-ea) ↔ [EA Web](../AGENTS.md#working-area-EA-Web): không có kênh trực tiếp.

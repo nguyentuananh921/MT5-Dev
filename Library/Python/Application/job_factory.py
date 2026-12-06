@@ -141,14 +141,14 @@ def _strategy_jobs(
                 )
         tf = engine.event_tf(strategy, timeframes, market_data_repository.tf_seconds)
         last = {}
-        fast = tf is None and increment.supported(strategy)
+        fast = increment.supported(strategy, timeframes, market_data_repository)
 
         def judged(bars, since, until, strategy=strategy, last=last):
             if fast:
                 key = (bars.attrs.get("symbol"), bars.attrs.get("tf"))
                 held = _JUDGES.get((strategy["strategy_id"],) + key)
                 if held is None or held[0] != strategy:   # the strategy changed: its state starts again
-                    held = _JUDGES[(strategy["strategy_id"],) + key] = (strategy, increment.Judge(strategy))
+                    held = _JUDGES[(strategy["strategy_id"],) + key] = (strategy, increment.make(strategy, timeframes, market_data_repository))
                 judge = held[1]
                 judge.feed(bars)
                 return [move for move in judge.moves if move[0] > since and (until is None or move[0] < until)]
