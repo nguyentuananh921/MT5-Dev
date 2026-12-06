@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 import talib
+from collections import deque
 from numpy.lib.stride_tricks import sliding_window_view
 
 def split_params(text):
@@ -537,3 +538,104 @@ def compute(name, df, params):
     buffers, alternatives = COMPUTE[name](part, dict(params, applied=SOURCE_COLUMN))
     pad = lambda values: np.concatenate([np.full(start, np.nan), np.asarray(values, dtype=float)])
     return [pad(b) for b in buffers] + [source], {k: [(label, pad(v)) for label, v in alts] for k, alts in alternatives.items()}
+
+
+# Profitunity by increment (the EA keeps its buffers on RAM): one new closed bar costs one value per line.
+class Smma:
+    """SMMA: the seed is the mean of the first `period` values, then (prev*(period-1)+x)/period. Keeps only the seed window."""
+
+    def __init__(self, period):
+        self.period = period
+        self.seed = []
+        self.last = np.nan
+
+    def push(self, x):
+        if len(self.seed) < self.period:
+            self.seed.append(x)
+            if len(self.seed) == self.period:
+                self.last = sum(self.seed) / self.period
+            return self.last
+        self.last = (self.last * (self.period - 1) + x) / self.period
+        return self.last
+
+
+class Shifted:
+    """The MT5 shift: the value shown at bar i is the raw value of bar i - shift."""
+
+    def __init__(self, shift):
+        self.shift = int(float(shift))
+        self.history = deque([np.nan] * (self.shift + 1), maxlen=self.shift + 1)
+
+    def push(self, raw):
+        self.history.append(raw)
+        return self.history[0]
+
+
+class Profitunity:
+    """Median price (h+l)/2 -> AO (SMA5 - SMA34) -> AC (AO - SMA5 of AO); Alligator jaw/teeth/lips; fractals of the newest bars."""
+
+    def __init__(self, alligator):
+        # alligator: {"jaw_period","jaw_shift","teeth_period",...} as the setting gives them (applied PRICE_MEDIAN, SMMA)
+        self.median = deque(maxlen=34)
+        self.ao_valid = deque(maxlen=5)
+        self.high = deque(maxlen=5)
+        self.low = deque(maxlen=5)
+        self.jaw = Smma(int(alligator["jaw_period"]))
+        self.teeth = Smma(int(alligator["teeth_period"]))
+        self.lips = Smma(int(alligator["lips_period"]))
+        self.jaw_shift = Shifted(alligator["jaw_shift"])
+        self.teeth_shift = Shifted(alligator["teeth_shift"])
+        self.lips_shift = Shifted(alligator["lips_shift"])
+        self.count = 0
+        self.ao = np.nan
+        self.ac = np.nan
+        self.fractal_upper = []   # per middle bar, NaN if none
+        self.fractal_lower = []
+
+    def push(self, high, low):
+        """One new closed bar. Returns (ao, ac, jaw, teeth, lips) of this bar; fractals of the middle bar two bars back go to the lists."""
+        self.count += 1
+        median = (high + low) / 2
+        self.median.append(median)
+        self.high.append(high)
+        self.low.append(low)
+        if len(self.median) == 34:
+            values = np.fromiter(self.median, dtype=float)
+            self.ao = values[-5:].mean() - values.mean()
+        else:
+            self.ao = np.nan
+        if not np.isnan(self.ao):
+            self.ao_valid.append(self.ao)
+            if len(self.ao_valid) == 5:
+                self.ac = self.ao - np.mean(self.ao_valid)
+            else:
+                self.ac = np.nan
+        else:
+            self.ac = np.nan
+        jaw = self.jaw_shift.push(self.jaw.push(median))
+        teeth = self.teeth_shift.push(self.teeth.push(median))
+        lips = self.lips_shift.push(self.lips.push(median))
+        self._fractal()
+        return self.ao, self.ac, jaw, teeth, lips
+
+    def _fractal(self):
+        # the middle bar two back is decided by the newest bar (MT5: >= with the older side, > with the newer side)
+        if len(self.high) < 5:
+            self.fractal_upper.append(np.nan)
+            self.fractal_lower.append(np.nan)
+            return
+        h, l = list(self.high), list(self.low)
+        h0, h1, h2, h3, h4 = h
+        l0, l1, l2, l3, l4 = l
+        upper = h2 if (h2 > h3 and h2 > h4 and h2 >= h1 and h2 >= h0) else np.nan
+        lower = l2 if (l2 < l3 and l2 < l4 and l2 <= l1 and l2 <= l0) else np.nan
+        self.fractal_upper.append(upper)
+        self.fractal_lower.append(lower)
+
+
+def middle_aligned(decided_at_bar, n):
+    """The list is written at the newest bar; a fractal belongs to the middle bar two back: index m is the decision of bar m + 2."""
+    out = np.full(n, np.nan)
+    values = np.asarray(decided_at_bar, dtype=float)
+    out[: len(values) - 2] = values[2:]
+    return out

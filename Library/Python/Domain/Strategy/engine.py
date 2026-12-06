@@ -15,10 +15,9 @@ read through the IStrategyRepository port implemented by Infrastructure. Each co
 A slot with its own tf (Setting_StrategyIndicator.tf_enum) is judged on the bars of that tf, read at the newest one closed when the bar of the pair closes.
 A bar with a value of a row not there (the warm-up) is not judged, as the EA (WRONG_VALUE). Entry: every entry row of a side holds (BUY first).
 Exit: the other side is open (the entry of the bar counted) and every exit row of a side holds (an AO SELL closes every BUY)."""
-import time
 import numpy as np
 
-import indicators
+from Domain import indicators
 from Domain.ports import IMarketDataRepository
 import pivot_patterns
 import signals
@@ -232,7 +231,6 @@ def calculate(strategy, bars, since=0, until=None, *, market_data: IMarketDataRe
     """The entries and exits on the bars, a list of (bar time, "entry" or "exit", "BUY" or "SELL": the side opened or closed), of the bars with
     since < time (< until when it is given). The bars are closed: the newest one is shift 1. Change 2026-11-28: a slot with its own tf is judged on the
     bars of its tf, then aligned to the bars of the pair (_align). Was: every slot on the bars of the pair (Python AGENTS.md, Việc chưa làm)."""
-    _t0 = time.perf_counter()   # MY DEBUG: temporary segment timing, remove after measuring
     slots = {slot["slot"]: slot for slot in strategy["slots"]}
     total = len(bars)
     buffers, rows, own = {}, [], {}
@@ -284,10 +282,8 @@ def calculate(strategy, bars, since=0, until=None, *, market_data: IMarketDataRe
             return [False] * total
         return np.logical_and.reduce([side == want[side_text] for side in mine]).tolist()
 
-    _t1 = time.perf_counter()   # MY DEBUG
     ready = (np.logical_and.reduce([r for _, _, r in rows]) if rows else np.zeros(total, dtype=bool)).tolist()
     entry_buy, entry_sell, exit_sell, exit_buy = holds("entry", "BUY"), holds("entry", "SELL"), holds("exit", "SELL"), holds("exit", "BUY")
-    _t2 = time.perf_counter()   # MY DEBUG
     times = bars["time"].to_numpy().tolist()
     buys = sells = 0   # the entries open (an exit closes every one of its side): the walk starts at the oldest bar of the context for it
     out = []
@@ -309,7 +305,4 @@ def calculate(strategy, bars, since=0, until=None, *, market_data: IMarketDataRe
             sells = 0
         if moves and times[i] > since and (until is None or times[i] < until):
             out += [(int(times[i]), role, side) for role, side in moves]
-    _t3 = time.perf_counter()   # MY DEBUG
-    with open("D:/MT5-Dev/Library/Python_segments.txt", "a", encoding="utf-8") as f:   # MY DEBUG: remove after measuring
-        f.write(f"{strategy['name']} total {len(bars)} bars: rules {(_t1-_t0)*1000:.1f} ms, holds+ready {(_t2-_t1)*1000:.1f} ms, judge loop {(_t3-_t2)*1000:.1f} ms"+chr(10))
     return out

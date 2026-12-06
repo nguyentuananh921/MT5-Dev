@@ -56,7 +56,7 @@
   - [v] **Start không cần EA, train XGBoost** (code 2026-11-30; chạy thử 18:32: train xong code 0): `main.py --train-xgboost` (lệnh ở [Command](../../skills/Notes/Command.md#python-library)): Python cha start `AIIntegrate.xgboost_train` một lần khi History xong (hoặc `history_on` 0 và Current xong); CLI composes `Application.xgboost_training` with Infrastructure adapters. Trạng thái `XGBoost: training started / ended` ở row `worker_parent`.
   - [v] **Trạng thái vào DB, một file lỗi** (code 2026-11-30; chạy thử 18:32–21:41: đủ row `worker_*`, `Python_Error.txt` rỗng; [UpdatePython.md](../../skills/Implementation/UpdatePython.md#trạng-thái-tay-worker-vào-db-bỏ-log-text-anhnt-2026-11-30)): mỗi tay ghi row `worker_<tay>` của `Setting_PythonBridge` (`main.status` → `sqlite_gateway.status_python_bridge`: start lúc nào, tính tới đâu); lỗi của mọi tay vào `Debug\Python_Error.txt` (`log_error`, stderr, watchdog); bỏ `Python_Parent.txt`, `Python_<tay>.txt` (`rotate_logs` xoá file cũ); `Python_Timing.txt` chỉ còn số đo tạm (`log_timing`, `PollMeter`).
   - [v] **Indicator on Indicator** ([IndicatorConcept.md](../../skills/Notes/IndicatorConcept.md#indicator-defines)):
-   + `indicators.py` hỗ trợ `split_params`, `source_of`, `compute`, `valid_applied`; `compute` tính Source trên mọi nến rồi tính indicator phụ thuộc từ nến nguồn đầu tiên có giá trị.
+   + `Domain/indicators.py` hỗ trợ `split_params`, `source_of`, `compute`, `valid_applied`; `compute` tính Source trên mọi nến rồi tính indicator phụ thuộc từ nến nguồn đầu tiên có giá trị.
    + MA dùng Source Indicator khớp MT5 1e-10; `signals.source_ma` hỗ trợ MA, AMA, DEMA, TEMA, VIDYA; FRAMA không nhận Source Indicator.
    + Không còn template `Volumes V4`. 
  ## Avoid Bug
@@ -70,7 +70,9 @@
    + Tham số lấy từ Setting của chủ table (vd `Setting_Risk`, `Setting_IndicatorTemplate`, `timeframes`), không hardcode, không lấy từ argument.
    + `Setting_Risk` sửa ở tab Trading chỉ vào DB khi EA `OnDeinit`: Python đọc lúc đó vẫn thấy giá trị cũ; tính lại ở lần khởi tạo mới: [Trading](../Trading/AGENTS.md#việc-chưa-làm).
   - **Tính lại theo increment, không tính lại cả cửa sổ** (2026-12-05): mỗi `NewBar` của cặp (và `NewTick` với strategy bar 0) chỉ tính phần mới; phần cũ giữ trên RAM như EA, nạp từ DB một lần khi khởi động. Đo 2026-12-05 (1002 nến, `Python_segments.txt`): `rules` Profitunity 10–12 ms, judge chỉ 0.3–0.5 ms, nên chỗ chậm là tính lại indicator trên cả cửa sổ. Concept: [Notes WorkingOnRamSaveToDB](../../skills/Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data).
-   + Việc chưa làm: `calculate` hiện vẫn tính lại toàn bộ cửa sổ; cần giữ state (buffer indicator, fractal gần nhất, số lệnh mở) theo slot.
+   + Indicator increment Profitunity (Smma, Shifted, Profitunity, `middle_aligned`) nằm ở `Domain/indicators.py`; kiểm chứng bằng `tests/test_increment.py` (`PYTHONPATH=. python tests/test_increment.py`) so với hàm full-window.
+   + Judge increment Profitunity nằm ở `Domain/Strategy/increment.py` (`supported`, `Judge.feed`, `Judge.moves`); `Application/job_factory.py` giữ `_JUDGES` theo (strategy, symbol, tf) qua các lần dựng job. Kiểm chứng: `tests/test_profitunity_judge.py` (khớp `engine.calculate`). Đối chiếu DB 2026-12-06 BTCUSD M1 20000 nến: 44/44 move Python khớp, DB có thêm 1 exit do cửa sổ bắt đầu sau entry. Job thật (`build_jobs`, cùng cửa sổ): 22 entry + 22 exit, gọi lại không nhân đôi.
+   + Việc chưa làm: strategy không `supported()` (pattern, slot có tf riêng, rule khác) vẫn `engine.calculate` tính lại cả cửa sổ; `Judge` chưa lưu xuống DB nên sau khi worker khởi động lại vẫn warm-up cả cửa sổ một lần; chưa đo lại thời gian sau increment.
 
  ## Việc chưa làm
    - [] Chuyển calculation coordination (`Round`, `calculate_new`, `calculate_older`) và các vòng lặp `run_*` khỏi `main.py` vào Application, thay truy cập gateway trực tiếp bằng các port theo từng trách nhiệm.

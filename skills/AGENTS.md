@@ -37,10 +37,7 @@ Agent phải đọc file này trước tiên, sau đó đọc `AGENTS.md` của 
 - **Kiến trúc:** System theo Modular Architecture để Automation theo hướng [Event-Driven](Notes/Event.md) để thực hiện [Trading](Notes/Concepts.md#system-concept-Trading) theo các strategy
 - System là Parent; các [Working Area](#working-area) là các sub-System anh em.
 - Quan hệ Parent-Child tuân theo [Event Parent/Child](Notes/Event.md#system-concept-parentchild).
-- **MVC:**
-  - Model: Database và Entities.
-  - Controller: EA và Manager.
-  - View: EA và GUI.
+- **MVC:** <a id="system-MVC-Model"></a> Phân vai Model, Controller và View được mô tả theo từng [Working Area](#working-area) bên dưới.
 
 ## 3. Working Area <a id="working-area"></a>
 
@@ -48,56 +45,34 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 
 | Working Area | Phạm vi | Trách nhiệm |
 | --- | --- | --- |
-| [EA Web](#working-area-EA-Web) | `D:\MT5-Dev\EA\Web` | Backtest và giao diện web |
-| [EA Module](#working-area-ea) | `D:\MT5-Dev\EA\`, trừ EA Web | Controller EA, lifecycle và dispatch Event |
-| [Python Library](#working-area-python-lib) | `D:\MT5-Dev\Library\Python\` | Calculation, worker, Kronos và communication |
-| [MT5 Library](#working-area-MT5-lib) | `D:\MT5-Dev\Library\`, trừ Python và Vendor Library | Base Class, Entity, Collection, Setting, GUI và Trading |
-| [Database](#working-area-database) | Runtime SQLite của terminal | Source of truth cho Setting và dữ liệu account |
-| [Agent Memory](#working-area-agent-mem) | `D:\MT5-Dev\skills\memory` | Ghi nhớ trung gian, phạm vi tùy ý |
-| [Skills và Document](#working-area-document) | `D:\MT5-Dev\skills\` | Concept, luật chung, Note và dẫn đường |
-| [Reference-only](#working-area-Reference-only) | Các thư mục còn lại trong repository | Chỉ tham khảo, không chỉnh sửa |
-
-### EA Web <a id="working-area-EA-Web"></a>
-
-- Phạm vi: `D:\MT5-Dev\EA\Web`.
-- Kết hợp EA Module, Python Library và Backtest khi hoàn thiện.
-- Plan backtest hiện còn nhiều phần chưa hoàn thành; xem [EA Web AGENTS](../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/Web/AGENTS.md).
+| [EA Web](../EA/Web/AGENTS.md) <a id="working-area-EA-Web"></a> | `EA/Web` |Plan Backtest trực quan trên giao diện web (nhiều phần chưa làm) |
+| [EA Module](#working-area-ea) | [`EA/`](../EA/AGENTS.md), trừ EA Web |Đóng vai trò như V (GUI) và Controller (C) trong mô hình [MVC](#system-MVC-Model), lifecycle và dispatch Event|
+| [Python Library](#working-area-python-lib) <a id="working-area-python-lib"></a> | [`Library/Python`](../Library/Python/AGENTS.md) | [Calculation Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data), Save To [Database](#working-area-database), có thể chạy độc lập không cần [EA Module](#working-area-ea) để train Kronos, XGBoost phục vụ [Trading](Notes/Concepts.md#system-concept-Trading) |
+| [MT5 Library](#working-area-MT5-lib) | [`Library/`](../Library/) trừ Python và Vendor Library | Base Class, Entity, Collection, Setting, Trading |
+| [Vendor Library](#working-area-vendor-lib) | [Kronos](../Library/Kronos/), [tradecanvas](../Library/tradecanvas/), [XGBoost](../Library/xgboost/), [Add-on Skill](Addon/.claude/skills/) | Chỉ đọc và dùng như dependency; không sửa thủ công |
+| [Database](#working-area-database) | Sử dụng SQLite| [**Single Source of Truth**](Notes/WorkingOnRamSaveToDB.md#database-role) cho các [Working Area](#working-area) lưu **[Configuration Setting](Notes/WorkingOnRamSaveToDB.md#system-concept-Configuration-Setting)** và **[Unrecoverable Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Unrecoverable-Data)**  |
+| [Agent Memory](#working-area-agent-mem) | [`skills/memory`](memory/) | Ghi nhớ trung gian, Agents được tùy ý sửa đổi |
+| [Skills và Document](#working-area-document) | [`skills/`](.) | Concept, luật chung, Note và dẫn đường |
+| [Reference-only](#working-area-Reference-only) | Các thư mục còn lại trong [repository root](../) | Chỉ tham khảo, không chỉnh sửa |
 
 ### EA Module <a id="working-area-ea"></a>
 
-- Phạm vi: `D:\MT5-Dev\EA\`, trừ EA Web.
 - Là Parent của các Object trong process EA.
 - Giữ lifecycle, drain [Bus Channel](Notes/Event.md#system-concept-event-channel-bus) và dispatch [Event](Notes/Event.md).
-- Object sở hữu data tự đọc terminal hoặc database và tự fire Event.
 - Không để EA gọi `Refresh` hoặc `OnTimer` thay cho Object.
 - Xem [EA Module AGENTS](../Experts/Anhnt/Example%20EA/4.%20Combination%20EA%20V5/AGENTS.md).
-
-### Python Library <a id="working-area-python-lib"></a>
-
-- Phạm vi: `D:\MT5-Dev\Library\Python\`.
-- Tính toàn bộ [Calculation Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data) cho các cặp trong `Setting_SymbolTF`.
-- Lưu kết quả vào [Database](#working-area-database).
-- Chạy độc lập với EA Module.
-- EA có thể start Python hoặc Python được start thủ công theo [Command](Notes/Command.md#python-library).
-- Communication với EA chủ yếu qua [TCP Socket](Notes/CommunicationNote.md#working-area-communication-channel-TCP-Socket) và Database.
-- Xem [Python Library AGENTS](../Library/Python/AGENTS.md).
 
 ### Vendor Library <a id="working-area-vendor-lib"></a>
 
 - Chỉ đọc và dùng như dependency.
 - Không sửa hoặc cập nhật thủ công source vendor.
 - Khi cần update, dùng [`git pull`](Notes/Command.md#pull-all).
-- Vendor hiện có:
-  - `D:\MT5-Dev\Library\Kronos\`
-  - `D:\MT5-Dev\Library\tradecanvas\`
-  - `D:\MT5-Dev\Library\xgboost\`
-  - `D:\MT5-Dev\skills\Addon\.claude\skills\`
 - Khi thêm Vendor mới, cập nhật đúng thư mục trong `.gitignore`.
 - Thư mục `skills\Addon\.claude\skills\` không phải git repository; update bằng [skills CLI](Notes/Command.md#addon-skills).
 
 ### MT5 Library <a id="working-area-MT5-lib"></a>
 
-- Phạm vi: `D:\MT5-Dev\Library\`, trừ Python và Vendor Library.
+- Phạm vi: [`Library/`](../Library/) trừ Python và Vendor Library.
 - <a id="mt5-library-base-objects"></a>[Base Class](../Library/Entities/Bases/AGENTS.md).
 - <a id="mt5-library-base-graphic-objects"></a>[Base Class for Graphic](../Library/Entities/GBases/AGENTS.md).
 - <a id="mt5-library-gui-control-object"></a>[Control for GUI](../Library/Entities/Controls/AGENTS.md).
@@ -105,11 +80,12 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 - [Setting](../Library/Entities/Settings/AGENTS.md).
 - [Collection and Setting Manager](../Library/Collections/AGENTS.md).
 - <a id="mt5-library-working-with-chart"></a>[Working with Chart](../Library/Entities/Chart/AGENTS.md).
-- <a id="mt5-library-objects"></a>Object được khai báo trong `ENUM_OBJECT_DE_TYPE` tại `D:\MT5-Dev\Library\Entities\Defines\CommonDefines.mqh`.
-- <a id="mt5-library-eventDefine"></a>Event được khai báo trong `D:\MT5-Dev\Library\Entities\Defines\EventDefines.mqh`.
+- <a id="mt5-library-objects"></a>Object được khai báo trong `ENUM_OBJECT_DE_TYPE` tại [CommonDefines.mqh](../Library/Entities/Defines/CommonDefines.mqh).
+- <a id="mt5-library-eventDefine"></a>Event được khai báo trong [EventDefines.mqh](../Library/Entities/Defines/EventDefines.mqh).
 
 ### Database <a id="working-area-database"></a>
-- Database được dùng làm **Single Source of Truth (SoT)** liệu dùng chung giữa các [Working Area]
+
+- Database là **Source of Truth (SoT)** cho dữ liệu dùng chung giữa các [Working Area](#working-area); khi [Configuration Setting](Notes/WorkingOnRamSaveToDB.md#system-concept-Configuration-Setting) thay đổi, các Working Area liên quan được thông báo để đọc lại từ Database. Các loại dữ liệu gồm [Unrecoverable Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Unrecoverable-Data), [Configuration Setting](Notes/WorkingOnRamSaveToDB.md#system-concept-Configuration-Setting) và [Calculation Data](Notes/WorkingOnRamSaveToDB.md#system-concept-Calculation-Data).
 - SQLite runtime share của EA V6 nằm tại:
   - `<MT5_EA_DATABASE>\`
   - `<MT5_TERMINAL_DATA>\MQL5\Files\EA V6 SQLLite\Database`
@@ -120,12 +96,12 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 
 ### Agent Memory <a id="working-area-agent-mem"></a>
 
-- Thư mục: `D:\MT5-Dev\skills\memory`.
+- Thư mục: [`skills/memory`](memory/).
 - Có thể ghi hoặc đọc dữ liệu memory tại đây.
 
 ### Skills và Document <a id="working-area-document"></a>
 
-- `D:\MT5-Dev\skills\` chứa Concept, luật chung, dẫn đường và document implementation.
+- [`skills/`](.) chứa Concept, luật chung, dẫn đường và document implementation.
 - `AGENTS.md` trong thư mục code là child rule:
   - Nêu Implementation, Avoid Bug và việc chưa làm của chính Working Area.
   - Đọc rule của thư mục trước khi sửa.
@@ -139,7 +115,7 @@ Khi làm việc trong một thư mục, đọc `AGENTS.md` của thư mục đó
 
 ### Reference-only <a id="working-area-Reference-only"></a>
 
-- Tất cả thư mục khác trong `D:\MT5-Dev\` không thuộc Working Area đã liệt kê là Reference-only.
+- Tất cả thư mục khác trong [repository root](../) không thuộc Working Area đã liệt kê là Reference-only.
 - Chỉ mở để tham khảo.
 - Không chỉnh sửa.
 - Concept đã port sang System cần đối chiếu khi thấy mâu thuẫn với source gốc.

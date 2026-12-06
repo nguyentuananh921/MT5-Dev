@@ -153,3 +153,1607 @@ Kumo Breakout total 1002 bars: rules 3.8 ms, holds+ready 0.1 ms, judge loop 0.2 
 Profitunity total 1002 bars: rules 7.6 ms, holds+ready 0.1 ms, judge loop 0.2 ms
 MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
 Kumo Breakout total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 15.3 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 14.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 15.6 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.3 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 4.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 0.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 5.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 9.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 7.8 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.0 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 12.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 11.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.5 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 8.2 ms, holds+ready 0.2 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 3.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 8.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 12.6 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 9.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 7.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.6 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 6.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 4.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 0.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 4.1 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 23.5 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.5 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 5.2 ms, holds+ready 0.1 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 0.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 14.4 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 11.3 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.2 ms, holds+ready 1.0 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 8.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 3.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 9.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 6.3 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 4.0 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 8.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 10.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 7.3 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 13.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 4.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 9.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 3.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 10.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.0 ms, holds+ready 0.7 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 11.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 16.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.9 ms, holds+ready 2.0 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 10.2 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 14.1 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 7.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 5.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 9.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 3.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 9.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 6.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.9 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.2 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 18.0 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 10.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 8.5 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 7.6 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.1 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.6 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 16.1 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 11.5 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 20.8 ms, holds+ready 0.3 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 7.9 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 6.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.2 ms, holds+ready 0.9 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 3.5 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 6.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 5.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 16.1 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.1 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 17.6 ms, holds+ready 0.7 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 17.5 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 6.0 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.5 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 3.9 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.8 ms, holds+ready 0.0 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 1.4 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.6 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 1.4 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 2.4 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.5 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Kumo Breakout total 1002 bars: rules 1.6 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 0.4 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Kumo Breakout total 1002 bars: rules 1.2 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 14.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.2 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.7 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 5.2 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 9.0 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 17.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 8.6 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 17.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 13.6 ms, holds+ready 0.3 ms, judge loop 4.2 ms
+Profitunity total 1002 bars: rules 24.9 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.1 ms, judge loop 2.5 ms
+Kumo Breakout total 1002 bars: rules 57.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.2 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 17.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 21.3 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 2.2 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.9 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 8.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 7.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 9.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 11.1 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 9.2 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 7.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 13.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 5.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 6.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 9.6 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 4.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 5.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 0.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 6.6 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.3 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 5.6 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.0 ms, judge loop 0.1 ms
+Kumo Breakout total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+Profitunity total 1002 bars: rules 4.6 ms, holds+ready 0.1 ms, judge loop 0.1 ms
+MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 10.2 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 8.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.6 ms, holds+ready 0.3 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 86.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 60.0 ms, holds+ready 10.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 76.3 ms, holds+ready 0.7 ms, judge loop 11.6 ms
+Profitunity total 1002 bars: rules 98.8 ms, holds+ready 3.6 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 5.1 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 79.9 ms, holds+ready 0.5 ms, judge loop 7.8 ms
+Profitunity total 1002 bars: rules 137.7 ms, holds+ready 0.4 ms, judge loop 2.1 ms
+MA Crossover total 1002 bars: rules 67.0 ms, holds+ready 0.2 ms, judge loop 1.9 ms
+Kumo Breakout total 1002 bars: rules 62.3 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 118.9 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 18.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 100.2 ms, holds+ready 0.3 ms, judge loop 8.3 ms
+Profitunity total 1002 bars: rules 63.9 ms, holds+ready 3.3 ms, judge loop 1.6 ms
+MA Crossover total 1002 bars: rules 10.4 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 23.0 ms, holds+ready 0.3 ms, judge loop 4.0 ms
+Profitunity total 1002 bars: rules 117.5 ms, holds+ready 0.4 ms, judge loop 2.7 ms
+MA Crossover total 1002 bars: rules 28.8 ms, holds+ready 0.2 ms, judge loop 5.0 ms
+Kumo Breakout total 1002 bars: rules 26.0 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 36.1 ms, holds+ready 0.8 ms, judge loop 2.4 ms
+MA Crossover total 1002 bars: rules 6.6 ms, holds+ready 0.3 ms, judge loop 2.1 ms
+Kumo Breakout total 1002 bars: rules 15.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 41.8 ms, holds+ready 0.5 ms, judge loop 1.7 ms
+MA Crossover total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 19.1 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.0 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 13.9 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 19.3 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.8 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 10.4 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 11.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.0 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 8.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 5.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 22.0 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 11.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 21.4 ms, holds+ready 0.2 ms, judge loop 3.7 ms
+Profitunity total 1002 bars: rules 285.4 ms, holds+ready 0.5 ms, judge loop 16.9 ms
+MA Crossover total 1002 bars: rules 99.7 ms, holds+ready 0.5 ms, judge loop 15.4 ms
+Kumo Breakout total 1002 bars: rules 158.7 ms, holds+ready 0.4 ms, judge loop 6.4 ms
+Profitunity total 1002 bars: rules 171.4 ms, holds+ready 0.7 ms, judge loop 8.0 ms
+MA Crossover total 1002 bars: rules 56.6 ms, holds+ready 0.8 ms, judge loop 14.7 ms
+Kumo Breakout total 1002 bars: rules 95.2 ms, holds+ready 0.5 ms, judge loop 8.4 ms
+Profitunity total 1002 bars: rules 145.4 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 29.2 ms, holds+ready 4.8 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 31.6 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 219.8 ms, holds+ready 0.4 ms, judge loop 18.2 ms
+MA Crossover total 1002 bars: rules 77.4 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 127.4 ms, holds+ready 0.6 ms, judge loop 20.9 ms
+Profitunity total 1002 bars: rules 39.6 ms, holds+ready 0.6 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 6.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 17.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 27.9 ms, holds+ready 0.4 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 15.4 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 34.5 ms, holds+ready 0.3 ms, judge loop 2.5 ms
+MA Crossover total 1002 bars: rules 9.3 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 22.5 ms, holds+ready 0.4 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 36.3 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 9.5 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 22.6 ms, holds+ready 0.5 ms, judge loop 3.7 ms
+Profitunity total 1002 bars: rules 58.5 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 12.0 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 28.0 ms, holds+ready 0.4 ms, judge loop 2.3 ms
+Profitunity total 1002 bars: rules 30.0 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 19.6 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 18.4 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 28.8 ms, holds+ready 0.4 ms, judge loop 1.7 ms
+MA Crossover total 1002 bars: rules 3.8 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 13.9 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 28.9 ms, holds+ready 0.6 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 3.2 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 34.9 ms, holds+ready 1.1 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 14.7 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 29.8 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 51.4 ms, holds+ready 0.7 ms, judge loop 4.1 ms
+MA Crossover total 1002 bars: rules 9.0 ms, holds+ready 0.3 ms, judge loop 2.2 ms
+Kumo Breakout total 1002 bars: rules 33.7 ms, holds+ready 0.4 ms, judge loop 1.9 ms
+Profitunity total 1002 bars: rules 44.9 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 8.4 ms, holds+ready 0.4 ms, judge loop 1.8 ms
+Kumo Breakout total 1002 bars: rules 14.3 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 139.8 ms, holds+ready 0.7 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 91.7 ms, holds+ready 0.2 ms, judge loop 15.5 ms
+Kumo Breakout total 1002 bars: rules 97.7 ms, holds+ready 8.8 ms, judge loop 10.2 ms
+Profitunity total 1002 bars: rules 31.7 ms, holds+ready 0.5 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 3.4 ms
+Kumo Breakout total 1002 bars: rules 19.6 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 155.0 ms, holds+ready 0.4 ms, judge loop 7.9 ms
+MA Crossover total 1002 bars: rules 19.5 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 109.9 ms, holds+ready 0.4 ms, judge loop 5.8 ms
+Profitunity total 1002 bars: rules 128.8 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 35.8 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 207.6 ms, holds+ready 0.4 ms, judge loop 23.3 ms
+Profitunity total 1002 bars: rules 32.1 ms, holds+ready 2.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 8.3 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 17.1 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 28.6 ms, holds+ready 0.7 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 12.0 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 9.2 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 14.5 ms, holds+ready 2.1 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 23.2 ms, holds+ready 0.7 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 16.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 16.7 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 12.6 ms, holds+ready 0.4 ms, judge loop 1.3 ms
+Profitunity total 1002 bars: rules 17.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.5 ms, judge loop 1.7 ms
+Profitunity total 1002 bars: rules 53.0 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.3 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 16.0 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 76.9 ms, holds+ready 4.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 33.4 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 58.1 ms, holds+ready 1.6 ms, judge loop 6.8 ms
+Profitunity total 1002 bars: rules 66.0 ms, holds+ready 1.0 ms, judge loop 1.5 ms
+MA Crossover total 1002 bars: rules 15.9 ms, holds+ready 1.4 ms, judge loop 3.6 ms
+Kumo Breakout total 1002 bars: rules 63.3 ms, holds+ready 0.4 ms, judge loop 4.9 ms
+Profitunity total 1002 bars: rules 88.3 ms, holds+ready 0.6 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 17.7 ms, holds+ready 5.0 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 63.6 ms, holds+ready 0.4 ms, judge loop 3.2 ms
+Profitunity total 1002 bars: rules 95.3 ms, holds+ready 0.6 ms, judge loop 4.5 ms
+MA Crossover total 1002 bars: rules 31.2 ms, holds+ready 8.2 ms, judge loop 8.8 ms
+Kumo Breakout total 1002 bars: rules 46.0 ms, holds+ready 0.5 ms, judge loop 2.0 ms
+Profitunity total 1002 bars: rules 202.3 ms, holds+ready 3.2 ms, judge loop 1.3 ms
+MA Crossover total 1002 bars: rules 15.7 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 48.3 ms, holds+ready 2.7 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 151.1 ms, holds+ready 0.9 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 39.9 ms, holds+ready 0.3 ms, judge loop 7.4 ms
+Kumo Breakout total 1002 bars: rules 65.0 ms, holds+ready 0.4 ms, judge loop 2.0 ms
+Profitunity total 1002 bars: rules 68.5 ms, holds+ready 0.4 ms, judge loop 10.3 ms
+MA Crossover total 1002 bars: rules 26.8 ms, holds+ready 0.7 ms, judge loop 2.4 ms
+Kumo Breakout total 1002 bars: rules 57.2 ms, holds+ready 0.4 ms, judge loop 3.4 ms
+Profitunity total 1002 bars: rules 218.5 ms, holds+ready 0.6 ms, judge loop 16.6 ms
+MA Crossover total 1002 bars: rules 25.2 ms, holds+ready 7.9 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 100.2 ms, holds+ready 21.2 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 305.4 ms, holds+ready 13.7 ms, judge loop 9.8 ms
+MA Crossover total 1002 bars: rules 45.9 ms, holds+ready 8.1 ms, judge loop 1.9 ms
+Kumo Breakout total 1002 bars: rules 73.7 ms, holds+ready 0.4 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 208.3 ms, holds+ready 0.6 ms, judge loop 34.7 ms
+MA Crossover total 1002 bars: rules 40.3 ms, holds+ready 0.2 ms, judge loop 8.0 ms
+Kumo Breakout total 1002 bars: rules 117.4 ms, holds+ready 12.4 ms, judge loop 10.0 ms
+Profitunity total 1002 bars: rules 137.8 ms, holds+ready 4.9 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 25.2 ms, holds+ready 5.5 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 54.8 ms, holds+ready 0.4 ms, judge loop 7.2 ms
+Profitunity total 1002 bars: rules 30.6 ms, holds+ready 0.5 ms, judge loop 1.5 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 1.7 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 14.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 27.1 ms, holds+ready 0.5 ms, judge loop 1.9 ms
+MA Crossover total 1002 bars: rules 3.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 10.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 26.3 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 5.3 ms, holds+ready 0.2 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 19.8 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 29.4 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 15.9 ms, holds+ready 0.9 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 15.5 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 10.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 9.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 8.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.6 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 14.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 6.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 12.1 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 12.9 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 16.2 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 20.7 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 10.7 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 16.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.2 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 18.6 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 11.5 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 27.3 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.7 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 18.2 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 9.2 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 16.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.8 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 17.4 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 17.0 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 18.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 8.5 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 14.9 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 24.5 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 13.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 22.1 ms, holds+ready 0.7 ms, judge loop 1.6 ms
+MA Crossover total 1002 bars: rules 4.5 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 26.3 ms, holds+ready 0.7 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 15.3 ms, holds+ready 0.6 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 29.8 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 36.0 ms, holds+ready 4.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 17.1 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 22.5 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 10.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.0 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 5.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 11.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.9 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 24.5 ms, holds+ready 0.8 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 13.2 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 21.8 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 10.9 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 85.8 ms, holds+ready 1.0 ms, judge loop 4.2 ms
+MA Crossover total 1002 bars: rules 11.2 ms, holds+ready 0.3 ms, judge loop 2.8 ms
+Kumo Breakout total 1002 bars: rules 26.1 ms, holds+ready 0.4 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 32.7 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 16.6 ms, holds+ready 0.4 ms, judge loop 2.5 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.5 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.2 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 12.9 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 7.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 16.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 7.5 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 9.6 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 14.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 13.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 11.8 ms, holds+ready 0.5 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 21.5 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 20.4 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 6.4 ms, holds+ready 0.2 ms, judge loop 2.1 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.7 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 19.5 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 12.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 24.4 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.6 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 5.5 ms, holds+ready 0.7 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 13.5 ms, holds+ready 0.4 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 5.6 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 9.0 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 13.6 ms, holds+ready 0.2 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 17.7 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 9.9 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 17.2 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 10.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 15.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.6 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 14.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.6 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 14.7 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 16.6 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.8 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 7.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 11.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 17.3 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 15.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.7 ms, holds+ready 1.1 ms, judge loop 1.3 ms
+Profitunity total 1002 bars: rules 15.2 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.0 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.1 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 22.8 ms, holds+ready 0.2 ms, judge loop 2.6 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.3 ms, judge loop 3.2 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.1 ms, judge loop 2.1 ms
+Profitunity total 1002 bars: rules 22.3 ms, holds+ready 0.7 ms, judge loop 1.5 ms
+MA Crossover total 1002 bars: rules 6.8 ms, holds+ready 0.3 ms, judge loop 1.9 ms
+Kumo Breakout total 1002 bars: rules 19.1 ms, holds+ready 1.0 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 20.3 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.4 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 13.1 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 16.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 42.7 ms, holds+ready 0.6 ms, judge loop 1.7 ms
+MA Crossover total 1002 bars: rules 9.2 ms, holds+ready 0.1 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 21.8 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 29.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 9.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 2.4 ms
+Kumo Breakout total 1002 bars: rules 14.6 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 19.7 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 12.9 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 28.2 ms, holds+ready 0.5 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 20.5 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 4.7 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 17.4 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1500 bars: rules 9.6 ms, holds+ready 0.7 ms, judge loop 0.4 ms
+Profitunity total 1500 bars: rules 9.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1500 bars: rules 9.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1500 bars: rules 11.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1500 bars: rules 8.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1500 bars: rules 9.8 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1500 bars: rules 13.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1500 bars: rules 6.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1500 bars: rules 10.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1500 bars: rules 16.4 ms, holds+ready 1.2 ms, judge loop 1.6 ms
+Profitunity total 1027 bars: rules 39.8 ms, holds+ready 0.6 ms, judge loop 0.7 ms
+Profitunity total 1027 bars: rules 42.4 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1027 bars: rules 4.5 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+MA Crossover total 1027 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1027 bars: rules 17.5 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1027 bars: rules 13.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1006 bars: rules 17.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1006 bars: rules 3.6 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Profitunity total 1006 bars: rules 20.0 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1006 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1006 bars: rules 11.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Kumo Breakout total 1006 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 17.5 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 24.9 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 6.5 ms, holds+ready 0.1 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 16.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.7 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1027 bars: rules 11.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1027 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1027 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1006 bars: rules 14.8 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1006 bars: rules 3.4 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1006 bars: rules 5.9 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 15.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 23.1 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.2 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 9.6 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 9.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 22.6 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.0 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 14.6 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 99.5 ms, holds+ready 0.4 ms, judge loop 5.1 ms
+MA Crossover total 1002 bars: rules 17.6 ms, holds+ready 0.2 ms, judge loop 4.8 ms
+Kumo Breakout total 1002 bars: rules 78.5 ms, holds+ready 11.0 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 81.6 ms, holds+ready 2.7 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 14.6 ms, holds+ready 0.3 ms, judge loop 4.6 ms
+Kumo Breakout total 1002 bars: rules 46.1 ms, holds+ready 0.4 ms, judge loop 1.7 ms
+Profitunity total 1002 bars: rules 54.2 ms, holds+ready 1.8 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 14.3 ms, holds+ready 1.6 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 37.9 ms, holds+ready 0.5 ms, judge loop 1.3 ms
+Profitunity total 1002 bars: rules 240.4 ms, holds+ready 3.8 ms, judge loop 5.4 ms
+MA Crossover total 1002 bars: rules 22.4 ms, holds+ready 0.9 ms, judge loop 7.3 ms
+Kumo Breakout total 1002 bars: rules 220.0 ms, holds+ready 0.4 ms, judge loop 11.7 ms
+Profitunity total 1002 bars: rules 205.1 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 26.0 ms, holds+ready 0.3 ms, judge loop 4.9 ms
+Kumo Breakout total 1002 bars: rules 59.1 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 130.4 ms, holds+ready 0.5 ms, judge loop 3.1 ms
+MA Crossover total 1002 bars: rules 75.8 ms, holds+ready 0.2 ms, judge loop 2.7 ms
+Kumo Breakout total 1002 bars: rules 195.6 ms, holds+ready 0.4 ms, judge loop 7.3 ms
+Profitunity total 1002 bars: rules 5.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 12.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.8 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 16.7 ms, holds+ready 0.6 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 4.5 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 10.6 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 16.2 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.6 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 13.4 ms, holds+ready 0.3 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 5.1 ms, holds+ready 0.3 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 15.9 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 4.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 19.6 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 9.2 ms, holds+ready 0.3 ms, judge loop 2.1 ms
+Kumo Breakout total 1002 bars: rules 16.4 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 27.4 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 14.5 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 64.0 ms, holds+ready 1.4 ms, judge loop 1.5 ms
+MA Crossover total 1002 bars: rules 7.7 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 21.2 ms, holds+ready 0.5 ms, judge loop 1.8 ms
+Profitunity total 1002 bars: rules 51.7 ms, holds+ready 0.9 ms, judge loop 1.6 ms
+MA Crossover total 1002 bars: rules 4.4 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 12.1 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 24.4 ms, holds+ready 5.2 ms, judge loop 7.6 ms
+MA Crossover total 1002 bars: rules 10.6 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 131.8 ms, holds+ready 0.3 ms, judge loop 7.1 ms
+Profitunity total 1002 bars: rules 154.0 ms, holds+ready 11.8 ms, judge loop 2.0 ms
+MA Crossover total 1002 bars: rules 21.7 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 27.2 ms, holds+ready 0.4 ms, judge loop 2.5 ms
+Profitunity total 1002 bars: rules 31.5 ms, holds+ready 0.5 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.4 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 14.5 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 40.1 ms, holds+ready 0.6 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 11.4 ms, holds+ready 2.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 37.5 ms, holds+ready 0.8 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 29.6 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 19.9 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 13.2 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 41.1 ms, holds+ready 3.1 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 13.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 34.1 ms, holds+ready 0.5 ms, judge loop 4.1 ms
+Profitunity total 1002 bars: rules 55.2 ms, holds+ready 0.6 ms, judge loop 3.8 ms
+MA Crossover total 1002 bars: rules 13.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 14.3 ms, holds+ready 0.6 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 141.0 ms, holds+ready 2.4 ms, judge loop 5.4 ms
+MA Crossover total 1002 bars: rules 32.6 ms, holds+ready 0.4 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 85.8 ms, holds+ready 0.3 ms, judge loop 4.4 ms
+Profitunity total 1002 bars: rules 290.2 ms, holds+ready 0.5 ms, judge loop 14.2 ms
+MA Crossover total 1002 bars: rules 14.4 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 66.5 ms, holds+ready 0.5 ms, judge loop 3.0 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 12.1 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 6.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.3 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 5.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 22.9 ms, holds+ready 1.1 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 17.7 ms, holds+ready 0.2 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 2.5 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 291.5 ms, holds+ready 0.8 ms, judge loop 12.1 ms
+MA Crossover total 1002 bars: rules 75.0 ms, holds+ready 1.0 ms, judge loop 9.7 ms
+Kumo Breakout total 1002 bars: rules 96.0 ms, holds+ready 5.4 ms, judge loop 2.2 ms
+Profitunity total 1002 bars: rules 147.1 ms, holds+ready 0.5 ms, judge loop 5.1 ms
+MA Crossover total 1002 bars: rules 16.8 ms, holds+ready 0.2 ms, judge loop 7.7 ms
+Kumo Breakout total 1002 bars: rules 86.8 ms, holds+ready 0.4 ms, judge loop 7.0 ms
+Profitunity total 1002 bars: rules 18.2 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.1 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 10.9 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.7 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 2.7 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 11.7 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 10.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.7 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 4.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 3.9 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 7.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 4.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 9.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.4 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 7.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 7.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 9.5 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 4.5 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 7.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 6.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 6.0 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 16.4 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 10.8 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 5.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 23.7 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.0 ms, holds+ready 0.1 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 36.1 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 7.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 28.7 ms, holds+ready 0.3 ms, judge loop 2.6 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 1.4 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 7.7 ms, holds+ready 0.6 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 15.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 36.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 24.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 8.8 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 9.1 ms, holds+ready 0.2 ms, judge loop 2.5 ms
+Profitunity total 1002 bars: rules 36.3 ms, holds+ready 0.7 ms, judge loop 2.7 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 20.0 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.7 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 21.1 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.3 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 8.1 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 21.4 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 10.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 30.4 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 11.5 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 20.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 13.6 ms, holds+ready 0.3 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 51.5 ms, holds+ready 1.0 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 8.5 ms, holds+ready 0.8 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 23.8 ms, holds+ready 1.9 ms, judge loop 1.7 ms
+Profitunity total 1002 bars: rules 39.2 ms, holds+ready 0.7 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 9.6 ms, holds+ready 0.4 ms, judge loop 2.4 ms
+Kumo Breakout total 1002 bars: rules 20.2 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 26.6 ms, holds+ready 0.4 ms, judge loop 3.0 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 15.6 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 35.6 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.9 ms, holds+ready 0.4 ms, judge loop 2.0 ms
+Kumo Breakout total 1002 bars: rules 20.4 ms, holds+ready 0.5 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 27.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 15.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.3 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 21.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 9.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.5 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 26.8 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 17.1 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 10.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 3.2 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 26.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 17.9 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 9.9 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 17.3 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 3.4 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 9.1 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 16.1 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 4.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 18.7 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 10.1 ms, holds+ready 0.5 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 19.8 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 18.7 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 10.1 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 15.7 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.1 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 9.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 16.3 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.8 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 14.8 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 22.8 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 5.2 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 10.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.3 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 8.9 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 10.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 14.0 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 21.3 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 14.1 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 4.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 37.5 ms, holds+ready 0.9 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 8.1 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 12.4 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 10.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 8.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 28.8 ms, holds+ready 0.8 ms, judge loop 1.7 ms
+MA Crossover total 1002 bars: rules 6.0 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 13.5 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 30.6 ms, holds+ready 0.3 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 7.4 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 25.7 ms, holds+ready 1.8 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.2 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 10.4 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 26.9 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 35.1 ms, holds+ready 0.5 ms, judge loop 2.7 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 10.7 ms, holds+ready 0.4 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 24.3 ms, holds+ready 1.0 ms, judge loop 3.1 ms
+MA Crossover total 1002 bars: rules 4.8 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 16.1 ms, holds+ready 0.5 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 34.7 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.8 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 17.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 9.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 13.9 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 22.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 12.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 7.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.7 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 9.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 23.3 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 8.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 21.9 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 9.9 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 6.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 4.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 11.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 22.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.2 ms, holds+ready 0.3 ms, judge loop 1.9 ms
+Kumo Breakout total 1002 bars: rules 5.8 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 19.8 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 7.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 20.6 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 18.1 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.8 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.1 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 7.3 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 17.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 5.1 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 20.8 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 12.1 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 14.6 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 19.6 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.7 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 33.9 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 15.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 8.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.5 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 8.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 14.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 4.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 10.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.5 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.3 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 18.0 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 10.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.8 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 16.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 11.9 ms, holds+ready 0.6 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 25.5 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.9 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 11.2 ms, holds+ready 4.4 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 30.9 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.9 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 10.2 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 11.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 7.5 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.4 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 16.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 9.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 15.4 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.4 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 26.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 22.9 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.3 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 13.4 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 28.8 ms, holds+ready 0.5 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 5.0 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 10.5 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 22.3 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 10.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 11.5 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 20.4 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 1.9 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 13.7 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.7 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 17.4 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.3 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 13.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 18.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 4.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.6 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 18.3 ms, holds+ready 0.4 ms, judge loop 1.3 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 5.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 18.8 ms, holds+ready 1.1 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 1.8 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 19.4 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 15.8 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 21.8 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 2.8 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 12.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 19.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 12.8 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 20.3 ms, holds+ready 0.6 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 8.8 ms, holds+ready 0.6 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 11.3 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 22.7 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 9.9 ms, holds+ready 0.5 ms, judge loop 2.3 ms
+Profitunity total 1002 bars: rules 15.0 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.2 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 15.0 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.8 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.3 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.2 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.1 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.3 ms, holds+ready 0.5 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 11.3 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 14.1 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.6 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 8.8 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 11.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 3.1 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 7.8 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 15.9 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.6 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 4.9 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 14.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 6.4 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 13.1 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 9.5 ms, holds+ready 0.5 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 10.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 6.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 9.2 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 10.2 ms, holds+ready 0.4 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 19.3 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.0 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 5.7 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 8.6 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 6.5 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 30.4 ms, holds+ready 0.3 ms, judge loop 1.3 ms
+MA Crossover total 1002 bars: rules 4.4 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 11.0 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 25.1 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 4.5 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 8.5 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 71.4 ms, holds+ready 0.3 ms, judge loop 2.0 ms
+MA Crossover total 1002 bars: rules 89.5 ms, holds+ready 0.2 ms, judge loop 23.6 ms
+Kumo Breakout total 1002 bars: rules 62.0 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 108.3 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 37.2 ms, holds+ready 10.1 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 48.5 ms, holds+ready 0.8 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 111.3 ms, holds+ready 0.5 ms, judge loop 5.7 ms
+MA Crossover total 1002 bars: rules 24.0 ms, holds+ready 6.8 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 66.2 ms, holds+ready 0.4 ms, judge loop 4.8 ms
+Profitunity total 1002 bars: rules 94.1 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 13.6 ms, holds+ready 0.9 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 26.1 ms, holds+ready 0.6 ms, judge loop 1.3 ms
+Profitunity total 1002 bars: rules 427.8 ms, holds+ready 46.5 ms, judge loop 31.6 ms
+MA Crossover total 1002 bars: rules 38.4 ms, holds+ready 0.2 ms, judge loop 47.7 ms
+Kumo Breakout total 1002 bars: rules 147.1 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 374.6 ms, holds+ready 1.5 ms, judge loop 13.8 ms
+MA Crossover total 1002 bars: rules 44.5 ms, holds+ready 0.2 ms, judge loop 9.4 ms
+Kumo Breakout total 1002 bars: rules 146.1 ms, holds+ready 12.3 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 568.6 ms, holds+ready 7.2 ms, judge loop 12.3 ms
+MA Crossover total 1002 bars: rules 42.0 ms, holds+ready 21.5 ms, judge loop 19.1 ms
+Kumo Breakout total 1002 bars: rules 147.3 ms, holds+ready 0.5 ms, judge loop 18.4 ms
+Profitunity total 1002 bars: rules 331.8 ms, holds+ready 0.5 ms, judge loop 1.3 ms
+MA Crossover total 1002 bars: rules 276.0 ms, holds+ready 32.0 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 148.5 ms, holds+ready 0.4 ms, judge loop 13.9 ms
+Profitunity total 1002 bars: rules 326.9 ms, holds+ready 12.2 ms, judge loop 16.8 ms
+MA Crossover total 1002 bars: rules 178.9 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 308.4 ms, holds+ready 21.9 ms, judge loop 2.4 ms
+Profitunity total 1002 bars: rules 317.3 ms, holds+ready 25.0 ms, judge loop 30.6 ms
+MA Crossover total 1002 bars: rules 55.4 ms, holds+ready 0.3 ms, judge loop 44.0 ms
+Kumo Breakout total 1002 bars: rules 627.7 ms, holds+ready 73.2 ms, judge loop 2.9 ms
+Profitunity total 1002 bars: rules 654.3 ms, holds+ready 21.0 ms, judge loop 1.3 ms
+MA Crossover total 1002 bars: rules 130.7 ms, holds+ready 0.3 ms, judge loop 1.7 ms
+Kumo Breakout total 1002 bars: rules 336.2 ms, holds+ready 1.1 ms, judge loop 20.8 ms
+Profitunity total 1002 bars: rules 573.3 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 309.3 ms, holds+ready 0.2 ms, judge loop 3.2 ms
+Kumo Breakout total 1002 bars: rules 568.2 ms, holds+ready 31.4 ms, judge loop 41.0 ms
+Profitunity total 1002 bars: rules 167.1 ms, holds+ready 0.5 ms, judge loop 9.5 ms
+MA Crossover total 1002 bars: rules 49.6 ms, holds+ready 0.3 ms, judge loop 7.3 ms
+Kumo Breakout total 1002 bars: rules 71.4 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 168.0 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 96.6 ms, holds+ready 0.3 ms, judge loop 21.1 ms
+Kumo Breakout total 1002 bars: rules 117.2 ms, holds+ready 1.0 ms, judge loop 8.7 ms
+Profitunity total 1002 bars: rules 145.4 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 21.6 ms, holds+ready 0.6 ms, judge loop 7.1 ms
+Kumo Breakout total 1002 bars: rules 142.9 ms, holds+ready 0.4 ms, judge loop 25.0 ms
+Profitunity total 1002 bars: rules 173.0 ms, holds+ready 0.6 ms, judge loop 6.3 ms
+MA Crossover total 1002 bars: rules 40.0 ms, holds+ready 1.2 ms, judge loop 9.2 ms
+Kumo Breakout total 1002 bars: rules 150.2 ms, holds+ready 0.4 ms, judge loop 20.1 ms
+Profitunity total 1002 bars: rules 256.3 ms, holds+ready 0.8 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 22.5 ms, holds+ready 0.3 ms, judge loop 5.4 ms
+Kumo Breakout total 1002 bars: rules 80.3 ms, holds+ready 5.8 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 146.9 ms, holds+ready 3.7 ms, judge loop 1.9 ms
+MA Crossover total 1002 bars: rules 22.4 ms, holds+ready 0.3 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 121.6 ms, holds+ready 0.5 ms, judge loop 5.4 ms
+Profitunity total 1002 bars: rules 91.8 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 17.0 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 44.2 ms, holds+ready 0.5 ms, judge loop 3.9 ms
+Profitunity total 1002 bars: rules 78.3 ms, holds+ready 1.6 ms, judge loop 3.5 ms
+MA Crossover total 1002 bars: rules 13.5 ms, holds+ready 0.3 ms, judge loop 4.5 ms
+Kumo Breakout total 1002 bars: rules 56.7 ms, holds+ready 7.0 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 66.9 ms, holds+ready 2.9 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 7.7 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 41.2 ms, holds+ready 0.4 ms, judge loop 3.8 ms
+Profitunity total 1002 bars: rules 93.5 ms, holds+ready 5.0 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 18.2 ms, holds+ready 0.2 ms, judge loop 5.5 ms
+Kumo Breakout total 1002 bars: rules 75.6 ms, holds+ready 0.4 ms, judge loop 10.0 ms
+Profitunity total 1500 bars: rules 54.7 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 34.7 ms, holds+ready 1.1 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.3 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 21.3 ms, holds+ready 0.5 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 31.9 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 4.3 ms, holds+ready 0.3 ms, judge loop 2.0 ms
+Kumo Breakout total 1002 bars: rules 16.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 19.1 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 8.2 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.3 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 5.6 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 10.6 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 15.6 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 7.7 ms, holds+ready 0.3 ms, judge loop 1.7 ms
+Kumo Breakout total 1002 bars: rules 17.5 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 24.2 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.2 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 11.7 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 17.9 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 9.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 13.8 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 12.3 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 12.4 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 18.5 ms, holds+ready 0.5 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.7 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 13.0 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 16.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+MA Crossover total 1002 bars: rules 4.5 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 5.1 ms, holds+ready 0.2 ms, judge loop 0.3 ms
+Profitunity total 1002 bars: rules 26.9 ms, holds+ready 0.3 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 12.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 19.8 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.4 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 13.9 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 14.5 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.9 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 10.3 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 10.3 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 4.0 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 14.9 ms, holds+ready 0.8 ms, judge loop 1.3 ms
+Profitunity total 1002 bars: rules 22.4 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 2.3 ms, holds+ready 0.1 ms, judge loop 0.5 ms
+Kumo Breakout total 1002 bars: rules 7.7 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 254.2 ms, holds+ready 0.4 ms, judge loop 13.5 ms
+MA Crossover total 1002 bars: rules 33.7 ms, holds+ready 0.3 ms, judge loop 7.5 ms
+Kumo Breakout total 1002 bars: rules 60.4 ms, holds+ready 5.5 ms, judge loop 2.0 ms
+Profitunity total 1002 bars: rules 128.9 ms, holds+ready 2.1 ms, judge loop 3.5 ms
+MA Crossover total 1002 bars: rules 58.3 ms, holds+ready 0.4 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 108.6 ms, holds+ready 9.6 ms, judge loop 9.3 ms
+Profitunity total 1002 bars: rules 395.1 ms, holds+ready 22.5 ms, judge loop 20.8 ms
+MA Crossover total 1002 bars: rules 65.9 ms, holds+ready 0.3 ms, judge loop 16.3 ms
+Kumo Breakout total 1002 bars: rules 138.0 ms, holds+ready 7.8 ms, judge loop 8.4 ms
+Profitunity total 1002 bars: rules 220.0 ms, holds+ready 0.5 ms, judge loop 9.1 ms
+MA Crossover total 1002 bars: rules 34.8 ms, holds+ready 0.3 ms, judge loop 8.6 ms
+Kumo Breakout total 1002 bars: rules 153.4 ms, holds+ready 9.3 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 431.5 ms, holds+ready 1.0 ms, judge loop 16.3 ms
+MA Crossover total 1002 bars: rules 63.3 ms, holds+ready 10.2 ms, judge loop 10.3 ms
+Kumo Breakout total 1002 bars: rules 153.4 ms, holds+ready 0.7 ms, judge loop 14.6 ms
+Profitunity total 1002 bars: rules 354.1 ms, holds+ready 0.5 ms, judge loop 19.7 ms
+MA Crossover total 1002 bars: rules 33.1 ms, holds+ready 11.3 ms, judge loop 2.4 ms
+Kumo Breakout total 1002 bars: rules 170.7 ms, holds+ready 12.3 ms, judge loop 15.4 ms
+Profitunity total 1002 bars: rules 44.9 ms, holds+ready 0.3 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 4.1 ms, holds+ready 3.5 ms, judge loop 4.0 ms
+Kumo Breakout total 1002 bars: rules 44.9 ms, holds+ready 2.6 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 116.6 ms, holds+ready 3.7 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 10.7 ms, holds+ready 0.3 ms, judge loop 3.9 ms
+Kumo Breakout total 1002 bars: rules 45.0 ms, holds+ready 2.9 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 28.7 ms, holds+ready 2.8 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 1.7 ms
+Kumo Breakout total 1002 bars: rules 12.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 26.9 ms, holds+ready 0.5 ms, judge loop 2.0 ms
+MA Crossover total 1002 bars: rules 4.7 ms, holds+ready 0.4 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 11.9 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 22.7 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.8 ms, holds+ready 0.2 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 16.0 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 24.0 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.7 ms, holds+ready 0.2 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 14.0 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 50.9 ms, holds+ready 0.5 ms, judge loop 52.0 ms
+MA Crossover total 1002 bars: rules 165.5 ms, holds+ready 0.3 ms, judge loop 48.1 ms
+Kumo Breakout total 1002 bars: rules 228.4 ms, holds+ready 19.4 ms, judge loop 14.3 ms
+Profitunity total 1002 bars: rules 203.1 ms, holds+ready 19.2 ms, judge loop 14.4 ms
+MA Crossover total 1002 bars: rules 53.2 ms, holds+ready 0.3 ms, judge loop 6.9 ms
+Kumo Breakout total 1002 bars: rules 106.5 ms, holds+ready 0.4 ms, judge loop 8.0 ms
+Profitunity total 1002 bars: rules 27.7 ms, holds+ready 0.4 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 5.8 ms, holds+ready 0.6 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 9.3 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 21.8 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 12.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 21.8 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.4 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 12.9 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 21.2 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 3.5 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 5.9 ms, holds+ready 0.5 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 102.5 ms, holds+ready 0.8 ms, judge loop 7.5 ms
+MA Crossover total 1002 bars: rules 20.5 ms, holds+ready 0.3 ms, judge loop 1.7 ms
+Kumo Breakout total 1002 bars: rules 70.2 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 130.0 ms, holds+ready 0.6 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 45.6 ms, holds+ready 0.2 ms, judge loop 5.1 ms
+Kumo Breakout total 1002 bars: rules 81.2 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 117.2 ms, holds+ready 0.4 ms, judge loop 5.4 ms
+MA Crossover total 1002 bars: rules 7.3 ms, holds+ready 0.3 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 34.8 ms, holds+ready 0.8 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 50.9 ms, holds+ready 0.6 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 30.7 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 54.8 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 8.1 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 34.7 ms, holds+ready 0.4 ms, judge loop 5.8 ms
+Profitunity total 1002 bars: rules 144.4 ms, holds+ready 4.3 ms, judge loop 1.9 ms
+MA Crossover total 1002 bars: rules 17.4 ms, holds+ready 3.0 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 81.3 ms, holds+ready 0.4 ms, judge loop 5.3 ms
+Profitunity total 1002 bars: rules 20.4 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.2 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 21.5 ms, holds+ready 0.3 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 57.0 ms, holds+ready 0.2 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 4.5 ms, holds+ready 0.3 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 19.6 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 23.3 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.6 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 8.4 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+Profitunity total 1002 bars: rules 8.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 3.8 ms, holds+ready 0.1 ms, judge loop 0.2 ms
+Profitunity total 1002 bars: rules 14.0 ms, holds+ready 0.4 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 3.0 ms, holds+ready 0.1 ms, judge loop 0.3 ms
+Kumo Breakout total 1002 bars: rules 11.6 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 24.5 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+MA Crossover total 1002 bars: rules 2.9 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+Kumo Breakout total 1002 bars: rules 6.8 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 39.8 ms, holds+ready 0.5 ms, judge loop 6.2 ms
+MA Crossover total 1002 bars: rules 6.8 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 16.8 ms, holds+ready 0.3 ms, judge loop 1.7 ms
+Profitunity total 1002 bars: rules 45.0 ms, holds+ready 0.4 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 6.5 ms, holds+ready 0.3 ms, judge loop 3.0 ms
+Kumo Breakout total 1002 bars: rules 20.2 ms, holds+ready 0.5 ms, judge loop 11.5 ms
+Profitunity total 1002 bars: rules 296.5 ms, holds+ready 28.7 ms, judge loop 1.6 ms
+MA Crossover total 1002 bars: rules 80.1 ms, holds+ready 37.2 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 259.4 ms, holds+ready 13.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 168.6 ms, holds+ready 0.9 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 167.9 ms, holds+ready 0.2 ms, judge loop 35.2 ms
+Kumo Breakout total 1002 bars: rules 197.3 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 316.0 ms, holds+ready 0.9 ms, judge loop 10.6 ms
+MA Crossover total 1002 bars: rules 70.3 ms, holds+ready 0.3 ms, judge loop 9.7 ms
+Kumo Breakout total 1002 bars: rules 183.0 ms, holds+ready 0.4 ms, judge loop 37.9 ms
+Profitunity total 1002 bars: rules 387.7 ms, holds+ready 17.1 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 32.8 ms, holds+ready 0.3 ms, judge loop 9.9 ms
+Kumo Breakout total 1002 bars: rules 89.6 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 285.3 ms, holds+ready 20.6 ms, judge loop 1.8 ms
+MA Crossover total 1002 bars: rules 46.6 ms, holds+ready 0.4 ms, judge loop 20.6 ms
+Kumo Breakout total 1002 bars: rules 142.6 ms, holds+ready 12.8 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 143.9 ms, holds+ready 0.4 ms, judge loop 7.4 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 4.9 ms
+Kumo Breakout total 1002 bars: rules 130.6 ms, holds+ready 10.6 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 333.0 ms, holds+ready 7.9 ms, judge loop 33.6 ms
+MA Crossover total 1002 bars: rules 133.3 ms, holds+ready 0.5 ms, judge loop 15.2 ms
+Kumo Breakout total 1002 bars: rules 205.4 ms, holds+ready 0.4 ms, judge loop 10.6 ms
+Profitunity total 1002 bars: rules 432.3 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 84.4 ms, holds+ready 26.6 ms, judge loop 29.7 ms
+Kumo Breakout total 1002 bars: rules 201.6 ms, holds+ready 0.4 ms, judge loop 7.0 ms
+Profitunity total 1002 bars: rules 28.5 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 5.6 ms, holds+ready 0.1 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 10.4 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 29.2 ms, holds+ready 0.2 ms, judge loop 0.7 ms
+MA Crossover total 1002 bars: rules 4.9 ms, holds+ready 0.2 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 14.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 158.4 ms, holds+ready 0.6 ms, judge loop 14.0 ms
+MA Crossover total 1002 bars: rules 39.7 ms, holds+ready 1.2 ms, judge loop 11.4 ms
+Kumo Breakout total 1002 bars: rules 165.0 ms, holds+ready 0.6 ms, judge loop 13.8 ms
+Profitunity total 1002 bars: rules 140.7 ms, holds+ready 9.6 ms, judge loop 4.4 ms
+MA Crossover total 1002 bars: rules 65.4 ms, holds+ready 0.3 ms, judge loop 10.3 ms
+Kumo Breakout total 1002 bars: rules 82.4 ms, holds+ready 0.5 ms, judge loop 7.1 ms
+Profitunity total 1002 bars: rules 158.3 ms, holds+ready 8.9 ms, judge loop 13.4 ms
+MA Crossover total 1002 bars: rules 41.9 ms, holds+ready 0.4 ms, judge loop 12.0 ms
+Kumo Breakout total 1002 bars: rules 63.5 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 101.7 ms, holds+ready 5.0 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 33.4 ms, holds+ready 0.2 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 44.8 ms, holds+ready 0.4 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 23.2 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 3.7 ms, holds+ready 0.3 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 13.1 ms, holds+ready 0.3 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 28.8 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 7.8 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 13.0 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+Profitunity total 1002 bars: rules 26.9 ms, holds+ready 0.6 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 6.4 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 23.6 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+Profitunity total 1002 bars: rules 31.7 ms, holds+ready 0.5 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.5 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 13.4 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 288.2 ms, holds+ready 0.7 ms, judge loop 17.6 ms
+MA Crossover total 1002 bars: rules 18.0 ms, holds+ready 6.7 ms, judge loop 1.0 ms
+Kumo Breakout total 1002 bars: rules 82.7 ms, holds+ready 0.4 ms, judge loop 3.1 ms
+Profitunity total 1002 bars: rules 291.3 ms, holds+ready 0.9 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 57.5 ms, holds+ready 0.2 ms, judge loop 9.1 ms
+Kumo Breakout total 1002 bars: rules 63.4 ms, holds+ready 6.1 ms, judge loop 8.1 ms
+Profitunity total 1002 bars: rules 39.9 ms, holds+ready 1.8 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 9.4 ms, holds+ready 0.3 ms, judge loop 4.0 ms
+Kumo Breakout total 1002 bars: rules 35.4 ms, holds+ready 0.6 ms, judge loop 1.4 ms
+Profitunity total 1002 bars: rules 63.2 ms, holds+ready 3.0 ms, judge loop 4.6 ms
+MA Crossover total 1002 bars: rules 12.4 ms, holds+ready 0.2 ms, judge loop 2.6 ms
+Kumo Breakout total 1002 bars: rules 48.8 ms, holds+ready 0.5 ms, judge loop 4.7 ms
+Profitunity total 1002 bars: rules 198.6 ms, holds+ready 0.8 ms, judge loop 12.0 ms
+MA Crossover total 1002 bars: rules 43.2 ms, holds+ready 0.3 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 72.2 ms, holds+ready 0.4 ms, judge loop 0.8 ms
+Profitunity total 1002 bars: rules 110.8 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 19.5 ms, holds+ready 4.1 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 151.3 ms, holds+ready 1.5 ms, judge loop 13.0 ms
+Profitunity total 1002 bars: rules 18.2 ms, holds+ready 0.6 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 1.5 ms, holds+ready 0.2 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 17.2 ms, holds+ready 0.2 ms, judge loop 0.4 ms
+Profitunity total 1002 bars: rules 18.3 ms, holds+ready 0.2 ms, judge loop 0.5 ms
+MA Crossover total 1002 bars: rules 2.1 ms, holds+ready 0.1 ms, judge loop 0.4 ms
+Kumo Breakout total 1002 bars: rules 12.6 ms, holds+ready 0.4 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 49.3 ms, holds+ready 0.5 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 4.3 ms, holds+ready 0.2 ms, judge loop 0.9 ms
+Kumo Breakout total 1002 bars: rules 22.0 ms, holds+ready 0.4 ms, judge loop 1.5 ms
+Profitunity total 1002 bars: rules 35.6 ms, holds+ready 0.5 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 8.1 ms, holds+ready 0.3 ms, judge loop 1.2 ms
+Kumo Breakout total 1002 bars: rules 13.2 ms, holds+ready 0.3 ms, judge loop 0.7 ms
+Profitunity total 1002 bars: rules 44.5 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 5.9 ms, holds+ready 0.2 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 24.9 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 30.9 ms, holds+ready 1.1 ms, judge loop 0.9 ms
+MA Crossover total 1002 bars: rules 4.6 ms, holds+ready 0.2 ms, judge loop 2.1 ms
+Kumo Breakout total 1002 bars: rules 20.4 ms, holds+ready 0.4 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 127.7 ms, holds+ready 0.4 ms, judge loop 8.0 ms
+MA Crossover total 1002 bars: rules 32.2 ms, holds+ready 0.3 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 24.6 ms, holds+ready 0.6 ms, judge loop 6.2 ms
+Profitunity total 1002 bars: rules 65.5 ms, holds+ready 0.4 ms, judge loop 4.5 ms
+MA Crossover total 1002 bars: rules 13.6 ms, holds+ready 0.2 ms, judge loop 5.5 ms
+Kumo Breakout total 1002 bars: rules 32.8 ms, holds+ready 4.0 ms, judge loop 1.2 ms
+Profitunity total 1002 bars: rules 353.9 ms, holds+ready 4.1 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 109.6 ms, holds+ready 0.5 ms, judge loop 38.5 ms
+Kumo Breakout total 1002 bars: rules 194.2 ms, holds+ready 0.4 ms, judge loop 17.3 ms
+Profitunity total 1002 bars: rules 385.5 ms, holds+ready 9.2 ms, judge loop 1.4 ms
+MA Crossover total 1002 bars: rules 209.4 ms, holds+ready 0.3 ms, judge loop 16.6 ms
+Kumo Breakout total 1002 bars: rules 313.9 ms, holds+ready 23.5 ms, judge loop 1.7 ms
+Profitunity total 1002 bars: rules 842.1 ms, holds+ready 0.5 ms, judge loop 8.1 ms
+MA Crossover total 1002 bars: rules 47.2 ms, holds+ready 18.5 ms, judge loop 15.9 ms
+Kumo Breakout total 1002 bars: rules 100.5 ms, holds+ready 0.5 ms, judge loop 9.8 ms
+Profitunity total 1002 bars: rules 128.5 ms, holds+ready 7.0 ms, judge loop 1.0 ms
+MA Crossover total 1002 bars: rules 24.0 ms, holds+ready 0.3 ms, judge loop 6.1 ms
+Kumo Breakout total 1002 bars: rules 119.5 ms, holds+ready 0.5 ms, judge loop 10.2 ms
+Profitunity total 1002 bars: rules 39.6 ms, holds+ready 0.6 ms, judge loop 1.1 ms
+MA Crossover total 1002 bars: rules 7.0 ms, holds+ready 0.3 ms, judge loop 1.1 ms
+Kumo Breakout total 1002 bars: rules 41.8 ms, holds+ready 0.4 ms, judge loop 4.9 ms
+Profitunity total 1002 bars: rules 68.2 ms, holds+ready 0.3 ms, judge loop 5.1 ms
+MA Crossover total 1002 bars: rules 20.4 ms, holds+ready 3.8 ms, judge loop 0.8 ms
+Kumo Breakout total 1002 bars: rules 26.4 ms, holds+ready 0.5 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 107.6 ms, holds+ready 0.6 ms, judge loop 5.9 ms
+MA Crossover total 1002 bars: rules 42.7 ms, holds+ready 0.7 ms, judge loop 5.7 ms
+Kumo Breakout total 1002 bars: rules 96.7 ms, holds+ready 33.6 ms, judge loop 15.5 ms
+Profitunity total 1002 bars: rules 246.8 ms, holds+ready 0.6 ms, judge loop 3.3 ms
+MA Crossover total 1002 bars: rules 39.0 ms, holds+ready 5.9 ms, judge loop 2.0 ms
+Kumo Breakout total 1002 bars: rules 52.9 ms, holds+ready 3.4 ms, judge loop 4.2 ms
+Profitunity total 1002 bars: rules 112.5 ms, holds+ready 0.6 ms, judge loop 4.0 ms
+MA Crossover total 1002 bars: rules 26.6 ms, holds+ready 0.5 ms, judge loop 3.9 ms
+Kumo Breakout total 1002 bars: rules 139.6 ms, holds+ready 0.7 ms, judge loop 4.5 ms
+Profitunity total 1002 bars: rules 73.1 ms, holds+ready 0.6 ms, judge loop 3.9 ms
+MA Crossover total 1002 bars: rules 37.6 ms, holds+ready 5.4 ms, judge loop 1.4 ms
+Kumo Breakout total 1002 bars: rules 253.0 ms, holds+ready 19.1 ms, judge loop 17.6 ms
+Profitunity total 1002 bars: rules 311.8 ms, holds+ready 7.5 ms, judge loop 9.0 ms
+MA Crossover total 1002 bars: rules 85.4 ms, holds+ready 0.3 ms, judge loop 1.3 ms
+Kumo Breakout total 1002 bars: rules 149.3 ms, holds+ready 0.5 ms, judge loop 7.1 ms
+Profitunity total 1002 bars: rules 380.8 ms, holds+ready 14.9 ms, judge loop 1.7 ms
+MA Crossover total 1002 bars: rules 58.7 ms, holds+ready 0.3 ms, judge loop 2.0 ms
+Kumo Breakout total 1002 bars: rules 215.5 ms, holds+ready 0.5 ms, judge loop 10.6 ms
+Profitunity total 1002 bars: rules 184.3 ms, holds+ready 0.5 ms, judge loop 7.8 ms
+MA Crossover total 1002 bars: rules 72.1 ms, holds+ready 0.5 ms, judge loop 18.7 ms
+Kumo Breakout total 1002 bars: rules 253.4 ms, holds+ready 0.8 ms, judge loop 11.4 ms
+Profitunity total 1002 bars: rules 216.0 ms, holds+ready 11.3 ms, judge loop 1.9 ms
+MA Crossover total 1002 bars: rules 87.0 ms, holds+ready 0.4 ms, judge loop 1.5 ms
+Kumo Breakout total 1002 bars: rules 85.5 ms, holds+ready 0.6 ms, judge loop 7.9 ms
+Profitunity total 1002 bars: rules 176.2 ms, holds+ready 0.6 ms, judge loop 1.2 ms
+MA Crossover total 1002 bars: rules 35.8 ms, holds+ready 0.3 ms, judge loop 6.9 ms
+Kumo Breakout total 1002 bars: rules 129.5 ms, holds+ready 8.8 ms, judge loop 11.5 ms
+Profitunity total 1002 bars: rules 149.5 ms, holds+ready 0.5 ms, judge loop 12.6 ms
+MA Crossover total 1002 bars: rules 30.6 ms, holds+ready 0.4 ms, judge loop 7.6 ms
+Kumo Breakout total 1002 bars: rules 114.1 ms, holds+ready 9.7 ms, judge loop 1.0 ms
+Profitunity total 1002 bars: rules 23.0 ms, holds+ready 0.3 ms, judge loop 0.6 ms
+MA Crossover total 1002 bars: rules 5.0 ms, holds+ready 0.1 ms, judge loop 0.6 ms
+Kumo Breakout total 1002 bars: rules 12.2 ms, holds+ready 0.4 ms, judge loop 0.9 ms
+Profitunity total 1002 bars: rules 29.5 ms, holds+ready 1.2 ms, judge loop 3.3 ms
+MA Crossover total 1002 bars: rules 6.2 ms, holds+ready 0.1 ms, judge loop 4.3 ms
+Kumo Breakout total 1002 bars: rules 13.7 ms, holds+ready 0.3 ms, judge loop 3.8 ms

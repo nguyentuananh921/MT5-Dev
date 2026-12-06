@@ -16,7 +16,7 @@ import MetaTrader5 as mt5
 
 from Infrastructure import sqlite_gateway
 from Infrastructure.mt5_gateway import connect, disconnect, fetch_closed_bars
-from indicators import compute
+from Domain.indicators import compute
 from signals import directions, flips
 
 FOLDER = "Indicator Parity"

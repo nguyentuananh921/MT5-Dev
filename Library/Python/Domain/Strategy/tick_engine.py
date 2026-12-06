@@ -5,7 +5,7 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from Domain.ports import IMarketDataRepository
-import indicators
+from Domain import indicators
 from Domain.Strategy import engine   # event_tf
 
 BUY, SELL = "BUY", "SELL"

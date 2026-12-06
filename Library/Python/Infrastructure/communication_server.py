@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, urlparse
 
 import MetaTrader5 as mt5
 
-import indicators
+from Domain import indicators
 from Infrastructure import communication_hub as hub, python_server_client, sqlite_gateway, mt5_gateway
 from Infrastructure.sqlite_strategy_repository import SQLiteStrategyRepository
 from Application.kronos_forecast import run as run_kronos_forecast

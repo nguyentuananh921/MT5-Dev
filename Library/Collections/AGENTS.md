@@ -8,6 +8,8 @@
   - **Lỗi 2026-12-04: lần đọc đầu phát cả Event của dữ liệu lịch sử cũ**, khiến Tooltip "Trading Action" và log Balance hiện lại toàn bộ lịch sử. Theo quy tắc [`CBaseObj::m_first_start`](../Entities/Bases/AGENTS.md#avoid-bug): `CHistoryCollection` dùng cờ này; `CTradeEventsCollection::Refresh` dùng `m_silent_first` cho 12 chỗ `SendEvent`.
   - Chi tiết ở header class `CBarMarkerCollection`.
  ## Implementation
+  ### Setting Managers
+  - Các manager trong `Settings\` cập nhật table tương ứng khi Setting thay đổi trong runtime, rồi thông báo cho listener liên quan qua [Event](../../skills/Notes/Event.md).
   - [v] EA nạp `StrategyCollection` vào RAM một lần qua `CStrategyCollection`; bar mới tự judge trên `CStrategyBase`.
   - [v] **Clock Event ([Event.md](../../../skills/Notes/Event.md#system-concept-clock-event), 2026-12-02):** EA chỉ fire `SYSTEM_EVENT_TIMER` / `_TICK` / `_TRADE`; Object sở hữu data nghe `OnChartEvent` rồi tự đọc terminal và fire event đổi của mình. Đã chuyển: `CSymbolsCollection` (Market Watch + `CSymbol::RefreshTick`), `CAccountsCollection` (`RefreshMoney` mỗi timer event, `RefreshAccount` khi trade), `CMarketCollection` (`RefreshMarket` khi trade), `CBarTimeSeriesCollection` (`RefreshSeries` theo tick, `RefreshSeriesAllExceptCurrent` mỗi `BAR_TIMESERIES_TIMER_MS`), `CSignalsCollection` / `CStrategyCollection` (`RetryPending`), `CPythonBridge` / `CTradingControl` / `CGraphElementsCollection` / `CGUIPannel`.
   - [v] **Strategy trên từng cặp:** `CStrategyCollection` và `CStrategyBase` cho mỗi cặp của `Setting_SymbolTF`; `CStrategyCollection::Calculate` judge live trên `::Period()`.

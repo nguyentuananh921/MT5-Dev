@@ -21,7 +21,7 @@ from Application.ports import IXGBoostDatasetRepository
 from Domain.xgboost_features import add_key_feature
 from Domain.xgboost_labels import LOOKAHEAD, entry_price, label_entry_outcome, stop_price
 from Infrastructure import mt5_gateway
-import indicators
+from Domain import indicators
 from Infrastructure import sqlite_gateway
 
 

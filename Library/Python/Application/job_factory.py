@@ -1,7 +1,7 @@
 """Build calculation jobs from persisted settings and enabled strategies."""
 from typing import Any, Iterable
 
-import indicators
+from Domain import indicators
 import momentum
 import patterns
 import pivot_patterns
@@ -16,7 +16,7 @@ from Application.ports import (
     IWorkerSettingsRepository,
 )
 from Domain.ports import IMarketDataRepository
-from Domain.Strategy import engine
+from Domain.Strategy import engine, increment
 
 _not_calculated = set()
 
@@ -105,6 +105,10 @@ def _information_jobs(
     return jobs
 
 
+# Increment state of the worker (Judge per strategy and pair): kept between the rounds, when build_jobs runs again.
+_JUDGES = {}
+
+
 def _strategy_jobs(
     types: dict[str, int],
     all_params: dict[int, dict[str, Any]],
@@ -137,8 +141,17 @@ def _strategy_jobs(
                 )
         tf = engine.event_tf(strategy, timeframes, market_data_repository.tf_seconds)
         last = {}
+        fast = tf is None and increment.supported(strategy)
 
         def judged(bars, since, until, strategy=strategy, last=last):
+            if fast:
+                key = (bars.attrs.get("symbol"), bars.attrs.get("tf"))
+                held = _JUDGES.get((strategy["strategy_id"],) + key)
+                if held is None or held[0] != strategy:   # the strategy changed: its state starts again
+                    held = _JUDGES[(strategy["strategy_id"],) + key] = (strategy, increment.Judge(strategy))
+                judge = held[1]
+                judge.feed(bars)
+                return [move for move in judge.moves if move[0] > since and (until is None or move[0] < until)]
             if last.get("bars") is not bars or last.get("span") != (since, until):
                 last["bars"], last["span"], last["found"] = bars, (since, until), engine.calculate(
                     strategy, bars, since, until, market_data=market_data_repository, timeframes=timeframes,

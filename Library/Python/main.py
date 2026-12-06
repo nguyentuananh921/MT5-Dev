@@ -36,11 +36,7 @@ from Infrastructure import python_server_client, sqlite_gateway, mt5_gateway
 from Infrastructure.process_host import keep_awake, disable_quick_edit, Tee, LinePrefix, python_running, worker_command
 from Infrastructure.jobs_listener import JobsListen
 from Infrastructure import timing_measure
-from Infrastructure.timing_measure import PollMeter, log_timing, log_file_only, REPORT_SECONDS
-
-def clock_text(seconds):
-    """MY DEBUG: the computer's clock (local, ms), the one the MT5 log also shows; not the server's bar time or the uptime."""
-    return time.strftime("%H:%M:%S", time.localtime(seconds)) + "." + f"{int((seconds % 1) * 1000):03d}"
+from Infrastructure.timing_measure import PollMeter, log_timing, REPORT_SECONDS
 
 from Infrastructure.mt5_market_data_repository import MT5MarketDataRepository
 from Infrastructure.sqlite_strategy_repository import SQLiteStrategyRepository
@@ -237,22 +233,15 @@ def calculate_new(rnd, pair, job, live, count, new_bar_detected_uptime_ms=None):
     if last_closed is None or last_closed <= state[0]:
         return 0
     if live:
-        t_read = time.perf_counter()   # MY DEBUG: timing split (read / judge / send / write), remove after measuring
         bars = rnd.bars(pair, count)
         if int(bars["time"].iloc[0]) > state[0] and len(bars) >= count:
             return -1   # the window does not reach the newest bar synced: it is a gap, the Current worker fills the chunk and the History workers the rest
-        t_judge = time.perf_counter()
         with timed("calculation"):
             found = job.calculate(bars, state[0], None)
-        t_sent = time.perf_counter()
         #--- the result goes to the EA at once (judged -> sent); the database write comes after, not in front of the send
         python_server_client.send(result_lines(job.source, symbol, tf_enum, found, len(bars) > 1 and state[0] == int(bars["time"].iloc[-2])),
                  new_bar_detected_uptime_ms)
-        t_send = time.perf_counter()
         db.write_result(job.source, symbol, tf_enum, found, last_update=int(bars["time"].iloc[-1]), defer=True)
-        t_written = time.perf_counter()
-        log_file_only(f"MY DEBUG live: {symbol} {job.source} bar {time.strftime('%H:%M', time.gmtime(int(bars['time'].iloc[-1])))} "
-                   f"read {(t_judge - t_read) * 1000:.2f} ms judge {(t_sent - t_judge) * 1000:.2f} ms send {(t_send - t_sent) * 1000:.2f} ms db_write {(t_written - t_send) * 1000:.2f} ms found {len(found)}")   # MY DEBUG: remove after measuring (main.py calculate_new)
         return len(found)
     bars = rnd.bars(pair, count)
     if int(bars["time"].iloc[0]) <= state[0] or len(bars) < count:   # the bars reach the newest bar synced (or the terminal has no more): no gap
@@ -859,7 +848,7 @@ def run_current(parent_pid):
         time.sleep(SLEEP_SECONDS if failed else BUSY_SECONDS)
 
 
-def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary strategy timing run (M1 pairs only), remove after measuring
+def run_live(parent_pid):
     """The new bars of every pair (Setting_SymbolTF too, V5: Round.library), for every symbol: what it finds is sent at once (python_server_client.send) and gathered for the database,
     it stands in the line to write when enough have gathered."""
     db = open_database()
@@ -874,7 +863,7 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
     last_check = time.monotonic()
     alone = False   # every worker of the history is asleep: nobody else writes, it writes what it finds at once
     seen = {}   # (symbol, tf_enum) -> the newest closed bar fully handled by Live
-    pairs = [p for p in db.pairs() if not only_m1 or p[2] == "M1"]   # MY DEBUG: only_m1 filter; asked again with the parent (WORKER_CHECK_SECONDS), not at each pass
+    pairs = db.pairs()
     live_jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)   # 2026-11-30: the same (a change of the EA counts within WORKER_CHECK_SECONDS)
     ticks = {}   # symbol -> NewTick (CNewTickObj of the Library): made at the start, as the series of the EA at OnInit
     bars = {}    # (symbol, tf_enum) -> NewBar: the closed-bar source of Python
@@ -897,7 +886,7 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
                 print("the Python that started this one is gone: it stops")
                 flush_pending()
                 return
-            pairs = [p for p in db.pairs() if not only_m1 or p[2] == "M1"]   # MY DEBUG: only_m1 filter
+            pairs = db.pairs()
             live_jobs = build_jobs(db, worker_settings, source_factory, strategy_repository, market_data_repository, ONLY_STRATEGIES)   # 2026-11-30: with the parent (WORKER_CHECK_SECONDS), was at each round with a tick (34 ms each)
             symbols_now = set(db.library_symbols())   # 2026-11-30: the symbols that have a History worker
             now_alone = bool(symbols_now) and symbols_now | {CURRENT_ID} <= sqlite_gateway.history_done_ids()
@@ -923,8 +912,7 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
                 ticked.add(symbol)
         rnd = Round(db, market_data_repository, timed) if ticked else None   # no tick anywhere: nothing is asked to the database
         jobs = live_jobs if ticked else []
-        round_start_ms = python_server_client.uptime_ms()   # MY DEBUG: one start for the whole round (the new bars of the pairs close together), not per pair in the loop
-        round_start_clock = time.time()   # MY DEBUG: the computer clock at the same moment, for the log
+        round_start_ms = python_server_client.uptime_ms()   # one start for the whole round (the new bars of the pairs close together), not per pair in the loop
         completed_measurements = []
         for pair in (pairs if ticked else []):
             if pair[0] not in ticked:
@@ -943,7 +931,7 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
                 continue
             if closed is None or seen.get(key) == closed:
                 continue
-            new_bar_detected_uptime_ms = round_start_ms   # MY DEBUG: the round's start, not the time the loop reached this pair
+            new_bar_detected_uptime_ms = round_start_ms
             ready = True   # every job found the first chunk of the pair
             try:
                 asked = bars_needed(rnd, pair, jobs, REALTIME_BARS)
@@ -957,9 +945,7 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
                     mark_progress()
                     try:
                         clock = time.perf_counter()
-                        _job_clock = time.perf_counter()
                         count = calculate_new(rnd, pair, job, True, asked, new_bar_detected_uptime_ms)
-                        log_file_only(f"MY DEBUG job: {pair[0]} {pair[2]} {job.label} {(time.perf_counter() - _job_clock) * 1000:.2f} ms")   # MY DEBUG: remove after measuring
                         table = job.source.result_table
                         by_table[table] = by_table.get(table, 0.0) + (time.perf_counter() - clock) * 1000.0
                         if count < 0:
@@ -977,7 +963,6 @@ def run_live(parent_pid, only_m1=False):   # MY DEBUG: only_m1 = the temporary s
                 calculation_done_uptime_ms = python_server_client.uptime_ms()
                 completed_measurements.append((pair[0], pair[2], int(closed),
                                                new_bar_detected_uptime_ms, calculation_done_uptime_ms))
-                log_file_only(f"MY DEBUG pair: {pair[0]} {pair[2]} start {clock_text(round_start_clock)} finish {clock_text(time.time())} calc {(time.time() - round_start_clock) * 1000:.0f} ms")   # MY DEBUG: remove after measuring   # MY DEBUG: remove after measuring (main.py run_live)
                 if not first_seen:
                     delay = time.time() + (NewTick.server_offset or 0) - (closed + mt5_gateway.tf_seconds(pair[2]))   # the close of the bar -> calculated and sent
                     measure["bars"] += 1
@@ -1004,7 +989,6 @@ if __name__ == "__main__":
     parser.add_argument("--symbol", default=None, help="a History worker: the symbol it goes back in; none, no --live and no --current = the parent that starts the workers")
     parser.add_argument("--current", action="store_true", help="the Current worker: the first chunk of every pair, the pair of the chart first")
     parser.add_argument("--live", action="store_true", help="the worker of the new bars of every pair")
-    parser.add_argument("--only-m1", action="store_true", help="MY DEBUG: with --live, M1 pairs only (temporary strategy timing); remove after measuring")
     parser.add_argument("--history-tick", action="store_true", help="the HistoryPythonTickWorker: the past of the strategies on bar 0")
     parser.add_argument("--current-tick", action="store_true", help="the CurrentPythonTickWorker: the newest ticks of the strategies on bar 0")
     parser.add_argument("--parent-pid", type=int, default=0, help="a worker: the process of the parent Python (the worker stops when it is gone)")
@@ -1034,7 +1018,7 @@ if __name__ == "__main__":
         if args.current:
             run_current(args.parent_pid)
         elif args.live:
-            run_live(args.parent_pid, only_m1=args.only_m1)
+            run_live(args.parent_pid)
         elif args.history_tick:
             run_history_tick(args.parent_pid)
         elif args.current_tick:

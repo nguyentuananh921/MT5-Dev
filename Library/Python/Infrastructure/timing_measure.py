@@ -13,16 +13,6 @@ def open_file(path):
     _timing_file = path
 
 
-def log_file_only(text):
-    """MY DEBUG: the line goes to the file only (not the console). Remove after measuring."""
-    if _timing_file is None:
-        return
-    try:
-        with open(_timing_file, "a", encoding="utf-8") as handle:
-            handle.write(time.strftime("%H:%M:%S") + " " + text + chr(10))
-    except OSError:
-        pass
-
 def log_timing(text):
     """The line goes to the console and to the file: the console is too fast to be read."""
     print(text)

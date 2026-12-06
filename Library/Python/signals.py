@@ -156,7 +156,7 @@ def flips(direction):
 def found(name, bars, params, since=0, until=None, levels=(0.0, 0.0)):   # V5: levels = (level_high, level_low) of the table indicators
     """What goes to the database: the flips of the bars with since < time (< until when it is given), a list of (bar time, "BUY" or "SELL").
     The indicator is calculated on the bars given, so the oldest ones (the warm-up) are not trusted: the caller gives since / until."""
-    import indicators
+    from Domain import indicators
     buffers, _ = indicators.compute(name, bars, params)
     # entries = flips(directions(name, buffers, bars, params))
     entries = flips(directions(name, buffers, bars, params, levels))
